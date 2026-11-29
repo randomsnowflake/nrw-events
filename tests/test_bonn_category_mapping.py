@@ -78,6 +78,18 @@ class BonnCategoryMappingTests(unittest.TestCase):
             "bonn-source-category:Musik/Konzert",
         )
 
+    def test_weihnachtliches_bonn_is_a_guided_tour(self):
+        for tour_tag in ("Führungen/Rundgänge/Touren", "Führung/Rundgang"):
+            with self.subTest(tour_tag=tour_tag):
+                [event] = self._fetch_json([
+                    self._json_item([tour_tag, "Weihnachtsmarkt"], "Weihnachtliches Bonn"),
+                ])
+                self.assertEqual(event["category_key"], "outdoor")
+        [market] = self._fetch_json([
+            self._json_item(["Führung/Rundgang", "Weihnachtsmarkt", "Markt/Messe"], "Kleiner Adventsmarkt"),
+        ])
+        self.assertEqual(market["category_key"], "market")
+
     def test_trade_fair_in_markets_and_fairs_category_is_no_market(self):
         # Live 2026-11-05: "JugendBildungsmesse Bonn" was listed under Märkte.
         fair, market = (

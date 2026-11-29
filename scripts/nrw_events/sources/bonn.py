@@ -758,6 +758,16 @@ def _warn_unknown_source_categories(source: str, categories: set[str]) -> None:
 def _apply_source_category_mapping(ev: dict, tags: set[str]) -> dict:
     mapped_tags = sorted(tag for tag in tags if tag in _SOURCE_CATEGORY_MAP)
     mapped_keys = {_SOURCE_CATEGORY_MAP[tag] for tag in mapped_tags}
+    tour_tags = tags & {"Führung/Rundgang", "Führungen/Rundgänge/Touren"}
+    # The Christmas market can be the tour's subject without being its format.
+    if (
+        tour_tags
+        and "Weihnachtsmarkt" in tags
+        and not (tags & {"Markt/Messe", "Märkte/Messen"})
+        and mapped_keys <= {"market", "outdoor"}
+    ):
+        mapped_keys = {"outdoor"}
+        mapped_tags = sorted(tour_tags)
     if len(mapped_keys) != 1:
         # Conflicting or absent source categories remain keyword-classifier input.
         return ev
