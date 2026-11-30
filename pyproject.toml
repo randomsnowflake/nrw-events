@@ -12,9 +12,9 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = [
-    "coverage~=7.9.2",
-    "mypy~=1.17.0",
-    "ruff~=0.12.3",
+    "coverage~=7.18.0",
+    "mypy~=2.4.1",
+    "ruff~=0.17.6",
 ]
 
 [project.scripts]
@@ -133,7 +133,8 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E9", "F", "B", "UP", "SIM", "C4", "PERF", "RUF", "PLE", "PLW", "I"]
-ignore = ["RUF001", "RUF002", "RUF003", "E501", "PLW0603"]
+# PLW0108: wrapper lambdas keep late binding so tests can patch module functions.
+ignore = ["RUF001", "RUF002", "RUF003", "E501", "PLW0603", "PLW0108"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["SIM117", "RUF012"]

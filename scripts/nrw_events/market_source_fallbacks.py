@@ -139,7 +139,7 @@ def partition_directory_fallbacks(
         ]
         if len(matching_primaries) != 1:
             continue
-        primary_index, primary = matching_primaries[0]
+        primary_index, _ = matching_primaries[0]
         aliases = list(dict.fromkeys(filter(None, (
             event.preserved_event_id,
             event_id(replace(event, preserved_event_id="").to_dict()),

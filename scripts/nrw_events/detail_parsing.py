@@ -144,7 +144,7 @@ def _jsonld_candidates(document: str, title: str) -> list[dict]:
 
     def similarity(item: dict) -> tuple[int, int]:
         item_key = re.sub(r"[^a-z0-9]+", "", common.clean_html(str(item.get("name") or "")).casefold())
-        shared = os.path.commonprefix([title_key, item_key])
+        shared = os.path.commonprefix([title_key, item_key])  # noqa: RUF071 - character prefix of normalized titles
         return (len(shared), len(str(item.get("description") or "")))
 
     return sorted((item for item in candidates if isinstance(item, dict)), key=similarity, reverse=True)

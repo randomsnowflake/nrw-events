@@ -225,7 +225,7 @@ def _validate_types(schema: Mapping[str, Any], value: object, path: str = "outpu
     """Validate the JSON types the provider's strict schema promises."""
     declared = schema.get("type")
     allowed = declared if isinstance(declared, list) else [declared]
-    matches = {
+    matches: dict[object, bool] = {
         "null": value is None,
         "object": isinstance(value, dict),
         "array": isinstance(value, list),

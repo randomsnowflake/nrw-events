@@ -238,7 +238,7 @@ class SourceOutageTests(unittest.TestCase):
     def test_expired_cancelled_never_become_active(self):
         with make_runner_env() as env:
             self.run_day(env, -1, self.sources(lambda: [event()]))
-            _, payload = self.run_day(env, 0, self.sources(lambda: [event(status="cancelled")]))
+            self.run_day(env, 0, self.sources(lambda: [event(status="cancelled")]))
             result, _ = self.run_day(env, 1, self.sources(failed))
             self.assertFalse(any(e.title == "Concert" and e.status == "scheduled" for e in result.events))
             result, _ = self.run_day(env, 20, self.sources(failed))
