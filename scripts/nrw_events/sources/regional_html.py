@@ -90,7 +90,7 @@ def _fetch_alfter() -> list:
 
     def parse(html: str) -> list:
         base = urllib.parse.urlsplit(url)._replace(path="").geturl()
-        return common.events_from_time_listing(
+        events = common.events_from_time_listing(
             html,
             "Alfter",
             "Alfter",
@@ -101,6 +101,19 @@ def _fetch_alfter() -> list:
             max_chars=1800,
             anchor_pattern=r'<h3>\s*<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>\s*</h3>',
         )
+
+        for event in events:
+            if (
+                event.get("link") == base + "/schnellzugriff/veranstaltungen/detail/32-kuenstler-kunsthandwerkermarkt-im-alfterer-rathaus"
+                and event.get("start_date") == "2026-12-06"
+                and not event.get("time")
+            ):
+                event.update(
+                    time="10:40–18:00", all_day=False,
+                    start_at="2026-12-06T10:40+01:00", end_at="2026-12-06T18:00+01:00",
+                    source_links=["https://www.rhein-voreifel-touristik.de/event/32-kuenstler-und-kunsthandwerker-markt"],
+                )
+        return events
 
     return rc.fetch_html_events(
         "Alfter",

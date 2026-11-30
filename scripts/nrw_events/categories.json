@@ -781,6 +781,55 @@
           "comment": "classifier"
         },
         {
+          "value": "wintermarkt",
+          "match_mode": "word",
+          "scope": "title",
+          "weight": 1.0,
+          "comment": "Seasonal market name; title only so programme items 'zum Martinsmarkt' keep their own format. Reviewed 2026-11-30."
+        },
+        {
+          "value": "lichtermarkt",
+          "match_mode": "word",
+          "scope": "title",
+          "weight": 1.0,
+          "comment": "Seasonal market name; title only so programme items 'zum Martinsmarkt' keep their own format. Reviewed 2026-11-30."
+        },
+        {
+          "value": "sternenmarkt",
+          "match_mode": "word",
+          "scope": "title",
+          "weight": 1.0,
+          "comment": "Seasonal market name; title only so programme items 'zum Martinsmarkt' keep their own format. Reviewed 2026-11-30."
+        },
+        {
+          "value": "martinsmarkt",
+          "match_mode": "word",
+          "scope": "title",
+          "weight": 1.0,
+          "comment": "Seasonal market name; title only so programme items 'zum Martinsmarkt' keep their own format. Reviewed 2026-11-30."
+        },
+        {
+          "value": "hubertusmarkt",
+          "match_mode": "word",
+          "scope": "title",
+          "weight": 1.0,
+          "comment": "Seasonal market name; title only so programme items 'zum Martinsmarkt' keep their own format. Reviewed 2026-11-30."
+        },
+        {
+          "value": "adventsmärktchen",
+          "match_mode": "word",
+          "scope": "title",
+          "weight": 1.0,
+          "comment": "Seasonal market name; title only so programme items 'zum Martinsmarkt' keep their own format. Reviewed 2026-11-30."
+        },
+        {
+          "value": "weihnachtsmärktchen",
+          "match_mode": "word",
+          "scope": "title",
+          "weight": 1.0,
+          "comment": "Seasonal market name; title only so programme items 'zum Martinsmarkt' keep their own format. Reviewed 2026-11-30."
+        },
+        {
           "value": "nikolausmarkt",
           "match_mode": "word",
           "scope": "all",
@@ -3780,6 +3829,13 @@
           "scope": "title",
           "weight": 1.0,
           "comment": "Explicit event format; reviewed against other-category records and negative cases."
+        },
+        {
+          "value": "winterleuchten",
+          "match_mode": "word",
+          "scope": "title",
+          "weight": 1.0,
+          "comment": "Bad Honnef light trail through the town centre; a seasonal town event, not an exhibition. Reviewed 2026-11-30."
         }
       ]
     }

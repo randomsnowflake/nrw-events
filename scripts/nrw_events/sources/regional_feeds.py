@@ -21,7 +21,7 @@ def fetch() -> list:
 
 def _fetch_neunkirchen_seelscheid() -> list:
     try:
-        return common.fetch_ical(
+        events = common.fetch_ical(
             _NEUNKIRCHEN_ICAL,
             "Neunkirchen-Seelscheid",
             "Neunkirchen-Seelscheid",
@@ -31,6 +31,23 @@ def _fetch_neunkirchen_seelscheid() -> list:
     except Exception as e:
         common.log_source_error("Neunkirchen-Seelscheid", e)
         return []
+    # The organiser encoded Saturday as VEVENT and confirmed Sunday in its description.
+    for event in events:
+        if (
+            event.get("link") == "https://termine.wir-nkse.de/termin/32-romantik-weihnachtsmarkt-am-3-advent/"
+            and event.get("start_date") == event.get("end_date") == "2026-12-12"
+            and event.get("status", "scheduled") == "scheduled"
+            and "Sonntag, 13. Dezember von 11:00 bis 18:00 Uhr" in event.get("description", "")
+        ):
+            event.update(
+                end_date="2026-12-13",
+                daily_schedule=[
+                    {"date": "2026-12-12", "start_at": event["start_at"], "end_at": event["end_at"]},
+                    {"date": "2026-12-13", "start_at": "2026-12-13T11:00+01:00", "end_at": "2026-12-13T18:00+01:00"},
+                ],
+                time="", start_at="", end_at="",
+            )
+    return events
 
 
 def _fetch_unkel_rss() -> list:

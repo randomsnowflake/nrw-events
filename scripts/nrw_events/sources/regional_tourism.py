@@ -11,6 +11,11 @@ from . import regional_common as rc
 _RHEINBACH_MARKET_URL = "https://www.rhein-voreifel-touristik.de/event/rheinbacher-weihnachtsmarkt"
 _RHEINBACH_MARKET_SOURCE = "rhein-voreifel-touristik-weihnachtsmarkt"
 _LINZ_URL = "https://www.linz.de/startseite/tourismus-freizeit/veranstaltungen"
+_AHRWEILER_MARKET_URL = "https://www.ahrtal.com/de/events/weihnachtsmarkt-ahrweiler/event.html"
+_BAD_MUENSTEREIFEL_MARKET_URL = (
+    "https://www.bad-muenstereifel.de/leben-in-bad-muenstereifel/neuigkeiten/details/news/"
+    "historische-altstadt-in-weihnachtlichem-glanz"
+)
 
 
 def fetch() -> list:
@@ -36,12 +41,22 @@ def fetch() -> list:
             ),
         ),
      source_id="ahrtal-tourismus"))
+    if common.runtime_window().includes_any_month(11, 12):
+        events.extend(rc.fetch_html_events(
+            "Ahrtal", _AHRWEILER_MARKET_URL, _events_from_ahrweiler_market,
+            source_id="ahrtal-tourismus",
+        ))
     events.extend(_fetch_linz())
     events.extend(rc.fetch_html_events(
         "Bad Münstereifel",
         "https://www.bad-muenstereifel.de/tourismus-freizeit/veranstaltungskalender",
         _events_from_bad_muenstereifel,
      source_id="bad-muenstereifel-tourismus"))
+    if common.window_contains(datetime(2026, 11, 20), datetime(2026, 12, 30)):
+        events.extend(rc.fetch_html_events(
+            "Bad Münstereifel", _BAD_MUENSTEREIFEL_MARKET_URL, _events_from_bad_muenstereifel_market,
+            source_id="bad-muenstereifel-tourismus",
+        ))
     events.extend(rc.fetch_html_events(
         "Kultur Euskirchen",
         "https://www.kultur-euskirchen.de/stadttheater/veranstaltungen",
@@ -54,6 +69,40 @@ def fetch() -> list:
         source_id=_RHEINBACH_MARKET_SOURCE,
     ))
     return rc.dedupe(events)
+
+
+def _events_from_ahrweiler_market(html: str) -> list[RawEvent]:
+    events = jsonld.events_from_jsonld(
+        html, "Ahrtal", "Bad Neuenahr-Ahrweiler", "weihnachtsmarkt", 0.95,
+        _AHRWEILER_MARKET_URL, "ahrtal-tourismus",
+    )
+    market = [
+        event for event in events
+        if event["title"] == "Weihnachtsmarkt Ahrweiler"
+        and event.get("city") == "Bad Neuenahr-Ahrweiler"
+    ]
+    for event in market:
+        if not event.get("venue"):
+            event["venue"] = "Marktplatz Ahrweiler"
+    return market
+
+
+def _events_from_bad_muenstereifel_market(html: str) -> list[RawEvent]:
+    text = rc.clean(html)
+    if not re.search(
+        r"Weihnachtsmarkt ist vom 20\. November bis zum 30\. Dezember 2026",
+        text, re.I,
+    ):
+        return []
+    event = common.make_event(
+        "Weihnachtsmarkt Bad Münstereifel",
+        datetime(2026, 11, 20), datetime(2026, 12, 30),
+        "Historische Altstadt Bad Münstereifel", "Bad Münstereifel",
+        "Der Weihnachtsmarkt erstreckt sich durch die historische Altstadt.",
+        _BAD_MUENSTEREIFEL_MARKET_URL, "Stadt Bad Münstereifel", "weihnachtsmarkt",
+        source_id="bad-muenstereifel-tourismus", all_day=True,
+    )
+    return [event] if event else []
 
 
 def _events_from_rheinbach_market(html: str) -> list[RawEvent]:

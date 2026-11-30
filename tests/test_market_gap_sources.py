@@ -3,7 +3,14 @@ from datetime import datetime
 from unittest.mock import patch
 
 from nrw_events import common
-from nrw_events.sources import bonner_weihnachtsmarkt, katharinenhof
+from nrw_events.sources import (
+    bonn,
+    bonner_weihnachtsmarkt,
+    katharinenhof,
+    regional_feeds,
+    regional_html,
+    regional_tourism,
+)
 
 from tests.helpers import patch_window
 
@@ -36,8 +43,10 @@ class MarketGapSourceTests(unittest.TestCase):
         self.assertEqual(by_date["2026-12-23"]["time"], "12:00–20:00")
         self.assertEqual(by_date["2026-12-31"]["time"], "11:00–17:00")
         self.assertNotIn("2027-01-01", by_date)
-        self.assertEqual(by_date["2027-01-02"]["time"], "12:00–21:00")
-        self.assertEqual(by_date["2027-01-06"]["time"], "12:00–20:00")
+        self.assertEqual(by_date["2026-12-27"]["time"], "11:00–20:00")
+        self.assertEqual(by_date["2027-01-02"]["time"], "11:00–21:00")
+        self.assertEqual(by_date["2027-01-04"]["time"], "11:00–20:00")
+        self.assertEqual(by_date["2027-01-06"]["time"], "11:00–20:00")
         self.assertTrue(all(event["category_key"] == "market" for event in events))
         self.assertEqual(len(events), 45)
 
@@ -70,6 +79,57 @@ class MarketGapSourceTests(unittest.TestCase):
         self.assertNotIn("2028-01-02", by_date)
         self.assertEqual(by_date["2028-01-03"]["time"], "13:00–19:00")
         self.assertEqual(by_date["2028-01-07"]["time"], "13:00–22:00")
+
+    def test_city_does_not_repeat_the_reviewed_kings_market_edition(self):
+        link = "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/maerkte/dreikoenigsmarkt.php"
+        event = {"link": link + "?loc=de", "start_date": "2026-12-27"}
+        self.assertTrue(bonn._replaced_calendar_occurrence(event))
+        self.assertFalse(bonn._replaced_calendar_occurrence({**event, "status": "cancelled"}))
+        self.assertFalse(bonn._replaced_calendar_occurrence({**event, "start_date": "2027-12-27"}))
+
+    def test_regional_calendar_fills_only_the_reviewed_missing_times(self):
+        alfter = {
+            "link": "https://www.alfter.de/schnellzugriff/veranstaltungen/detail/32-kuenstler-kunsthandwerkermarkt-im-alfterer-rathaus",
+            "start_date": "2026-12-06", "time": "",
+        }
+        with (
+            patch.object(regional_html.common, "events_from_time_listing", return_value=[
+                dict(alfter), {**alfter, "start_date": "2027-12-06"}, {**alfter, "time": "10:45"},
+            ]),
+            patch.object(regional_html.rc, "fetch_html_events", side_effect=lambda _source, _url, parser, **_: parser("")),
+        ):
+            events = regional_html._fetch_alfter()
+        self.assertEqual([event["time"] for event in events], ["10:40–18:00", "", "10:45"])
+
+        neunkirchen = {
+            "link": "https://termine.wir-nkse.de/termin/32-romantik-weihnachtsmarkt-am-3-advent/",
+            "start_date": "2026-12-12", "end_date": "2026-12-12", "time": "15:00–21:00",
+            "start_at": "2026-12-12T15:00+01:00", "end_at": "2026-12-12T21:00+01:00",
+            "description": "Sonntag, 13. Dezember von 11:00 bis 18:00 Uhr",
+        }
+        with patch.object(regional_feeds.common, "fetch_ical", return_value=[dict(neunkirchen), {**neunkirchen, "description": ""}]):
+            complete, unchanged = regional_feeds._fetch_neunkirchen_seelscheid()
+        self.assertEqual(complete["end_date"], "2026-12-13")
+        self.assertEqual([slot["date"] for slot in complete["daily_schedule"]], ["2026-12-12", "2026-12-13"])
+        self.assertEqual(complete["time"], "")
+        self.assertEqual(unchanged["end_date"], "2026-12-12")
+
+    def test_tourism_market_details_supply_dates_missing_from_the_listings(self):
+        patch_window(self, datetime(2026, 11, 30), datetime(2026, 12, 27))
+        detail = """
+        <script type="application/ld+json">[
+          {"@type":"Event","name":"Weihnachtsmarkt Ahrweiler","startDate":"2026-12-04"},
+          {"@type":"Event","name":"Weihnachtsmarkt Ahrweiler","startDate":"2026-12-05"},
+          {"@type":"Event","name":"Stadtführung","startDate":"2026-12-05"}
+        ]</script>
+        """
+        events = regional_tourism._events_from_ahrweiler_market(detail)
+        self.assertEqual([item["start_date"] for item in events], ["2026-12-04", "2026-12-05"])
+        self.assertTrue(all(item["venue"] == "Marktplatz Ahrweiler" for item in events))
+        news = "<p>Der Weihnachtsmarkt ist vom 20. November bis zum 30. Dezember 2026 täglich geöffnet.</p>"
+        [market] = regional_tourism._events_from_bad_muenstereifel_market(news)
+        self.assertEqual((market["start_date"], market["end_date"]), ("2026-11-20", "2026-12-30"))
+        self.assertEqual(regional_tourism._events_from_bad_muenstereifel_market(news.replace("2026", "2025")), [])
 
     def test_katharinenhof_reads_only_flea_markets_from_first_party_json_ld(self):
         patch_window(self, datetime(2026, 8, 1), datetime(2026, 9, 30))

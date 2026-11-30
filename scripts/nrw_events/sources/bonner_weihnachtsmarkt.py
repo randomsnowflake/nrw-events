@@ -1,7 +1,8 @@
 """Central Bonn Christmas markets from the first-party organizer website."""
 
 import re
-from datetime import datetime, timedelta
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
 
 from .. import common
 from ..dates import MONTH_DE
@@ -10,6 +11,10 @@ from . import regional_common as rc
 _SOURCE = "Bonner Weihnachtsmarkt"
 _MAIN_URL = "https://bonnerweihnachtsmarkt.de/view/all/"
 _DATES_URL = "https://bonnerweihnachtsmarkt.de/termine/"
+_KINGS_2026_CITY_SCHEDULE = (
+    "https://www.bonn.de/pressemitteilungen/november-2026/"
+    "bonner-weihnachtsmarkt-laedt-ab-18.november-in-die-innenstadt-ein.php"
+)
 _VENUE = (
     "Münsterplatz, Bottlerplatz, Friedensplatz, Windeckstraße, Vivatsgasse, "
     "Poststraße und Remigiusplatz"
@@ -24,8 +29,8 @@ def _daily_events(
     venue: str,
     link: str,
     source_id: str,
-    closed: set,
-    hours,
+    closed: set[date],
+    hours: Callable[[datetime], tuple[int, int]],
 ) -> list:
     events = []
     day = first
@@ -116,12 +121,11 @@ def _events_from_pages(main_html: str, dates_html: str, *, strict: bool = False)
     silvester_hours = re.search(
         r"Silvester:\s*(\d{1,2})\s+bis\s+(\d{1,2})\s+Uhr", kings_section, re.I,
     )
-    kings_hours = all((weekday_hours, weekend_hours, silvester_hours))
-    valid = all(
-        (main_range, main_hours, main_closed, final_day_hours, main_venue,
-         kings_range, kings_closed, kings_hours)
-    )
-    if not valid:
+    if (
+        not main_range or not main_hours or not main_closed or not final_day_hours
+        or not main_venue or not kings_range or not kings_closed
+        or not weekday_hours or not weekend_hours or not silvester_hours
+    ):
         if strict:
             raise rc.ParserEmptyError("Bonner Christmas-market date/hour contract changed")
         return []
@@ -160,20 +164,36 @@ def _events_from_pages(main_html: str, dates_html: str, *, strict: bool = False)
     weekday_start, weekday_end = (int(value) for value in weekday_hours.groups())
     weekend_start, weekend_end = (int(value) for value in weekend_hours.groups())
     silvester_start, silvester_end = (int(value) for value in silvester_hours.groups())
-    events.extend(_daily_events(
+    first = datetime(kings_start_year, king_start_month, king_start_day)
+    last = datetime(kings_end_year, king_end_month, king_end_day)
+    reviewed_edition = (first, last) == (datetime(2026, 12, 27), datetime(2027, 1, 6))
+
+    def kings_opening_hours(day: datetime) -> tuple[int, int]:
+        if reviewed_edition:
+            # Bonn's market office published the edition's daily schedule.
+            if (day.month, day.day) == (12, 31):
+                return 11, 17
+            return 11, 21 if (day.month, day.day) == (1, 2) else 20
+        if (day.month, day.day) == (12, 31):
+            return silvester_start, silvester_end
+        if day.weekday() in {4, 5}:
+            return weekend_start, weekend_end
+        return weekday_start, weekday_end
+
+    kings = _daily_events(
         "Bonner Dreikönigsmarkt",
-        datetime(kings_start_year, king_start_month, king_start_day),
-        datetime(kings_end_year, king_end_month, king_end_day),
+        first,
+        last,
         venue="Remigiusplatz",
         link=_DATES_URL,
         source_id="bonner-dreikoenigsmarkt",
         closed={datetime(kings_closed_year, kings_closed_month, kings_closed_day).date()},
-        hours=lambda day: (
-            (silvester_start, silvester_end) if (day.month, day.day) == (12, 31)
-            else ((weekend_start, weekend_end) if day.weekday() in {4, 5}
-                  else (weekday_start, weekday_end))
-        ),
-    ))
+        hours=kings_opening_hours,
+    )
+    if reviewed_edition:
+        for event in kings:
+            event["source_links"] = [_KINGS_2026_CITY_SCHEDULE]
+    events.extend(kings)
     return rc.dedupe(events)
 
 

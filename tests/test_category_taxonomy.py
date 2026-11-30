@@ -559,9 +559,30 @@ class CategoryTaxonomyTests(unittest.TestCase):
             "Schallplattenbörse",
             "Feierabendmarkt - meet&eat in Wesseling",
             "Vieh- und Krammarkt",
+            "Drachenfelser Lichtermarkt",
+            "Sternenmarkt vor dem Rathaus",
+            "Rösrather Wintermarkt mit Verkaufsoffenem Sonntag",
+            "Martinsmarkt in Löhndorf",
+            "Hubertusmarkt (23.-25.10.)",
+            "Adventsmärktchen in Lantershofen",
         ):
             with self.subTest(title=title):
                 self.assertEqual(categorize_event("", title)["key"], "market")
+
+    def test_seasonal_market_names_do_not_absorb_programme_items_at_the_market(self):
+        self.assertEqual(categorize_event("musik", "Live-Musik mit Rob Taylor zum Martinsmarkt", "Live-Musik im Weingut.")["key"], "concert")
+        self.assertEqual(
+            categorize_event("", "Drachenfelser Lichtermarkt", 'Der Markt startet mit "Singen in Wachtberg".')["key"],
+            "market",
+        )
+
+    def test_winterleuchten_light_trail_is_a_town_event_not_an_exhibition(self):
+        result = categorize_event(
+            "Veranstaltung  Bad Honnef kommunal lokal markt kultur",
+            "Winterleuchten",
+            "Das Winterleuchten zieht Jung und Alt in die Innenstadt und ist beliebtes Fotomotiv.",
+        )
+        self.assertEqual(result["key"], "festival")
 
     def test_known_bonn_fixture_regressions_use_specific_intent_before_broad_family_or_stage_terms(self):
         cases = [

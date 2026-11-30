@@ -1494,6 +1494,9 @@ def _replaced_calendar_occurrence(event: dict) -> bool:
     # supplies distinct Nikolausmarkt and Nachlese dates.
     if link == _BAD_GODESBERG_NIKOLAUSMARKT_URL:
         return day.startswith("2026-")
+    if link == "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/maerkte/dreikoenigsmarkt.php":
+        # The market adapter owns the reviewed daily schedule for this edition.
+        return "2026-12-27" <= day <= "2027-01-06" and event.get("status") not in {"cancelled", "postponed"}
     # The balloon organizer publishes one edition; Citykey emits three days.
     return link == _BALLONFESTIVAL_2027_URL and day.startswith("2027-")
 
