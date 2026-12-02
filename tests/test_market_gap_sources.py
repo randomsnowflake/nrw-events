@@ -1,8 +1,12 @@
 import unittest
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import patch
 
-from nrw_events import common
+from nrw_events import common, http, run_state
+from nrw_events.health import SourceResult
+from nrw_events.identity import event_id
+from nrw_events.retention_policy import _retention_labels
 from nrw_events.sources import (
     bonn,
     bonner_weihnachtsmarkt,
@@ -101,18 +105,41 @@ class MarketGapSourceTests(unittest.TestCase):
             events = regional_html._fetch_alfter()
         self.assertEqual([event["time"] for event in events], ["10:40–18:00", "", "10:45"])
 
-        neunkirchen = {
-            "link": "https://termine.wir-nkse.de/termin/32-romantik-weihnachtsmarkt-am-3-advent/",
-            "start_date": "2026-12-12", "end_date": "2026-12-12", "time": "15:00–21:00",
-            "start_at": "2026-12-12T15:00+01:00", "end_at": "2026-12-12T21:00+01:00",
-            "description": "Sonntag, 13. Dezember von 11:00 bis 18:00 Uhr",
-        }
-        with patch.object(regional_feeds.common, "fetch_ical", return_value=[dict(neunkirchen), {**neunkirchen, "description": ""}]):
-            complete, unchanged = regional_feeds._fetch_neunkirchen_seelscheid()
-        self.assertEqual(complete["end_date"], "2026-12-13")
-        self.assertEqual([slot["date"] for slot in complete["daily_schedule"]], ["2026-12-12", "2026-12-13"])
-        self.assertEqual(complete["time"], "")
-        self.assertEqual(unchanged["end_date"], "2026-12-12")
+    def test_neunkirchen_uses_migrated_calendar_and_preserves_market_hours(self):
+        patch_window(self, datetime(2026, 12, 2), datetime(2026, 12, 29))
+        feed = (Path(__file__).parent / "fixtures" / "neunkirchen-migrated.ics").read_text()
+        for cancelled in (False, True):
+            body = feed.replace("END:VEVENT", "STATUS:CANCELLED\nEND:VEVENT", 1) if cancelled else feed
+            with self.subTest(cancelled=cancelled), patch.object(http, "fetch_url", return_value=body) as read:
+                market, winterzauber = regional_feeds._fetch_neunkirchen_seelscheid()
+            self.assertEqual(read.call_args.args[0], "https://www.wir-nkse.de/termine.ics")
+            self.assertEqual(event_id(winterzauber), "winterzauber-2026-bce0fa3ced")
+            self.assertEqual(market["end_date"], "2026-12-13")
+            self.assertEqual(market.get("daily_schedule", []), [] if cancelled else [
+                {"date": "2026-12-12", "start_at": "2026-12-12T15:00+01:00", "end_at": "2026-12-12T21:00+01:00"},
+                {"date": "2026-12-13", "start_at": "2026-12-13T11:00+01:00", "end_at": "2026-12-13T18:00+01:00"},
+            ])
+
+    def test_regional_feed_outage_retains_only_the_failing_child(self):
+        runner = "Standard regional feeds"
+        prior = {"source_results": {runner: {"event_source_ids": ["neunkirchen-seelscheid", "vg-unkel"]}}}
+        ical_empty = "BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n"
+        rss_empty = '<rss version="2.0"><channel><title>Rhein.info - Veranstaltungen</title></channel></rss>'
+        for ical, rss, expected in (
+            ("<html></html>", rss_empty, {"neunkirchen-seelscheid"}),
+            ("BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nEND:VCALENDAR\n", rss_empty, {"neunkirchen-seelscheid"}),
+            (ical_empty, "<html></html>", {"vg-unkel"}),
+            (ical_empty, "<!DOCTYPE rss>" + rss_empty, {"vg-unkel"}),
+            (ical_empty, rss_empty, set()),
+        ):
+            with self.subTest(expected=expected), patch.object(http, "fetch_url", side_effect=[ical, rss]):
+                result = SourceResult(source=runner)
+                run_state.set_source_context(result)
+                try:
+                    result.finish(regional_feeds.fetch())
+                finally:
+                    run_state.set_source_context(None)
+                self.assertEqual(_retention_labels({runner: result}, prior)[0], expected)
 
     def test_tourism_market_details_supply_dates_missing_from_the_listings(self):
         patch_window(self, datetime(2026, 11, 30), datetime(2026, 12, 27))

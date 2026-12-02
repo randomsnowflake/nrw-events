@@ -3,12 +3,15 @@
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from typing import Any
 
-from .. import common
+from .. import common, http, run_state
 from . import regional_common as rc
 
-_NEUNKIRCHEN_ICAL = "https://termine.wir-nkse.de/termine/liste/?ical=1"
+_NEUNKIRCHEN_ICAL = "https://www.wir-nkse.de/termine.ics"
+_NEUNKIRCHEN_ID = "neunkirchen-seelscheid"
 _UNKEL_RSS = "https://rhein.info/?post_type=event&feed=eventical"
+_UNKEL_ID = "vg-unkel"
 _UNKEL_EVENTS_URL = "https://rhein.info/unkel/"
 
 
@@ -19,6 +22,17 @@ def fetch() -> list:
     return rc.dedupe([ev for ev in events if "abgesagt" not in ev["title"].lower()])
 
 
+def _read_neunkirchen_calendar(url: str, **kwargs: Any) -> str:
+    body = http.fetch_url(url, **kwargs)
+    lines = body.strip().splitlines()
+    if (not lines or lines[0] != "BEGIN:VCALENDAR" or lines[-1] != "END:VCALENDAR"
+            or "VERSION:2.0" not in lines
+            or lines.count("BEGIN:VEVENT") != lines.count("END:VEVENT")):
+        http._record_endpoint(url, parser_type="ical", parser_empty=True)
+        raise rc.ParserEmptyError("expected a complete iCalendar feed")
+    return body
+
+
 def _fetch_neunkirchen_seelscheid() -> list:
     try:
         events = common.fetch_ical(
@@ -27,47 +41,67 @@ def _fetch_neunkirchen_seelscheid() -> list:
             "Neunkirchen-Seelscheid",
             "neunkirchen-seelscheid lokal markt kultur",
             0.9,
+            source_id=_NEUNKIRCHEN_ID,
+            fetcher=_read_neunkirchen_calendar,
+            empty_calendar_is_valid=True,
         )
     except Exception as e:
-        common.log_source_error("Neunkirchen-Seelscheid", e)
+        run_state.log_source_error("Neunkirchen-Seelscheid", e, source_id=_NEUNKIRCHEN_ID)
         return []
-    # The organiser encoded Saturday as VEVENT and confirmed Sunday in its description.
+    finally:
+        http._record_endpoint(_NEUNKIRCHEN_ICAL, source_id=_NEUNKIRCHEN_ID)
+    # The linked organiser page gives daily hours; the feed spans both days overnight.
     for event in events:
         if (
-            event.get("link") == "https://termine.wir-nkse.de/termin/32-romantik-weihnachtsmarkt-am-3-advent/"
-            and event.get("start_date") == event.get("end_date") == "2026-12-12"
+            event.get("link") == "https://www.wir-nkse.de/veranstaltungen/romantik-weihnachtsmarkt/"
+            and event.get("start_at") == "2026-12-12T15:00+01:00"
+            and event.get("end_at") == "2026-12-13T18:00+01:00"
             and event.get("status", "scheduled") == "scheduled"
-            and "Sonntag, 13. Dezember von 11:00 bis 18:00 Uhr" in event.get("description", "")
         ):
             event.update(
-                end_date="2026-12-13",
                 daily_schedule=[
-                    {"date": "2026-12-12", "start_at": event["start_at"], "end_at": event["end_at"]},
-                    {"date": "2026-12-13", "start_at": "2026-12-13T11:00+01:00", "end_at": "2026-12-13T18:00+01:00"},
+                    {"date": "2026-12-12", "start_at": event["start_at"], "end_at": "2026-12-12T21:00+01:00"},
+                    {"date": "2026-12-13", "start_at": "2026-12-13T11:00+01:00", "end_at": event["end_at"]},
                 ],
                 time="", start_at="", end_at="",
             )
+        elif (
+            event.get("link") == "https://www.wir-nkse.de/veranstaltungen/winterzauber-scherpemich/"
+            and event.get("start_date") == "2026-12-19"
+        ):
+            # The migration changed both the title and URL of this published occurrence.
+            event["preserved_event_id"] = "winterzauber-2026-bce0fa3ced"
     return events
 
 
 def _fetch_unkel_rss() -> list:
     try:
-        root = ET.fromstring(common.fetch_url(
+        body = http.fetch_url(
             _UNKEL_RSS,
             timeout=25,
             accept="application/rss+xml,application/xml;q=0.9,*/*;q=0.8",
             sec_fetch_mode="no-cors",
             sec_fetch_dest="empty",
-        ))
+        )
+        # The public feed needs no DTD or entity declarations.
+        if "<!DOCTYPE" in body:
+            raise rc.ParserEmptyError("unexpected RSS document type")
+        root = ET.fromstring(body)
+        channel = root.find("channel")
+        if root.tag != "rss" or channel is None or not channel.findtext("title"):
+            raise rc.ParserEmptyError("expected an RSS channel")
     except Exception as e:
-        common.log_source_error("VG Unkel", e)
+        run_state.log_source_error("VG Unkel", e, source_id=_UNKEL_ID)
         return []
+    finally:
+        http._record_endpoint(_UNKEL_RSS, source_id=_UNKEL_ID)
 
-    events = []
-    for item in root.findall(".//item"):
-        ev = _event_from_unkel_item(item)
-        if ev:
-            events.append(ev)
+    items = channel.findall("item")
+    events = [event for item in items if (event := _event_from_unkel_item(item))]
+    http._record_endpoint(
+        _UNKEL_RSS, parser_type="rss", candidate_count=len(items),
+        parsed_event_count=len(events), parser_empty=False,
+    )
     return events
 
 
@@ -105,6 +139,7 @@ def _event_from_unkel_item(item: ET.Element) -> dict | None:
         "unkel mittelrhein kultur konzert markt",
         0.86,
         time_text,
+        source_id=_UNKEL_ID,
     )
 
 

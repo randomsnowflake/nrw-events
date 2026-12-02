@@ -694,7 +694,8 @@
       "display_name": "Standard regional feeds",
       "region": "bonn-region",
       "adapter": "python",
-      "callable": "nrw_events.sources.regional_feeds:fetch"
+      "callable": "nrw_events.sources.regional_feeds:fetch",
+      "component_ids": ["neunkirchen-seelscheid", "vg-unkel"]
     },
     {
       "id": "swisttal",
