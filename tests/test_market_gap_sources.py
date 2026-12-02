@@ -101,18 +101,27 @@ class MarketGapSourceTests(unittest.TestCase):
             events = regional_html._fetch_alfter()
         self.assertEqual([event["time"] for event in events], ["10:40–18:00", "", "10:45"])
 
-        neunkirchen = {
-            "link": "https://termine.wir-nkse.de/termin/32-romantik-weihnachtsmarkt-am-3-advent/",
-            "start_date": "2026-12-12", "end_date": "2026-12-12", "time": "15:00–21:00",
-            "start_at": "2026-12-12T15:00+01:00", "end_at": "2026-12-12T21:00+01:00",
-            "description": "Sonntag, 13. Dezember von 11:00 bis 18:00 Uhr",
-        }
-        with patch.object(regional_feeds.common, "fetch_ical", return_value=[dict(neunkirchen), {**neunkirchen, "description": ""}]):
-            complete, unchanged = regional_feeds._fetch_neunkirchen_seelscheid()
+    def test_neunkirchen_uses_new_export_and_preserves_reviewed_market_hours(self):
+        patch_window(self, datetime(2026, 12, 2), datetime(2027, 1, 6))
+        calendar = """BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:veranstaltung-4060@www.wir-nkse.de
+DTSTART;TZID=Europe/Berlin:20261212T150000
+DTEND;TZID=Europe/Berlin:20261213T180000
+SUMMARY:Romantik-Weihnachtsmarkt
+LOCATION:Marktplatz Neunkirchen\\, 53819 Neunkirchen-Seelscheid
+URL:https://www.wir-nkse.de/veranstaltungen/romantik-weihnachtsmarkt/
+END:VEVENT
+END:VCALENDAR"""
+        with patch("nrw_events.ical._impl_http.fetch_url", return_value=calendar) as fetch:
+            [complete] = regional_feeds._fetch_neunkirchen_seelscheid()
+        self.assertEqual(fetch.call_args.args[0], "https://www.wir-nkse.de/termine.ics")
         self.assertEqual(complete["end_date"], "2026-12-13")
-        self.assertEqual([slot["date"] for slot in complete["daily_schedule"]], ["2026-12-12", "2026-12-13"])
+        self.assertEqual(complete["daily_schedule"], [
+            {"date": "2026-12-12", "start_at": "2026-12-12T15:00+01:00", "end_at": "2026-12-12T21:00+01:00"},
+            {"date": "2026-12-13", "start_at": "2026-12-13T11:00+01:00", "end_at": "2026-12-13T18:00+01:00"},
+        ])
         self.assertEqual(complete["time"], "")
-        self.assertEqual(unchanged["end_date"], "2026-12-12")
 
     def test_tourism_market_details_supply_dates_missing_from_the_listings(self):
         patch_window(self, datetime(2026, 11, 30), datetime(2026, 12, 27))

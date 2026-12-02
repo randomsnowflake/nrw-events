@@ -7,7 +7,7 @@ from datetime import datetime
 from .. import common
 from . import regional_common as rc
 
-_NEUNKIRCHEN_ICAL = "https://termine.wir-nkse.de/termine/liste/?ical=1"
+_NEUNKIRCHEN_ICAL = "https://www.wir-nkse.de/termine.ics"
 _UNKEL_RSS = "https://rhein.info/?post_type=event&feed=eventical"
 _UNKEL_EVENTS_URL = "https://rhein.info/unkel/"
 
@@ -31,18 +31,17 @@ def _fetch_neunkirchen_seelscheid() -> list:
     except Exception as e:
         common.log_source_error("Neunkirchen-Seelscheid", e)
         return []
-    # The organiser encoded Saturday as VEVENT and confirmed Sunday in its description.
+    # The export gives the weekend span; the organiser's detail page lists daily hours.
     for event in events:
         if (
-            event.get("link") == "https://termine.wir-nkse.de/termin/32-romantik-weihnachtsmarkt-am-3-advent/"
-            and event.get("start_date") == event.get("end_date") == "2026-12-12"
+            event.get("link") == "https://www.wir-nkse.de/veranstaltungen/romantik-weihnachtsmarkt/"
+            and event.get("start_at") == "2026-12-12T15:00+01:00"
+            and event.get("end_at") == "2026-12-13T18:00+01:00"
             and event.get("status", "scheduled") == "scheduled"
-            and "Sonntag, 13. Dezember von 11:00 bis 18:00 Uhr" in event.get("description", "")
         ):
             event.update(
-                end_date="2026-12-13",
                 daily_schedule=[
-                    {"date": "2026-12-12", "start_at": event["start_at"], "end_at": event["end_at"]},
+                    {"date": "2026-12-12", "start_at": "2026-12-12T15:00+01:00", "end_at": "2026-12-12T21:00+01:00"},
                     {"date": "2026-12-13", "start_at": "2026-12-13T11:00+01:00", "end_at": "2026-12-13T18:00+01:00"},
                 ],
                 time="", start_at="", end_at="",
