@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import logging
 import os
 import shutil
 import tempfile
@@ -27,6 +28,7 @@ from .health import (
     sanitized_warning,
 )
 from .identity import assign_event_ids
+from .observability import LOGGER_NAME, log
 from .quality import quality_gate_warnings, quality_regression_warnings, summarize_event_quality
 from .runtime import RunContext
 from .sources import SOURCE_IDS
@@ -123,13 +125,17 @@ def _publish_snapshots(
             "run_status": metadata["run_status"],
         })
 
-        generations = sorted(
-            (path for path in generations_dir.iterdir() if path.is_dir()),
-            key=lambda path: path.stat().st_mtime,
-            reverse=True,
-        )
-        for obsolete in generations[SNAPSHOT_GENERATIONS_KEPT:]:
-            shutil.rmtree(obsolete)
+        try:
+            previous = sorted(
+                (path for path in generations_dir.iterdir() if path != generation_dir and path.is_dir()),
+                key=lambda path: path.stat().st_mtime,
+                reverse=True,
+            )
+            for obsolete in previous[SNAPSHOT_GENERATIONS_KEPT - 1:]:
+                shutil.rmtree(obsolete)
+        except OSError as exc:
+            log(logging.getLogger(LOGGER_NAME), logging.WARNING, f"snapshot published; generation cleanup failed: {exc}",
+                run_id=run_id, source="runner", error_type=type(exc).__name__)
         return {
             "events": str(event_path),
             "metadata": str(meta_path),

@@ -6,9 +6,10 @@ import tempfile
 import unittest
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 from unittest import mock
 
-from nrw_events import common, config, report, run_state, runner, source_execution
+from nrw_events import common, config, report, run_state, runner, snapshot_publication, source_execution
 from nrw_events.health import (
     MAX_REJECTION_SAMPLE_JSON_LENGTH,
     SourceFetchResult,
@@ -2672,6 +2673,40 @@ class SnapshotPublicationTests(unittest.TestCase):
         self.assertNotEqual(manifest["events_path"], paths["events"])
         self.assertNotEqual(manifest["metadata_path"], paths["metadata"])
         self.assertNotEqual(manifest["highlights_path"], paths["highlights"])
+
+    def test_snapshot_cleanup_failure_preserves_success_after_the_manifest_commit(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            settings = config.RuntimeConfig(
+                json_out=os.path.join(tmpdir, "events.json"),
+                meta_json_out=os.path.join(tmpdir, "meta.json"),
+                highlights_json_out=os.path.join(tmpdir, "highlights.json"),
+                series_ledger_json=os.path.join(tmpdir, "series.json"),
+            )
+            metadata = {"generated_at": "2026-07-09T20:00:00", "run_status": "healthy"}
+            write_json = snapshot_publication._atomic_json
+            paths = snapshot_publication._publish_snapshots(settings, [], metadata, "first")
+            manifest = Path(paths["manifest"])
+
+            def fail_before_commit(path, data):
+                if path == manifest:
+                    raise OSError("manifest write failed")
+                write_json(path, data)
+
+            with mock.patch.object(snapshot_publication, "_atomic_json", side_effect=fail_before_commit):
+                with self.assertRaisesRegex(OSError, "manifest write failed"):
+                    snapshot_publication._publish_snapshots(settings, [], metadata, "uncommitted")
+            self.assertEqual(json.loads(manifest.read_text())["run_id"], "first")
+
+            def fail_cleanup(path):
+                raise OSError("cleanup blocked")
+
+            with mock.patch.object(snapshot_publication, "SNAPSHOT_GENERATIONS_KEPT", 1), \
+                    mock.patch.object(snapshot_publication.shutil, "rmtree", side_effect=fail_cleanup), \
+                    self.assertLogs(snapshot_publication.LOGGER_NAME, level="WARNING") as logs:
+                paths = snapshot_publication._publish_snapshots(settings, [], metadata, "committed")
+            self.assertEqual(json.loads(manifest.read_text())["run_id"], "committed")
+            self.assertTrue(Path(paths["immutable_events"]).is_file())
+            self.assertIn("generation cleanup failed", logs.output[0])
 
     def test_disabled_source_is_not_a_degraded_run(self):
         def fetch_event():

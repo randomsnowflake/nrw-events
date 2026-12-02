@@ -29,7 +29,6 @@ def collect_sources(context: RunContext, sources: Mapping[str, Callable[[], obje
                     executor_factory: Callable[..., ThreadPoolExecutor], import_started: float) -> SourceBatch:
     settings, logger, run_id = context.settings, context.logger, context.run_id
     log(logger, 20, f"fetching {len(sources)} sources", run_id=run_id, source="runner")
-    all_events: list[CanonicalEvent] = []
     events_by_source: dict[str, list[CanonicalEvent]] = {}
     source_results: dict[str, SourceResult] = {}
     result: SourceResult | None
