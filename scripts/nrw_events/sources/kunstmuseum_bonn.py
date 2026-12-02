@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .. import common
 from ..identity import event_id
@@ -14,25 +14,35 @@ _SOURCE_ID = "kunstmuseum-bonn"
 _VENUE = "Kunstmuseum Bonn"
 
 
-def _detail_description(html: str) -> str:
+def _detail_body(html: str) -> str:
     body = re.search(
         r'<div[^>]*class="[^"]*\bpost-body\b[^"]*"[^>]*>(.*?)</div>',
         html or "",
         re.S | re.I,
     )
-    return common.concise_description(
-        rc.clean(body.group(1) if body else ""), max_chars=360,
-    )
+    return rc.clean(body.group(1) if body else "")
 
 
-def _detail_price(html: str) -> str:
-    """Read the visitor cost from the museum's labeled event facts."""
+def _detail_fact(html: str, label: str) -> str:
     match = re.search(
-        r'<h[1-6][^>]*>\s*Kosten\s*</h[1-6]>\s*<p[^>]*>(.*?)</p>',
+        rf'<h[1-6][^>]*>\s*{label}\s*</h[1-6]>\s*<p[^>]*>(.*?)</p>',
         html or "",
         re.S | re.I,
     )
-    return rc.clean(match.group(1))[:160] if match else ""
+    return rc.clean(match.group(1)) if match else ""
+
+
+def _lecture_slots(start: datetime, body: str, duration: str) -> list[tuple[datetime, datetime]]:
+    group_starts = sorted({
+        start.replace(hour=int(hour), minute=int(minute))
+        for hour, minute in re.findall(r"\bGruppe\s+\d+\s*:\s*([01]?\d|2[0-3]):([0-5]\d)\s*Uhr\b", body, re.I)
+    })
+    if group_starts:
+        # The programme lists group starts but only one duration for the whole entry.
+        return [(slot, slot) for slot in group_starts] if start in group_starts else [(start, start)]
+    hours = re.fullmatch(r"([1-9](?:[,.]\d{1,2})?)\s+Stunden?", duration, re.I)
+    end = start + timedelta(minutes=round(float(hours[1].replace(",", ".")) * 60)) if hours else start
+    return [(start, end)]
 
 
 def _fallback_description(title: str, format_text: str, start: datetime | None) -> str:
@@ -71,29 +81,35 @@ def events_from_html(html: str, detail_fetcher: Callable[[str], str] | None = No
         format_text = rc.clean(format_match.group(1) if format_match else "")
         description = ""
         price = ""
+        slots = [(start, start)]
         if detail_fetcher and common.window_contains(start):
             try:
                 detail_html = detail_fetcher(href)
-                description = _detail_description(detail_html)
-                price = _detail_price(detail_html)
+                detail_body = _detail_body(detail_html)
+                description = common.concise_description(detail_body, max_chars=360)
+                price = _detail_fact(detail_html, "Kosten")[:160]
+                if start and title.casefold() == "philosophie und kunst":
+                    slots = list(_lecture_slots(start, detail_body, _detail_fact(detail_html, "Dauer")))
             except Exception as exc:
                 common.log_source_error(f"{_SOURCE} detail", exc)
 
-        event = common.make_event(
-            title,
-            start,
-            start,
-            _VENUE,
-            "Bonn",
-            description or _fallback_description(title, format_text, start),
-            href,
-            _SOURCE,
-            "museum kunst ausstellung führung workshop performance lesung konzert",
-            0.92,
-            source_id=_SOURCE_ID,
-            description_source="scraped" if description else "generated",
-        )
-        if event:
+        for slot_start, slot_end in slots:
+            event = common.make_event(
+                title,
+                slot_start,
+                slot_end,
+                _VENUE,
+                "Bonn",
+                description or _fallback_description(title, format_text, slot_start),
+                href,
+                _SOURCE,
+                "museum kunst ausstellung führung workshop performance lesung konzert",
+                0.92,
+                source_id=_SOURCE_ID,
+                description_source="scraped" if description else "generated",
+            )
+            if not event:
+                continue
             # A tour titled only with its exhibition ("Kraftfelder") reads as the exhibition itself; the URL stays.
             if "führung" in format_text.casefold() and not re.search(r"führung|rundgang", title, re.I):
                 event["preserved_event_id"] = event_id(event)

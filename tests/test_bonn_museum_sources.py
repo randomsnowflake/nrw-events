@@ -254,6 +254,61 @@ class BonnMuseumSourceTests(unittest.TestCase):
         self.assertEqual(event_id(tour), event_id(workshop))
         self.assertEqual(workshop["title"], "Kraftfelder")
 
+    def test_kunstmuseum_starred_cancellation_keeps_occurrence_identity(self):
+        listing = """
+        <a href="https://www.kunstmuseum-bonn.de/de/besuch/kalender/fortbildung-farben-im-kopf-3/">
+          <p class="teaser-date">Sa. 22.08.2026, 10:00 Uhr</p>
+          <h4 class="teaser-title">FORTBILDUNG FARBEN IM KOPF</h4>
+        </a>
+        """
+        [scheduled] = kunstmuseum_bonn.events_from_html(listing)
+        [cancelled] = kunstmuseum_bonn.events_from_html(listing.replace("FORTBILDUNG", "*** ENTFÄLLT *** FORTBILDUNG"))
+
+        self.assertEqual(cancelled["status"], "cancelled")
+        self.assertEqual(event_id(cancelled), event_id(scheduled))
+        [published] = report.deduplicate([cancelled], cancellations=[cancelled])
+        self.assertEqual(published["status"], "cancelled")
+        self.assertEqual(event_id(published), event_id(scheduled))
+        self.assertFalse(common.has_cancelled_status("*** AUSGEBUCHT *** MAL-ATELIER", ""))
+
+    def test_kunstmuseum_lecture_group_starts_and_single_session_duration(self):
+        grouped_url = "https://www.kunstmuseum-bonn.de/de/besuch/kalender/philosophie-und-kunst-11/"
+        lecture_url = "https://www.kunstmuseum-bonn.de/de/besuch/kalender/philosophie-und-kunst-12/"
+        listings = f"""
+        <a href="{grouped_url}">
+          <p class="teaser-date">Fr. 21.08.2026, 15:30 Uhr</p>
+          <h4 class="teaser-title">Philosophie und Kunst</h4>
+          <p class="teaser-meta">Vorlesung</p>
+        </a>
+        <a href="{lecture_url}">
+          <p class="teaser-date">Fr. 28.08.2026, 16:15 Uhr</p>
+          <h4 class="teaser-title">Philosophie und Kunst</h4>
+          <p class="teaser-meta">Vorlesung</p>
+        </a>
+        """
+        facts = "<h5>Kosten</h5><p>Kostenlos</p><h5>Dauer</h5><p>1,5 Stunden</p>"
+        details = {
+            grouped_url: """
+            <div class="post-body">
+              <p>Führung durch die Ausstellung in zwei Gruppen.<br />
+              Gruppe 1: 15:30 Uhr<br />Gruppe 2: 16:30 Uhr</p>
+            </div>
+            """ + facts,
+            lecture_url: "<div class=\"post-body\"><p>Freiheit neu denken.</p></div>" + facts,
+        }
+
+        events = report.deduplicate(kunstmuseum_bonn.events_from_html(listings, details.__getitem__))
+
+        self.assertEqual(
+            [(event["start_at"], event["end_at"]) for event in events],
+            [
+                ("2026-08-21T15:30+02:00", ""),
+                ("2026-08-21T16:30+02:00", ""),
+                ("2026-08-28T16:15+02:00", "2026-08-28T17:45+02:00"),
+            ],
+        )
+        self.assertTrue(all(event["price"] == "Kostenlos" for event in events))
+
     def test_kunstmuseum_record_deduplicates_bonn_calendar_copy(self):
         listing = """
         <a href="https://www.kunstmuseum-bonn.de/de/besuch/kalender/atelier-am-sonntag-144/">

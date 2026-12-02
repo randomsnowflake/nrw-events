@@ -70,6 +70,11 @@ _CANCELLED_TITLE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+_DECORATED_CANCELLATION_PREFIX = re.compile(
+    rf"^\s*\*+\s*(?:{_CANCELLED_STATUS_WORDS})\s*\*+\s*",
+    re.IGNORECASE,
+)
+
 
 _CANCELLED_CONTEXT_PATTERN = re.compile(
     rf"\b(?:{_CANCELLED_STATUS_SUBJECTS})\b[^\n.!?]{{0,80}}\b(?:{_CANCELLED_STATUS_WORDS})\b"
@@ -120,6 +125,7 @@ def has_cancelled_status(title: str, description: str) -> bool:
     combined = without_hypothetical_status(" ".join([title or "", description or ""]))
     return bool(
         _CANCELLED_TITLE_PATTERN.search(title or "")
+        or _DECORATED_CANCELLATION_PREFIX.match(title or "")
         or _CANCELLED_CONTEXT_PATTERN.search(combined)
         or _POSTPONED_VERLEGT_TITLE_PATTERN.search(title or "")
         or _POSTPONED_VERLEGT_CONTEXT_PATTERN.search(combined)
@@ -853,6 +859,9 @@ def build_event(draft: EventDraft, *, _prepared: _QualityPreparation | None = No
     if _impl_text.is_raw_api_url(event_link):
         event_link = ""
     status = _prepared.status if _prepared else event_status(title, description)
+    if status in {"cancelled", "postponed"}:
+        # A calendar badge is not part of the occurrence's established identity.
+        title = _DECORATED_CANCELLATION_PREFIX.sub("", title)
     start_date = start_dt.strftime("%Y-%m-%d") if start_dt else ""
     final_end = (
         end_dt or start_dt
