@@ -216,12 +216,17 @@ def tag_has_class(tag: str, class_name: str) -> bool:
 
 
 def class_tag_blocks(html: str, tag_name: str, class_name: str) -> list[str]:
-    """Find complete non-nested tag blocks by class, regardless of attribute order."""
-    pattern = re.compile(
-        rf"<{re.escape(tag_name)}\b[^>]*>.*?</{re.escape(tag_name)}\s*>",
-        re.I | re.S,
-    )
-    return [match.group(0) for match in pattern.finditer(html or "") if tag_has_class(match.group(0).split(">", 1)[0], class_name)]
+    """Find leaf tag blocks, including teasers nested in a page-level article."""
+    pattern = re.compile(rf"<(/?){re.escape(tag_name)}\b[^>]*>", re.I)
+    blocks = []
+    start = None
+    for tag in pattern.finditer(html or ""):
+        if not tag[1]:
+            start = tag.start() if tag_has_class(tag[0], class_name) else None
+        elif start is not None:
+            blocks.append(html[start:tag.end()])
+            start = None
+    return blocks
 
 
 def attribute_from_class_tag(html: str, tag_name: str, class_name: str, attribute: str) -> str:

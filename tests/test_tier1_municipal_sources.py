@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime
+from pathlib import Path
 from unittest import mock
 
 from nrw_events import common, config
@@ -43,6 +44,16 @@ class Tier1SourceRegistrationTests(unittest.TestCase):
     def test_sitekit_source_ids_are_unique(self):
         ids = [source_id for _city, source_id, _url, _trust in regional_sitekit._CALENDARS]
         self.assertEqual(len(ids), len(set(ids)))
+
+    def test_sitekit_reads_first_teaser_inside_calendar_article(self):
+        patch_window(self, datetime(2026, 12, 2), datetime(2026, 12, 29))
+        html = (Path(__file__).parent / "fixtures" / "sitekit-frechen-nested.html").read_text()
+        [event] = regional_sitekit._events_from_teasers(
+            html, "https://www.stadt-frechen.de/veranstaltungskalender", "Frechen", 0.9, "sitekit-frechen",
+        )
+        self.assertEqual(event["start_at"], "2026-12-20T18:00+01:00")
+        self.assertEqual(event["end_at"], "2026-12-20T20:00+01:00")
+        self.assertIn("Der-Enkeltrick11.php", event["link"])
 
     def test_sitekit_detail_failures_do_not_consume_the_batch_on_retries(self):
         patch_window(self, datetime(2026, 8, 14), datetime(2026, 8, 31))

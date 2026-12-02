@@ -1,0 +1,46 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//WIR NeunkirchenSeelscheider e.V.//Termine//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Termine in Neunkirchen-Seelscheid - Werbegemeinschaft WIR Neun
+ kirchenSeelscheider e.V.
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:veranstaltung-4060@www.wir-nkse.de
+DTSTAMP:20261126T103021Z
+DTSTART;TZID=Europe/Berlin:20261212T150000
+DTEND;TZID=Europe/Berlin:20261213T180000
+SUMMARY:Romantik-Weihnachtsmarkt
+LOCATION:Marktplatz Neunkirchen\, 53819 Neunkirchen-Seelscheid
+DESCRIPTION:35. Romantik-Weihnachtsmarkt am 3. Advent rund um Sankt Margare
+ ta Samstag 12. und Sonntag 13. Dezember Zum 35. Mal erwartet Sie der belieb
+ te Neunkirchener Weihnachtsmarkt rund um die Kirche Sankt Margareta und dem
+  Marktplatz. Damit ein möglichst hohes Maß an Sicherheit gewährleistet w
+ erden kann\, arbeitet die veranstaltende Werbegemeinschaft „WIR Neunkirch
+ enSeelscheider“ e.V. hierzu eng mit der Gemeinde\, der örtlichen Polizei
+ \, der Freiwilligen …\n\nhttps://www.wir-nkse.de/veranstaltungen/romantik
+ -weihnachtsmarkt/
+URL:https://www.wir-nkse.de/veranstaltungen/romantik-weihnachtsmarkt/
+END:VEVENT
+BEGIN:VEVENT
+UID:veranstaltung-4061@www.wir-nkse.de
+DTSTAMP:20261003T182123Z
+DTSTART;TZID=Europe/Berlin:20261219T150000
+DTEND;TZID=Europe/Berlin:20261219T200000
+SUMMARY:Winterzauber Scherpemich
+LOCATION:Dorfplatz Scherpemich\, 53819 Neunkirchen-Seelscheid
+DESCRIPTION:Veranstalter: Dorfgemeinschaft Scherpemich e.V.\nWinterzauber 2
+ 026 Datum: 19.12.2026 Uhrzeit: 15:00-20:00 Uhr Veranstaltungsort: Dorfplatz
+  Scherpemich Veranstalter: Dorfgemeinschaft Scherpemich e.V. Die Dorfgemein
+ schaft Scherpemich lädt herzlich zum diesjährigen Winterzauber ein. Am 19
+ .12.2026 können Sie ab 15:00 Uhr auf dem Dorfplatz in Scherpemich gemeinsa
+ m mit uns in gemütlicher Atmosphäre die vorweihnachtliche Zeit genießen.
+  Neben leckeren XL-Bratwürstchen\, Pommes und den traditionellen Scherpemi
+ cher Reibekuchen bieten wir für den süßen Genuss …\n\nhttps://www.wir-
+ nkse.de/veranstaltungen/winterzauber-scherpemich/
+URL:https://www.wir-nkse.de/veranstaltungen/winterzauber-scherpemich/
+END:VEVENT
+END:VCALENDAR
