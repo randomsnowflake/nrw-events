@@ -75,7 +75,7 @@ class SourceParserTests(unittest.TestCase):
         # RSS, JSON and the first (empty) RSS window page: no calendar listing pagination.
         self.assertEqual(len(requested), 3)
         self.assertTrue(any("citykey/events-json.php" in url for url in requested))
-        self.assertFalse(any("sp%3Aout" not in url and "veranstaltungskalender.php" in url for url in requested))
+        self.assertFalse(any("sp%3Aout" not in url and "/ausgehen-und-erleben/veranstaltungskalender?" in url for url in requested))
 
     def test_bonn_events_json_preserves_free_admission_category(self):
         payload = [
@@ -191,7 +191,7 @@ class SourceParserTests(unittest.TestCase):
                 return json_payload
             if "sp%3Aout=rss" in url:
                 return rss_payload
-            if "veranstaltungskalender.php" in url:
+            if "/ausgehen-und-erleben/veranstaltungskalender?" in url:
                 return listing_payload
             if "Seniorentreff-Gesund-und-Fit-im-Alter" in url:
                 return '<div data-sp-table class="SP-Paragraph"><p>Gedächtnistraining, seniorengerechte Bewegung und Anregungen für Ernährung, Kultur und Zeitgeschehen, Gesellschaftsspiele und Kaffeezeit.</p></div>'
@@ -253,7 +253,7 @@ class SourceParserTests(unittest.TestCase):
                 return empty_rss_payload
             if "categories%5B1530%5D" in url:
                 return free_listing_payload
-            if "veranstaltungskalender.php" in url:
+            if "/ausgehen-und-erleben/veranstaltungskalender?" in url:
                 return empty_listing_payload
             if "/veranstaltungskalender/veranstaltungen/" in url:
                 return '<div class="SP-ArticleHeader__intro">Kostenloses Event in Bonn.</div>'

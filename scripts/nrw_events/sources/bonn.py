@@ -2,10 +2,9 @@
 Bonn.de — the city's official event channels.
 
 Fetchers, all reading bonn.de:
-  fetch_events()           — citykey JSON (capped at 5001 occurrences) plus the
-                             paginated RSS search over the import window for the
-                             records the JSON drops; their dates come from each
-                             detail page's schema.org eventSchedule.
+  fetch_events()           — paginated RSS search over the import window, with
+                             dates from detail schedules, plus Citykey JSON
+                             when available.
   fetch_events_json()      — legacy JSON-only fallback for tests/manual probes.
   fetch_press_festivals()  — retired annual-planning parser for offline replay.
   fetch_sports()           — the public Sportveranstaltungen teaser page. This
@@ -57,9 +56,9 @@ from .bonn_sports import (
     fetch_sports as fetch_sports,
 )
 
-# Full official event calendar as structured JSON. This endpoint has repeatedly
-# emitted malformed/truncated payloads and can miss entries visible in the public
-# calendar, so it is kept only as a last-resort fallback/manual probe.
+# Legacy structured calendar: the city archived the dataset and this URL now
+# returns 404. Keep probing and reporting the failure until occurrence coverage
+# is verified without it.
 _EVENTS_JSON_URL = "https://www.bonn.de/citykey/events-json.php"
 
 # Two open-data GeoJSON layers of cultural venues (point + name). Used to pin an
@@ -814,12 +813,9 @@ def _calendar_listings_enabled() -> bool:
 def fetch_events() -> list:
     """Official Bonn calendar → Bonn's JSON and RSS feeds, detail pages once.
 
-    bonn.de sits behind the kdvz bot gate, so requests are kept minimal. The
-    citykey JSON feed (one request) carried 4513 of 4534 occurrences on
-    2026-09-24; the ~50 paginated server-rendered listing pages added at most
-    about 20. They are therefore off by default and can be re-enabled with
-    ``NRW_EVENTS_BONN_CALENDAR_LISTINGS=1``. Detail pages use the fetch-once
-    detail cache.
+    The paginated RSS search and detail pages still work when Citykey is down.
+    The optional HTML listings add requests behind the kdvz bot gate and stay
+    off by default. Detail pages use the fetch-once detail cache.
     """
     source = "Bonn.de Events"
     market = _fetch_beuel_nikolausmarkt(source)
@@ -1009,7 +1005,7 @@ def _finish_structured_event(
     return ev
 
 
-_HTML_URL = "https://www.bonn.de/bonn-erleben/ausgehen-und-erleben/veranstaltungskalender.php"
+_HTML_URL = "https://www.bonn.de/bonn-erleben/ausgehen-und-erleben/veranstaltungskalender"
 _SPORTS_URL = "https://www.bonn.de/bonn-erleben/aktiv-und-unterwegs/sportveranstaltungen.php"
 _RSS_URL = (_HTML_URL + "?sp%3Aout=rss&sp%3Acmp=search-1-0-searchResult&action=submit")
 BEUEL_NIKOLAUSMARKT_URL = (
@@ -1018,11 +1014,11 @@ BEUEL_NIKOLAUSMARKT_URL = (
 )
 _BAD_GODESBERG_NIKOLAUSMARKT_URL = (
     "https://www.bonn.de/veranstaltungskalender/veranstaltungen/"
-    "hauptkalender/extern/Nikolausmarkt-Bad-Godesberg.php"
+    "hauptkalender/extern/Nikolausmarkt-Bad-Godesberg"
 )
 _BALLONFESTIVAL_2027_URL = (
     "https://www.bonn.de/veranstaltungskalender/veranstaltungen/"
-    "hauptkalender/extern/18.Ballonfestival-Bonn-2027-.php"
+    "hauptkalender/extern/18.Ballonfestival-Bonn-2027-"
 )
 # Annual press release. The slug embeds the year; we build it dynamically so the
 # source keeps working in future years with no code change (no dates hardcoded).
@@ -1488,13 +1484,14 @@ def _canonical_link(link: str) -> str:
 
 
 def _replaced_calendar_occurrence(event: dict) -> bool:
-    link = _canonical_link(event.get("link") or "")
+    # Current RSS links omit .php; old Citykey records and fixtures include it.
+    link = _canonical_link(event.get("link") or "").removesuffix(".php")
     day = event.get("start_date") or event.get("date") or ""
     # City's 2026 market listing repeats through December 30. The organizer
     # supplies distinct Nikolausmarkt and Nachlese dates.
     if link == _BAD_GODESBERG_NIKOLAUSMARKT_URL:
         return day.startswith("2026-")
-    if link == "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/maerkte/dreikoenigsmarkt.php":
+    if link == "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/maerkte/dreikoenigsmarkt":
         # The market adapter owns the reviewed daily schedule for this edition.
         return "2026-12-27" <= day <= "2027-01-06" and event.get("status") not in {"cancelled", "postponed"}
     # The balloon organizer publishes one edition; Citykey emits three days.

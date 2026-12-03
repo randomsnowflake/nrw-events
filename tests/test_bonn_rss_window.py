@@ -49,6 +49,30 @@ HOMEWORK_DETAIL = """
 }) + "</script>"
 
 
+class BonnCalendarMigrationTests(unittest.TestCase):
+    def test_bad_godesberg_city_copy_cannot_override_the_organizers_dates(self):
+        # Bonn.de RSS from 2026-12-03 links to this card without the old .php suffix.
+        link = BASE + "extern/Nikolausmarkt-Bad-Godesberg"
+        same_title_elsewhere = BASE + "extern/anderer-nikolausmarkt"
+        payload = rss(*(
+            ("Nikolausmarkt Bad Godesberg", url, "Thu, 03 Dec 2026 12:00:00 +0100")
+            for url in (link, link + ".php", same_title_elsewhere)
+        ))
+        patch_window(self, datetime(2026, 12, 3), datetime(2026, 12, 30))
+        with (
+            patch.object(bonn, "_fetch_beuel_nikolausmarkt", return_value=None),
+            patch.object(bonn, "_fetch_json_items", side_effect=FileNotFoundError("Citykey unavailable")),
+            patch.object(bonn.common, "log_source_error") as warning,
+            patch.object(bonn.common, "fetch_url", return_value=payload),
+            patch.object(bonn, "_fetch_rss_window_events", return_value=[]),
+            patch.object(bonn, "_venue_points", return_value={}),
+            patch.object(bonn, "_calendar_listings_enabled", return_value=False),
+            patch.object(bonn, "_enrich_listing_details", side_effect=lambda rows: rows),
+        ):
+            self.assertEqual([event["link"] for event in bonn.fetch_events()], [same_title_elsewhere])
+        warning.assert_called_once()
+
+
 class BonnRssWindowTests(unittest.TestCase):
     def setUp(self):
         patch_window(self, datetime(2026, 10, 14), datetime(2026, 11, 10))
