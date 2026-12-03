@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime
 
+from nrw_events.identity import event_id
 from nrw_events.sources import (
     bonn,
     bonn_districts,
@@ -330,6 +331,20 @@ class VenueCompletenessTests(unittest.TestCase):
                 self.assertEqual(event["venue"], "Halfpipe Rheinaue")
                 self.assertEqual(event["venue_address"], "Martin-Luther-King-Straße 40 53175 Bonn")
                 self.assertEqual(event["city"], "Bonn")
+
+        schedule = """
+        "eventSchedule":{"@type":"Schedule","startDate":"2026-09-05","endDate":"2026-10-10",
+          "repeatFrequency":"P1W","byDay":"https://schema.org/Saturday",
+          "startTime":"09:00","endTime":"10:30","exceptDate":"2026-09-26"},
+        """
+        scheduled_detail = detail.replace('"startDate":"2025-11-22"', schedule + '"startDate":"2025-11-22"')
+        expanded = bonn._enrich_sport_details(events, lambda _url: scheduled_detail)
+        self.assertEqual([e["start_date"] for e in expanded], ["2026-09-05", "2026-09-12", "2026-09-19"])
+        self.assertTrue(all(e["time"] == "09:00–10:30" for e in expanded))
+        self.assertEqual([e["end_at"][11:16] for e in expanded], ["10:30"] * 3)
+        self.assertEqual([event_id(e) for e in expanded[:2]], [event_id(e) for e in enriched])
+        conflicting_detail = scheduled_detail.replace('"startTime":"09:00"', '"startTime":"08:45"')
+        self.assertEqual(bonn._enrich_sport_details(events, lambda _url: conflicting_detail), enriched)
 
     def test_roleber_detail_context_can_recover_only_an_explicit_place(self):
         html = """

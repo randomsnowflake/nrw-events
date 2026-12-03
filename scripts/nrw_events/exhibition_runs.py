@@ -45,6 +45,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -54,7 +55,7 @@ from .dedup_rules import ORGANISER_PROGRAMME_SOURCE_IDS, source_authority
 from .duplicate_identity import _locations_compatible
 from .identity import event_id
 from .models import CanonicalEvent
-from .normalization import comparison_text
+from .normalization import comparison_text, resolve_venue
 from .validation import _MAX_SCHEDULE_SLOTS, _daily_schedule_from_prose, validate_event
 
 MIN_OPENING_HOURS = 3
@@ -175,7 +176,15 @@ def _anchor_start(key: tuple[str, ...], first: str, previous: Mapping[str, Any])
     for prior in previous.get("events") or []:
         if (
             not isinstance(prior, dict) or not _is_run(prior)
-            or prior.get("status", "scheduled") != "scheduled" or _run_key(prior) != key
+            or prior.get("status", "scheduled") != "scheduled"
+        ):
+            continue
+        prior_key = _run_key(prior)
+        if prior_key is None or prior_key[:2] != key[:2] or prior_key[3:] != key[3:]:
+            continue
+        # A previous snapshot can predate a venue alias used by the current run.
+        if prior_key[2] != key[2] and (
+            prior.get("venue_id") or resolve_venue(str(prior.get("venue") or ""), str(prior.get("city") or "")).venue_id != key[2]
         ):
             continue
         try:
@@ -347,21 +356,32 @@ def _slots(event: CanonicalEvent) -> list[dict[str, str]] | None:
     return [_session_slot(event)]
 
 
-def _shares_sessions(primary: CanonicalEvent, copy: CanonicalEvent) -> bool:
-    """Every timed performance of the copy is one of the primary's, at least ``MIN_SESSIONS`` of them.
+def shares_timed_sessions(primary: CanonicalEvent, copy: CanonicalEvent) -> bool:
+    """Every timed performance of the copy is one of the primary's.
 
     bonn.de files Junges Theater Bonn's "Dear Evan Hansen" under Theater Bonn and so the Oper;
     identical clock times on several dates in one city identify the offer whatever venue it guessed.
+    At the same venue a run can have just one remaining performance.
     """
     if not (_has_sessions(primary) and _has_sessions(copy)):
         return False
     own, extra = _slots(primary), _slots(copy)
-    if own is None or extra is None or len(extra) < MIN_SESSIONS or not _same_city(primary, copy):
+    if (own is None or not extra or not _same_city(primary, copy)
+            or (len(extra) < MIN_SESSIONS and not _same_place(primary, copy))):
         return False
     if not all(slot.get("start_at") for slot in (*own, *extra)):
         return False
     starts = {datetime.fromisoformat(slot["start_at"]) for slot in own}
     return all(datetime.fromisoformat(slot["start_at"]) in starts for slot in extra)
+
+
+def _with_session_end_times(primary: CanonicalEvent, copy: CanonicalEvent) -> CanonicalEvent:
+    """Fill missing ends from the copy for performances already in the primary schedule."""
+    ends = {datetime.fromisoformat(slot["start_at"]): slot["end_at"] for slot in copy.daily_schedule}
+    return replace(primary, daily_schedule=[
+        {**slot, "end_at": slot["end_at"] or ends.get(datetime.fromisoformat(slot["start_at"]), "")}
+        for slot in primary.daily_schedule
+    ])
 
 
 def _gap_days(left: CanonicalEvent, right: CanonicalEvent) -> int:
@@ -437,7 +457,7 @@ def fold_secondary_copies_into_primary(events: Sequence[CanonicalEvent]) -> list
             if (
                 row is copy or id(row) in dropped or row.source_id == copy.source_id
                 or source_authority(row.source) <= source_authority(copy.source)
-                or not (_same_place(primary, copy) or _shares_sessions(primary, copy))
+                or not (_same_place(primary, copy) or shares_timed_sessions(primary, copy))
             ):
                 continue
             by_source[row.source_id].append(row)
@@ -453,9 +473,14 @@ def fold_secondary_copies_into_primary(events: Sequence[CanonicalEvent]) -> list
             first = min(version.start_date for version in versions)
             last = max(version.end_date for version in versions)
             gaps = [_gap_days(version, copy) for version in versions]
-            nearest = min(range(len(group)), key=lambda index: (gaps[index], versions[index].start_date))
+            matching_run = next((index for index, version in enumerate(versions) if shares_timed_sessions(version, copy)), None)
+            nearest = matching_run if matching_run is not None else min(
+                range(len(group)), key=lambda index: (gaps[index], versions[index].start_date),
+            )
             target = group[nearest]
-            if not first <= copy.start_date <= copy.end_date <= last:
+            if matching_run is not None:
+                current[id(target)] = _with_session_end_times(versions[nearest], copy)
+            elif not first <= copy.start_date <= copy.end_date <= last:
                 if versions[nearest].venue_id == target.source_id or target.source_id in ORGANISER_PROGRAMME_SOURCE_IDS:
                     # A venue's own programme is complete: a nearby date it does not list is not played.
                     # An overlapping range is another offer (bonn.de's exhibition run beside the museum's tours).

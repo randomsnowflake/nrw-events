@@ -90,6 +90,8 @@ class MarketGapSourceTests(unittest.TestCase):
         self.assertTrue(bonn._replaced_calendar_occurrence(event))
         self.assertFalse(bonn._replaced_calendar_occurrence({**event, "status": "cancelled"}))
         self.assertFalse(bonn._replaced_calendar_occurrence({**event, "start_date": "2027-12-27"}))
+        # bonn.de now serves the same record without ".php".
+        self.assertTrue(bonn._replaced_calendar_occurrence({**event, "link": link.removesuffix(".php")}))
 
     def test_regional_calendar_fills_only_the_reviewed_missing_times(self):
         alfter = {

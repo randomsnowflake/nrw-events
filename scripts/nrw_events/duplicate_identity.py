@@ -60,6 +60,9 @@ def _normalized_link_key(link: str) -> str:
     if netloc.endswith(default_port):
         netloc = netloc.rsplit(":", 1)[0]
     path = parsed.path.rstrip("/") or "/"
+    if netloc == "www.bonn.de" and path.startswith("/veranstaltungskalender/veranstaltungen/hauptkalender/"):
+        # Bonn's old event detail routes redirect to the same path without .php.
+        path = path.removesuffix(".php")
     # Fragments are significant: ticket shops commonly put event routes after '#'.
     return urlparse.urlunsplit(("https", netloc, path, parsed.query, parsed.fragment))
 
@@ -178,7 +181,8 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     expected = _TELEKOM_MARKET_PUBLISHERS.get(source_id)
     if (
         expected
-        and (title, _normalized_link_key(event.get("link", ""))) == expected
+        and title == expected[0]
+        and _normalized_link_key(event.get("link", "")) == _normalized_link_key(expected[1])
         and comparison_text(venue, separator="") == "telekomdome"
         and str(event.get("start_date") or event.get("date")) in {"2026-10-03", "2026-10-04"}
     ):

@@ -13,12 +13,15 @@ from . import (
 )
 from . import retention_policy as _impl_retention_policy
 from .dates import parse_iso_date
+from .dedup_rules import source_authority
 from .duplicate_identity import events_are_duplicates
+from .exhibition_runs import shares_timed_sessions
 from .identity import event_id
 from .models import CanonicalEvent, normalize_source_id
 from .normalization import comparison_text, resolve_venue
 from .reconciliation_rules import occurrence_clock
 from .title_normalization import normalize_event_title, strip_status_markers
+from .validation import EventValidationError, validate_event
 
 
 def _title_key(event: CanonicalEvent | dict) -> str:
@@ -379,9 +382,9 @@ def _adopt_orphaned_ids(
     Deduplication can fold one source's published record into another
     source's winner ("Rachel Joyce liest aus »Sommerhaus«" into "Rachel Joyce
     »Sommerhaus«"). The winner keeps its own id; the folded id becomes a
-    ``previous_event_ids`` alias, which the website serves as a 301. Only a
-    unique same-day successor under the deduplication predicate qualifies; a
-    record that simply disappeared keeps the website's archive handling.
+    ``previous_event_ids`` alias, which the website serves as a 301. A unique
+    same-day match or a higher-ranked run covering the copy's timed sessions
+    qualifies. A record that disappeared keeps the website's archive handling.
     """
     referenced = {
         identifier
@@ -389,8 +392,11 @@ def _adopt_orphaned_ids(
         for identifier in (event_id(event), *(event.get("previous_event_ids") or []))
     }
     by_date: dict[str, list[int]] = {}
+    runs_by_title: dict[str, list[tuple[int, CanonicalEvent]]] = {}
     for index, event in enumerate(events):
         by_date.setdefault(str(event.get("start_date") or event.get("date") or ""), []).append(index)
+        if isinstance(event, CanonicalEvent) and event.daily_schedule and event.status == "scheduled":
+            runs_by_title.setdefault(comparison_text(event.title), []).append((index, event))
     aliases: dict[int, list[str]] = {}
     for prior in previous.get("events") or []:
         prior_id = str(prior.get("event_id") or "").strip() if isinstance(prior, dict) else ""
@@ -407,6 +413,18 @@ def _adopt_orphaned_ids(
             index for index in by_date.get(str(prior.get("start_date") or prior.get("date") or ""), [])
             if events_are_duplicates(normalized_prior, events[index])
         ]
+        if not successors and prior.get("daily_schedule"):
+            runs = runs_by_title.get(comparison_text(str(prior.get("title") or "")), [])
+            if runs:
+                try:
+                    copy = validate_event(normalized_prior)
+                except EventValidationError:
+                    continue
+                successors = [
+                    index for index, run in runs
+                    if source_authority(run.source) > source_authority(copy.source)
+                    and shares_timed_sessions(run, copy)
+                ]
         if len(successors) == 1:
             aliases.setdefault(successors[0], []).extend([prior_id, *(prior.get("previous_event_ids") or [])])
     if not aliases:

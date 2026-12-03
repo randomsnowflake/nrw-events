@@ -18,6 +18,7 @@ from ..detail_parsing import (
 )
 from ..detail_types import DetailContext
 from ..models import RawEvent
+from ..normalization import comparison_text
 
 
 def _template_price(document: str) -> str:
@@ -30,6 +31,27 @@ def _template_price(document: str) -> str:
             if re.search(r"(?:€|\bEUR\b|\bEuro\b)", cleaned, re.I):
                 return cleaned[:240]
     return ""
+
+
+def _kult41_event_facts(document: str, event: RawEvent) -> DetailContext | None:
+    header = re.search(
+        r'<section\b[^>]*class=["\'][^"\']*\bk41-ev-info\b[^"\']*["\'][^>]*>(.*?)</section>',
+        document, re.I | re.S,
+    )
+    title = re.search(r"<h1\b[^>]*>(.*?)</h1>", document, re.I | re.S)
+    if not header or not title or comparison_text(common.clean_html(title[1])) != comparison_text(event.get("title", "")):
+        return None
+
+    facts: DetailContext = {}
+    if re.search(r'/events/categories/konzert/?["\']', header[1], re.I):
+        facts["category_key"] = "concert"
+    amount = re.search(
+        r'class=["\'][^"\']*\bk41-eintritt-betrag\b[^"\']*["\'][^>]*>\s*(\d+(?:[,.]\d{1,2})?)(?:,-)?\s*€?\s*</span>',
+        header[1], re.I,
+    )
+    if amount:
+        facts["price"] = f"{amount[1]} €"
+    return facts
 
 
 def _springmaus_visitor_facts(document: str, event: RawEvent) -> DetailContext | None:

@@ -168,6 +168,58 @@ class SourceOutageTests(unittest.TestCase):
                 self.assertIn("Fresh concert", titles)
                 self.assertEqual("Concert" in titles, day < 7)
 
+    def test_partial_bonn_calendar_keeps_published_occurrences_until_they_end(self):
+        source = "Bonn.de Events"
+
+        def partial(*rows):
+            return SourceFetchResult.partial(list(rows), "Citykey endpoint returned HTTP 404")
+
+        with make_runner_env() as env:
+            _, initial = self.run_day(env, -1, {
+                **self.sources(lambda: [event()]),
+                source: lambda: [event(source, "Bonn concert"), event(source, "Bonn reading")],
+            })
+            initial_ids = {row["title"]: row["event_id"] for row in initial["events"]}
+            self.run_day(env, 0, {**self.sources(failed), source: partial})
+
+            result, payload = self.run_day(env, 7, {
+                **self.sources(failed),
+                source: lambda: partial(event(source, "Bonn reading", status="cancelled")),
+            })
+            by_title = {row["title"]: row for row in payload["events"]}
+            self.assertEqual(result.run_status, "degraded")
+            self.assertNotIn("Concert", by_title)
+            self.assertEqual(by_title["Bonn concert"]["event_id"], initial_ids["Bonn concert"])
+            self.assertEqual(by_title["Bonn reading"]["status"], "cancelled")
+            self.assertEqual(by_title["Bonn reading"]["event_id"], initial_ids["Bonn reading"])
+            bonn = next(row for row in payload["retained_sources"] if row["source_id"] == "bonn-de-events")
+            self.assertEqual(bonn["first_failure_at"], START.isoformat(timespec="seconds"))
+            self.assertEqual(bonn["consecutive_failures"], 2)
+
+            _, expired = self.run_day(env, 18, {**self.sources(failed), source: partial})
+            self.assertFalse(any(row["source"] == source for row in expired["events"]))
+
+    def test_partial_bonn_calendar_replaces_legacy_url_after_upstream_retitle(self):
+        source = "Bonn.de Events"
+        link = "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/extern/konzert"
+        other_link = link.replace("www.bonn.de", "example.test")
+        with make_runner_env() as env:
+            _, initial = self.run_day(env, -1, self.sources(lambda: [
+                event(source, "Alte Ankündigung", link=link + ".php", link_kind="detail"),
+                event(source, "Anderes Konzert", link=other_link + ".php", link_kind="detail"),
+            ]))
+            initial_ids = {row["title"]: row["event_id"] for row in initial["events"]}
+            _, updated = self.run_day(env, 0, self.sources(lambda: SourceFetchResult.partial([
+                event(source, "Neuer Programmname", link=link, link_kind="detail"),
+                event(source, "Weitere Ankündigung", link=other_link, link_kind="detail"),
+            ], "Citykey endpoint returned HTTP 404")))
+            by_title = {row["title"]: row for row in updated["events"]}
+            self.assertNotIn("Alte Ankündigung", by_title)
+            self.assertEqual(by_title["Neuer Programmname"]["event_id"], initial_ids["Alte Ankündigung"])
+            self.assertEqual(by_title["Neuer Programmname"]["link"], link)
+            self.assertEqual(by_title["Anderes Konzert"]["event_id"], initial_ids["Anderes Konzert"])
+            self.assertNotEqual(by_title["Weitere Ankündigung"]["event_id"], initial_ids["Anderes Konzert"])
+
     def test_empty_partial_without_diagnostics_preserves_outage_clock(self):
         for seed in (False, True):
             with self.subTest(seed=seed), make_runner_env() as env:

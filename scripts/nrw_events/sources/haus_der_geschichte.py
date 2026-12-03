@@ -3,7 +3,7 @@
 import re
 from datetime import datetime, timedelta
 
-from .. import common
+from .. import common, richtext
 from . import regional_common as rc
 
 _URL = "https://www.hdg.de/haus-der-geschichte/veranstaltungen"
@@ -97,6 +97,12 @@ def events_from_html(html: str) -> list:
         if description_match:
             description = " ".join(filter(None, [description, _text(panel[:description_match.start()])]))
 
+        header = panel[title_match.end():].split("</div>", 1)[0]
+        registration_required = bool(re.search(r"(?:^|[/.:])\s*anmeldung erforderlich\b", _text(header), re.I))
+        sold_out = bool(re.search(
+            r'<span\b[^>]*class=["\']hinweis["\'][^>]*>\s*Ausgebucht[.!]?\s*</span>',
+            header, re.I,
+        ))
         link_match = re.search(r'<a[^>]*class="hidden"[^>]*href="([^"]+)"', panel, re.S | re.I)
         link = common.urllib.parse.urljoin(_URL, link_match.group(1)) if link_match else _URL
         event = common.make_event(
@@ -105,6 +111,11 @@ def events_from_html(html: str) -> list:
             all_day=not bool(clock),
         )
         if event:
+            if registration_required:
+                event["description"] = f'{event["description"]}\n\nAnmeldung erforderlich.'.strip()
+                event["description_html"] = richtext.from_plain_text(event["description"])
+            if sold_out:
+                event["availability"] = "SoldOut"
             events.append(event)
         events.extend(_embedded_family_tours(panel, date_match.group(1), link))
     events = rc.dedupe_occurrences(events)

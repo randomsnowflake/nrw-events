@@ -84,6 +84,27 @@ class BonnMuseumSourceTests(unittest.TestCase):
         self.assertEqual(len(report.deduplicate(events)), 3)
         self.assertTrue(all(event["score"] >= 0.4 for event in events))
 
+    def test_haus_der_geschichte_preserves_registration_and_panel_availability(self):
+        html = """
+        <div class="panel bonn" data-date="20260802">
+          <div class="calendar-events-time">11:00 Uhr</div>
+          <div><h6>Gespräch</h6><h4>Zeitzeugengespräch im Museum</h4>
+            Eintritt frei / Anmeldung erforderlich
+            <span class="hinweis">Ausgebucht</span>
+          </div>
+          <div class="calendar-bodycopy"><p>Ein Gespräch mit Fragen aus dem Publikum.</p></div>
+        </div>
+        """
+        [event] = haus_der_geschichte.events_from_html(html)
+        self.assertEqual(event["status"], "scheduled")
+        self.assertEqual(event["availability"], "SoldOut")
+        self.assertEqual(event["price"], "kostenlos")
+        self.assertIn("Anmeldung erforderlich.", event["description"])
+        [available] = haus_der_geschichte.events_from_html(html.replace('<span class="hinweis">Ausgebucht</span>', ""))
+        self.assertNotIn("availability", available)
+        [drop_in] = haus_der_geschichte.events_from_html(html.replace("Anmeldung erforderlich", "Keine Anmeldung erforderlich"))
+        self.assertFalse(drop_in["description"].endswith("\n\nAnmeldung erforderlich."))
+
     def test_haus_der_geschichte_keeps_calendar_when_guided_tour_page_fails(self):
         calendar = """
         <div class="panel bonn" data-date="20260802">

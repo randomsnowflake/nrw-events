@@ -21,7 +21,7 @@ from functools import partial
 from typing import Literal
 from urllib.parse import urldefrag, urlsplit
 
-from . import common, components, http, richtext
+from . import category_taxonomy, common, components, http, richtext
 from .detail_extractors import (
     extract_source_context,
     source_price,
@@ -270,6 +270,15 @@ def apply_detail_context(event: RawEvent, context: DetailContext) -> RawEvent:
         and richtext.describes_same_copy(context["description_html"], str(event.get("description") or ""))
     ):
         enriched["description_html"] = context["description_html"]
+
+    if key := context.get("category_key"):
+        category = category_taxonomy.categorize_event(
+            "", "", default_category_key=key, category_locked=True,
+        )
+        enriched["category_key"] = category["key"]
+        enriched["category_label"] = category["label"]
+        enriched["category_confidence"] = category["confidence"]
+        enriched["category_reason"] = category["reason"]
 
     price = context.get("price", "")
     if price and (

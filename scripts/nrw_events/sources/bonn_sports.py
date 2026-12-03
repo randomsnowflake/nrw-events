@@ -1,10 +1,14 @@
 """Independent Bonn sport teaser contract and bounded detail enrichment."""
 import re
+from collections.abc import Callable
 from datetime import datetime
+from typing import cast
 
 from .. import common, detail_enrichment
+from ..models import RawEvent
+from ..normalization import comparison_text
 from . import regional_common as rc
-from .bonn_policy import _active_reviewed_map, _clean_event_href
+from .bonn_policy import _active_reviewed_map, _clean_event_href, _schedule_occurrences
 
 _SPORTS_URL = "https://www.bonn.de/bonn-erleben/aktiv-und-unterwegs/sportveranstaltungen.php"
 
@@ -91,7 +95,9 @@ def _apply_reviewed_sport_occurrence_corrections(events: list[dict]) -> list[dic
                 "description_html": "",
                 "description_source": "generated",
             })
-            candidate.update(overrides.get(bonnfest_key, {}))
+            override = overrides.get(bonnfest_key)
+            if isinstance(override, dict):
+                candidate.update(override)
         key = (
             common.clean_html(str(candidate.get("title") or "")).casefold(),
             str(candidate.get("start_date") or ""),
@@ -105,28 +111,81 @@ def _apply_reviewed_sport_occurrence_corrections(events: list[dict]) -> list[dic
     return corrected
 
 
-def _enrich_sport_details(events: list[dict], detail_fetcher) -> list[dict]:
-    """Recover official Bonn.de Place data omitted from sport teaser cards."""
+def _sport_detail_occurrences(events: list[dict], document: str) -> list[dict]:
+    """Complete an exact municipal schedule when it agrees with the teaser starts."""
+    first = events[0]
+    title = comparison_text(first["title"])
+    if any(comparison_text(event["title"]) != title for event in events):
+        return events
+    matches = [
+        item for item in common.jsonld_event_items(document, optional=True)
+        if comparison_text(str(item.get("name") or "")) == title
+    ]
+    if len(matches) != 1:
+        return events
+    schedules = matches[0].get("eventSchedule")
+    if isinstance(schedules, dict):
+        schedules = [schedules]
+    if not isinstance(schedules, list):
+        return events
+
+    listed = {(event["start_date"], event["time"].split("–", 1)[0]): event for event in events}
+    window = common.runtime_window()
+    parsed = _schedule_occurrences(schedules, window.start.date(), window.end.date())
+    first_day = min(listed)[0]
+    valid = [
+        (day.isoformat(), start, end) for day, start, end in parsed
+        if start and end and start < end and day.isoformat() >= first_day
+    ]
+    slots = {
+        (day, start): end for day, start, end in valid
+    }
+    if len(slots) != len(valid) or not listed.keys() <= slots.keys():
+        return events
+
+    occurrences = []
+    for (day, start), end in slots.items():
+        start_at = datetime.fromisoformat(f"{day}T{start}")
+        end_at = datetime.fromisoformat(f"{day}T{end}")
+        event = listed.get((day, start))
+        if event is None:
+            event = common.make_event(
+                first["title"], start_at, end_at, "", "Bonn",
+                common.factual_event_description(first["title"], date_value=start_at, time_text=start, city="Bonn"),
+                first["link"], first["source"], first["category"], trust=0.8, time_text=f"{start}–{end}",
+            )
+        elif not event.get("end_at"):
+            event = {**event, "time": f"{start}–{end}",
+                     "end_at": end_at.replace(tzinfo=common.LOCAL_TIMEZONE).isoformat()}
+        if event:
+            occurrences.append(event)
+    return occurrences
+
+
+def _enrich_sport_details(events: list[dict], detail_fetcher: Callable[[str], str]) -> list[dict]:
+    """Recover the official location and any sessions beyond the teaser's limit."""
     enriched = []
+    by_link: dict[str, list[dict]] = {}
     for event in events:
         event_date = common.parse_iso_date(str(event.get("start_date") or ""))
-        if (
-            event.get("venue")
-            or not event.get("link")
-            or not common.window_contains(event_date)
-        ):
+        if event.get("venue") or not event.get("link") or not common.window_contains(event_date):
             enriched.append(event)
-            continue
-        locked = dict(event)
-        locked["identity_venue"] = ""
-        locked["identity_venue_locked"] = True
+        else:
+            by_link.setdefault(event["link"], []).append(event)
+
+    for link, group in by_link.items():
         try:
-            document = detail_fetcher(str(event["link"]))
-            context = detail_enrichment.extract_detail_context(document, locked)
-            locked = detail_enrichment.apply_detail_context(locked, context)
-        except Exception as exc:
+            document = detail_fetcher(link)
+            occurrences = _sport_detail_occurrences(group, document)
+            updates: list[dict] = []
+            for event in occurrences:
+                locked = cast(RawEvent, {**event, "identity_venue": "", "identity_venue_locked": True})
+                context = detail_enrichment.extract_detail_context(document, locked)
+                updates.append(dict(detail_enrichment.apply_detail_context(locked, context)))
+            enriched.extend(updates)
+        except Exception as exc:  # noqa: PERF203 - one unavailable page must not drop other fixtures
             common.log_source_error("Bonn.de Sports detail", exc)
-        enriched.append(locked)
+            enriched.extend({**event, "identity_venue": "", "identity_venue_locked": True} for event in group)
     return enriched
 
 

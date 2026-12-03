@@ -106,6 +106,9 @@ class VenueRegistryTests(unittest.TestCase):
     def test_theater_bonn_main_stage_and_bonn_de_opera_are_one_occurrence(self):
         # 2026-10-18: Theater Bonn lists "Opernhaus Bühne", bonn.de "Oper Bonn".
         self.assertEqual(resolve_venue("Opernhaus Bühne", "Bonn").venue_id, "oper-bonn")
+        self.assertEqual(resolve_venue("Opernhaus", "Bonn").venue_id, "oper-bonn")
+        self.assertEqual(resolve_venue("Opernhaus", "Köln").venue_id, "")
+        self.assertEqual(resolve_venue("Opernhaus Foyer", "Bonn").venue_id, "")
         self.assertEqual(resolve_venue("Oper Foyerbühne", "Bonn").venue_id, "")  # a separate stage
         theater = validate_event(event(
             title="Das Mädchen aus dem goldenen Westen", source="Theater Bonn", source_id="theater-bonn",

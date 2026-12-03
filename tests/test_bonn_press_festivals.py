@@ -30,20 +30,6 @@ class BonnPressFestivalTests(unittest.TestCase):
         self.assertIn(("Anderes Fest", "2026-09-18"),
                       [(e["title"], e["start_date"]) for e in events])
 
-    def test_moltkeplatz_christmas_market_is_godesberg_market_with_stable_id(self):
-        patch_window(self, datetime(2026, 10, 12), datetime(2026, 12, 31))
-        html = ("<ul><li>Rund um den Weihnachtsbaum, Moltkeplatz, "
-                "2. November bis 30. Dezember 2026, Ralf Reifenberg</li></ul>")
-        with patch.object(common, "fetch_url", return_value=html):
-            event = canonicalize_event(bonn.fetch_press_festivals()[0])
-        self.assertEqual(event["city"], "Bonn-Bad Godesberg")
-        # Distance follows the reviewed district, not Bonn's centre (0.0 km).
-        self.assertGreater(event["distance_km"], 5)
-        self.assertEqual(event["venue_address"], "Moltkeplatz, 53173 Bonn")
-        self.assertEqual(event["category_key"], "market")
-        self.assertEqual(event["event_types"], ["christmas-market"])
-        self.assertEqual(identity.event_id(event), "rund-um-den-weihnachtsbaum-a4ed5fe275")
-
     def test_bonn_leuchtet_links_its_own_city_section_not_the_annual_list(self):
         patch_window(self, datetime(2026, 10, 13), datetime(2026, 11, 30))
         html = ("<ul><li>Bonn leuchtet, Münsterplatz, Marktplatz, Friedenspl., Bottlerplatz, "

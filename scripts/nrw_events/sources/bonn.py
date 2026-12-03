@@ -18,7 +18,7 @@ import os
 import re
 import time
 import xml.etree.ElementTree as ET
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
 from html import unescape
 
@@ -27,11 +27,13 @@ from .. import (
     common,
     http,
     richtext,
+    run_state,
 )
 from ..location import municipality_for_locality
 from ..normalization import source_address_wins
 from . import regional_common as rc
-from .bonn_policy import _active_reviewed_map, _clean_event_href
+from .bonn_policy import _SCHEMA_WEEKDAYS, _active_reviewed_map, _clean_event_href, _clock
+from .bonn_policy import _schedule_occurrences as _schedule_occurrences
 from .bonn_press_parser import (
     _press_date_ranges as _press_date_ranges,
 )
@@ -614,11 +616,6 @@ def _parse_detail_context(html: str) -> dict:
     return context
 
 
-_SCHEMA_WEEKDAYS = {
-    name: index for index, name in enumerate(("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"))
-}
-
-
 def _schedule_weekdays(schedules: list) -> list[int]:
     """Return the weekly opening days (0 = Monday) of schema.org schedules.
 
@@ -1014,15 +1011,15 @@ _SPORTS_URL = "https://www.bonn.de/bonn-erleben/aktiv-und-unterwegs/sportveranst
 _RSS_URL = (_HTML_URL + "?sp%3Aout=rss&sp%3Acmp=search-1-0-searchResult&action=submit")
 BEUEL_NIKOLAUSMARKT_URL = (
     "https://www.bonn.de/veranstaltungskalender/veranstaltungen/"
-    "hauptkalender/maerkte/nikolausmarkt-in-beuel.php"
+    "hauptkalender/maerkte/nikolausmarkt-in-beuel"
 )
 _BAD_GODESBERG_NIKOLAUSMARKT_URL = (
     "https://www.bonn.de/veranstaltungskalender/veranstaltungen/"
-    "hauptkalender/extern/Nikolausmarkt-Bad-Godesberg.php"
+    "hauptkalender/extern/Nikolausmarkt-Bad-Godesberg"
 )
 _BALLONFESTIVAL_2027_URL = (
     "https://www.bonn.de/veranstaltungskalender/veranstaltungen/"
-    "hauptkalender/extern/18.Ballonfestival-Bonn-2027-.php"
+    "hauptkalender/extern/18.Ballonfestival-Bonn-2027-"
 )
 # Annual press release. The slug embeds the year; we build it dynamically so the
 # source keeps working in future years with no code change (no dates hardcoded).
@@ -1488,13 +1485,14 @@ def _canonical_link(link: str) -> str:
 
 
 def _replaced_calendar_occurrence(event: dict) -> bool:
-    link = _canonical_link(event.get("link") or "")
+    # bonn.de dropped ".php" from its routes on 2026-12-02; old links still redirect.
+    link = _canonical_link(event.get("link") or "").removesuffix(".php")
     day = event.get("start_date") or event.get("date") or ""
     # City's 2026 market listing repeats through December 30. The organizer
     # supplies distinct Nikolausmarkt and Nachlese dates.
     if link == _BAD_GODESBERG_NIKOLAUSMARKT_URL:
         return day.startswith("2026-")
-    if link == "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/maerkte/dreikoenigsmarkt.php":
+    if link == "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/maerkte/dreikoenigsmarkt":
         # The market adapter owns the reviewed daily schedule for this edition.
         return "2026-12-27" <= day <= "2027-01-06" and event.get("status") not in {"cancelled", "postponed"}
     # The balloon organizer publishes one edition; Citykey emits three days.
@@ -1518,7 +1516,7 @@ def _rss_window_url(page: int) -> str:
 def _rss_window_records(source: str) -> list[dict]:
     """Every calendar record with an occurrence in the window, once, at its next date."""
     records: dict[str, dict] = {}
-    max_pages = int(os.environ.get("NRW_EVENTS_BONN_RSS_MAX_PAGES", "40"))
+    max_pages = int(os.environ.get("NRW_EVENTS_BONN_RSS_MAX_PAGES", "100"))
     for page in range(1, max_pages + 1):
         try:
             root = ET.fromstring(common.fetch_url(
@@ -1549,6 +1547,10 @@ def _rss_window_records(source: str) -> list[dict]:
                     "description": common.clean_html(item.findtext("description") or ""),
                     "next_at": next_at,
                 })
+    else:
+        common.log_source_error(source, RuntimeError(
+            f"RSS window stopped at the {max_pages}-page cap; later records are missing",
+        ), error_type="CoverageTruncated")
     return list(records.values())
 
 
@@ -1569,54 +1571,6 @@ def _ical_categories(link: str) -> set[str]:
         for part in re.split(r"(?<!\\),", line.strip())
         if part.strip()
     }
-
-
-def _clock(value: str) -> str:
-    match = re.fullmatch(r"(\d{1,2}):(\d{2})(?::\d{2})?", (value or "").strip())
-    if not match or (int(match.group(1)), int(match.group(2))) == (0, 0):
-        return ""
-    return f"{int(match.group(1)):02d}:{match.group(2)}"
-
-
-def _schedule_occurrences(schedules: list, first_day: date, last_day: date) -> list[tuple[date, str, str]]:
-    """Expand schema.org Schedules into (day, start, end) inside the window.
-
-    Only single days and daily/weekly repeats are expanded; any other shape
-    returns [] so the caller keeps just the occurrence the calendar listed.
-    """
-    occurrences: set[tuple[date, str, str]] = set()
-    for schedule in schedules:
-        start = common.parse_iso_date(str(schedule.get("startDate") or ""))
-        end = common.parse_iso_date(str(schedule.get("endDate") or "")) or start
-        if not start or not end or end < start:
-            return []
-        by_day = schedule.get("byDay") or []
-        names = [str(day).rsplit("/", 1)[-1] for day in ([by_day] if isinstance(by_day, str) else by_day)]
-        if any(name not in _SCHEMA_WEEKDAYS for name in names):
-            return []
-        weekdays = {_SCHEMA_WEEKDAYS[name] for name in names}
-        frequency = schedule.get("repeatFrequency")
-        if start.date() == end.date():
-            weekdays = {start.weekday()}
-        elif frequency == "P1W":
-            weekdays = weekdays or {start.weekday()}
-        elif frequency == "P1D":
-            weekdays = weekdays or set(range(7))
-        else:
-            return []
-        except_dates = schedule.get("exceptDate") or []
-        excluded = {
-            parsed.date()
-            for value in ([except_dates] if isinstance(except_dates, str) else except_dates)
-            if (parsed := common.parse_iso_date(str(value)))
-        }
-        clocks = (_clock(str(schedule.get("startTime") or "")), _clock(str(schedule.get("endTime") or "")))
-        day = max(start.date(), first_day)
-        while day <= min(end.date(), last_day):
-            if day.weekday() in weekdays and day not in excluded:
-                occurrences.add((day, *clocks))
-            day += timedelta(days=1)
-    return sorted(occurrences)
 
 
 def _fetch_beuel_nikolausmarkt(source: str) -> dict | None:
@@ -1671,16 +1625,35 @@ def _fetch_beuel_nikolausmarkt(source: str) -> dict | None:
     return event
 
 
+# Source time kept for listing enrichment once the RSS window stops reading.
+_RSS_SOURCE_RESERVE_SECONDS = 90.0
+
+
+def _rss_detail_deadline() -> float:
+    """``time.perf_counter()`` deadline for RSS-window record reads.
+
+    Since the citykey JSON disappeared (2026-12-02) this window carries every
+    record; a fixed 240s budget silently dropped later dates. Read until the
+    source deadline minus a reserve; an operator budget may still cap it.
+    """
+    configured = os.environ.get("NRW_EVENTS_BONN_RSS_DETAIL_BUDGET_SECONDS")
+    deadline = time.perf_counter() + float(configured) if configured else float("inf")
+    source_deadline = getattr(run_state._SOURCE_CONTEXT, "deadline", None)
+    if source_deadline is not None:
+        deadline = min(deadline, source_deadline - _RSS_SOURCE_RESERVE_SECONDS)
+    return deadline
+
+
 def _fetch_rss_window_events(source: str, known_links: set[str]) -> list:
     """Records missing from the citykey JSON, with occurrences from their detail page.
 
     Each record costs one iCal (topics) and one detail request (schedule,
-    venue, copy), both in the persistent detail cache. A time budget keeps a
-    cold cache inside the source deadline; the rest follows on later runs.
+    venue, copy), both in the persistent detail cache. A cold cache that does
+    not fit the source deadline is reported and continues on later runs.
     """
     window = common.runtime_window()
     first_day, last_day = window.start.date(), window.end.date()
-    deadline = time.monotonic() + float(os.environ.get("NRW_EVENTS_BONN_RSS_DETAIL_BUDGET_SECONDS", "240"))
+    deadline = _rss_detail_deadline()
     records = sorted(
         (record for record in _rss_window_records(source) if record["link"] not in known_links),
         key=lambda record: (record["next_at"], record["link"]),
@@ -1688,8 +1661,12 @@ def _fetch_rss_window_events(source: str, known_links: set[str]) -> list:
     points = _venue_points()
     events: list = []
     unknown_categories: set[str] = set()
-    for record in records:
-        if time.monotonic() > deadline:
+    for read, record in enumerate(records):
+        if time.perf_counter() > deadline:
+            common.log_source_error(source, TimeoutError(
+                f"RSS window read {read} of {len(records)} records before the source deadline; "
+                "the detail cache continues on the next run",
+            ), error_type="CoverageTruncated")
             break
         title, link, teaser = record["title"], record["link"], record["description"]
         try:

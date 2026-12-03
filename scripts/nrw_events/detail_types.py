@@ -12,6 +12,7 @@ class DetailContext(TypedDict, total=False):
     exact_description: str
     exact_description_html: str
     price: str
+    category_key: str
     venue: str
     venue_address: str
     organizer: str

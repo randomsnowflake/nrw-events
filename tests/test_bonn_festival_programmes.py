@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from nrw_events.identity import event_id
 from nrw_events.sources import bonn, bonn_districts, bonn_festival_programmes, lupe_events
-from nrw_events.validation import validate_event
+from nrw_events.validation import canonicalize_event, validate_event
 
 from tests.helpers import patch_window
 
@@ -117,3 +117,16 @@ class BonnFestivalProgrammeTests(unittest.TestCase):
              ("Bonner Töpfermarkt", "2027-06-12", "2027-06-13")],
         )
         self.assertTrue(all("abwechslungsreiches-veranstaltungsjahr" not in event["link"] for event in outcome.events))
+
+    def test_moltkeplatz_christmas_market_is_godesberg_market_with_stable_id(self):
+        patch_window(self, datetime(2026, 12, 3), datetime(2026, 12, 31))
+        event = canonicalize_event(next(
+            e for e in bonn_festival_programmes.fetch_reviewed().events if e["title"] == "Rund um den Weihnachtsbaum"
+        ))
+        self.assertEqual(event["city"], "Bonn-Bad Godesberg")
+        # Distance follows the reviewed district, not Bonn's centre (0.0 km).
+        self.assertGreater(event["distance_km"], 5)
+        self.assertEqual(event["venue_address"], "Moltkeplatz, 53173 Bonn")
+        self.assertEqual(event["category_key"], "market")
+        self.assertEqual(event["event_types"], ["christmas-market"])
+        self.assertEqual(event_id(event), "rund-um-den-weihnachtsbaum-a4ed5fe275")

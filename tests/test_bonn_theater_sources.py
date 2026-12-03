@@ -149,7 +149,8 @@ class BonnTheaterSourceTests(unittest.TestCase):
 
         events = theater_bonn.events_from_payload(payload, detail_fetcher=detail_fetcher)
         self.assertEqual(len(events), 1)
-        self.assertEqual(events[0]["venue"], "Opernhaus")
+        # The registry folds the new calendar's "Opernhaus" into bonn.de's "Oper Bonn".
+        self.assertEqual(events[0]["venue"], "Oper Bonn")
         self.assertEqual(events[0]["time"], "19:30")
         self.assertEqual(events[0]["category_key"], "stage")
         self.assertEqual(events[0]["link"], "https://www.theater-bonn.de/de/programm/die-zauberfloete/42")
@@ -326,7 +327,7 @@ class BonnTheaterSourceTests(unittest.TestCase):
         html = """
         <li class="spieltermin-item">
           <div class="spieltermin-datum">FR<span>04</span>SEP</div>
-          <div class="spieltermin-meta"><span>19:00 Uhr</span></div>
+          <div class="spieltermin-meta"><span class="strike">19:00 Uhr</span><span class="soldout">Ausverkauft!</span></div>
           <div class="spieltermin-title"><a href="https://www.theater-marabu.de/radio-350/">Radio 350</a></div>
           <div class="spieltermin-submeta">Altersempfehlung ab 14 Jahre | Bonn, Theater Marabu</div>
           <a class="getTicket" data-vorstellung="Radio 350 | 04.09.2026 | 19:00 Uhr"></a>
@@ -345,6 +346,8 @@ class BonnTheaterSourceTests(unittest.TestCase):
         self.assertIn("ab 14 Jahre", events[0]["description"])
         self.assertEqual(events[0]["details"], {"age": "ab 14 Jahren"})
         self.assert_canonical(events[0], "theater-marabu")
+        self.assertEqual(events[0]["availability"], "SoldOut")
+        self.assertEqual(events[0]["status"], "scheduled")
 
     def test_marabu_cancellation_reaches_retained_occurrence_without_cancelling_december(self):
         title = "Der Bär, der nicht da war"

@@ -319,7 +319,8 @@ def _retain_previous_events(
         if first is not None:
             first = min(first, now)
             first_failures[label] = first.isoformat(timespec="seconds")
-            if now - first >= timedelta(days=7):
+            # The city's partial calendar can omit valid dates while Citykey is offline.
+            if label != "bonn-de-events" and now - first >= timedelta(days=7):
                 grace_expired.add(label)
         else:
             first_failures[label] = ""

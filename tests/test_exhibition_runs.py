@@ -2,6 +2,7 @@ import unittest
 
 from nrw_events.exhibition_runs import fold_secondary_copies_into_primary, merge_exhibition_opening_days
 from nrw_events.identity import assign_event_ids, event_id
+from nrw_events.identity_reconciliation import _reconcile_published_ids
 from nrw_events.validation import validate_event
 
 
@@ -504,6 +505,44 @@ def _sessions(source: str, source_id: str, slots: list[tuple[str, str, str]], *,
 
 
 class FoldSecondaryDatesTests(unittest.TestCase):
+    def test_opera_runs_with_different_anchors_share_the_same_remaining_performance(self):
+        title = "Das Mädchen aus dem goldenen Westen"
+        slots = [("2026-12-04", "19:30", "22:15")]
+        primary = _sessions("Theater Bonn", "theater-bonn", slots, title=title, venue="Opernhaus", city="Bonn")
+        primary = validate_event({**primary.to_dict(), "start_date": "2026-11-26", "daily_schedule": [
+            {**primary.daily_schedule[0], "end_at": "", "availability": "SoldOut"},
+        ]})
+        copy = _sessions("Bonn.de Events", "bonn-de-events", slots, title=title, venue="Oper Bonn", city="Bonn")
+        copy = validate_event({**copy.to_dict(), "start_date": "2026-11-21"})
+
+        [kept] = fold_secondary_copies_into_primary([copy, primary])
+
+        self.assertEqual(event_id(kept), event_id(primary))
+        self.assertIn(event_id(copy), kept.previous_event_ids)
+        self.assertEqual(kept.daily_schedule, [{**copy.daily_schedule[0], "availability": "SoldOut"}])
+        later = validate_event({**copy.to_dict(), "daily_schedule": [
+            {**copy.daily_schedule[0], "start_at": "2026-12-04T20:00+01:00"},
+        ]})
+        self.assertEqual(fold_secondary_copies_into_primary([later, primary]), [later, primary])
+
+        [refreshed] = _reconcile_published_ids([primary], {"events": [
+            {**copy.to_dict(), "event_id": event_id(copy)}, {**later.to_dict(), "event_id": "different-performance"},
+        ]})
+        self.assertIn(event_id(copy), refreshed.get("previous_event_ids"))
+        self.assertNotIn("different-performance", refreshed.get("previous_event_ids"))
+
+    def test_opera_run_keeps_anchor_from_before_the_venue_alias(self):
+        title = "Jesus Christ Superstar"
+        prior = _sessions("Theater Bonn", "theater-bonn", [("2026-12-05", "19:30", "22:00")],
+                          title=title, venue="Oper Bonn", city="Bonn")
+        legacy = {**prior.to_dict(), "venue": "Opernhaus", "venue_id": "", "start_date": "2026-11-27"}
+        row = _listing("Theater Bonn", "theater-bonn", "2026-12-05", time="19:30", title=title, venue="Opernhaus")
+
+        [kept] = merge_exhibition_opening_days([row], {"events": [legacy]})
+
+        self.assertEqual(kept.start_date, "2026-11-27")
+        self.assertEqual([slot["date"] for slot in kept.daily_schedule], ["2026-12-05"])
+
     def test_date_in_a_gap_of_the_organisers_schedule_folds_without_adding_it(self):
         marabu = [_listing("Theater Marabu", "theater-marabu", day, time="10:00")
                   for day in ("2026-11-09", "2026-11-11", "2026-12-17")]

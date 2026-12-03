@@ -10,6 +10,41 @@ from nrw_events.validation import canonicalize_event
 
 
 class DetailEnrichmentTests(unittest.TestCase):
+    def test_kult41_detail_uses_only_matching_event_admission_and_concert_tag(self):
+        raw = self.event(
+            title="Band und DJ", link="https://kult41.de/events/band-und-dj", source_id="kult41",
+            source="KULT41", city="Bonn", venue="KULT41", score=0.9,
+        )
+        html = """
+        <h1>Band und DJ</h1>
+        <section class="k41-ev-info">
+          <span class="k41-eintritt-betrag">8,-</span>
+          <div class="k41-ev-kategorien"><a href="/events/categories/konzert">Konzert</a></div>
+        </section>
+        <aside><span class="k41-eintritt-betrag">99</span></aside>
+        """
+        result = detail_enrichment.apply_detail_context(raw, detail_enrichment.extract_detail_context(html, raw))
+        event = canonicalize_event(result)
+        self.assertEqual(event.category_key, "concert")
+        self.assertEqual(event.admission["amount"], 8)
+        unrelated = detail_enrichment.extract_detail_context(html.replace("<h1>Band und DJ", "<h1>Anderer Abend"), raw)
+        self.assertNotIn("category_key", unrelated)
+        self.assertEqual(unrelated["price"], "")
+
+    def test_tribe_event_description_excludes_subscription_form_in_outer_entry(self):
+        raw = self.event(link="https://kleinestheater.eu/event/cole-porter/2026-12-04")
+        html = """
+        <div class="entry-content">
+          <div class="tribe-events-single-event-description tribe-events-content">
+            <p>Zwei Klaviere in einem Salon. Das Musical erzählt aus Cole Porters Leben.</p>
+          </div>
+          <form><h3>Abonnementanmeldung</h3><p>Preise für die ganze Spielzeit.</p></form>
+        </div>
+        """
+        context = detail_enrichment.extract_detail_context(html, raw)
+        self.assertEqual(context["description"], "Zwei Klaviere in einem Salon. Das Musical erzählt aus Cole Porters Leben.")
+        self.assertNotIn("Abonnementanmeldung", context["description_html"])
+
     def test_parallel_components_preserve_global_link_policy_order_and_failure(self):
         events = [
             self.event(link="https://a.example.net/unique"),

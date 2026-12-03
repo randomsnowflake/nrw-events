@@ -84,9 +84,10 @@ def events_from_html(html: str, detail_fetcher: Callable[[str], str] | None = No
         if submeta and submeta.casefold() not in description.casefold():
             description = common.concise_description(f"{description} {submeta}")
         meta = re.search(r'class=["\']spieltermin-meta["\'][^>]*>(.*?)</div>', block, re.I | re.S)
+        meta_html = meta.group(1) if meta else ""
         cancellation = re.search(
             r'<span\b[^>]*\bclass=["\']canceled["\'][^>]*>(.*?)</span>',
-            meta.group(1) if meta else "", re.I | re.S,
+            meta_html, re.I | re.S,
         )
         if cancellation:
             # make_event also records the cancellation for previously retained occurrences.
@@ -100,6 +101,8 @@ def events_from_html(html: str, detail_fetcher: Callable[[str], str] | None = No
             category_locked=True,
         )
         if event:
+            if re.search(r'<span\b[^>]*class=["\']soldout["\'][^>]*>\s*Ausverkauft[.!]?\s*</span>', meta_html, re.I):
+                event["availability"] = "SoldOut"
             age = re.search(r"Altersempfehlung\s+ab\s+(\d{1,2})\s+Jahren?\b", submeta)
             if age:
                 event["details"] = {"age": f"ab {age.group(1)} Jahren"}

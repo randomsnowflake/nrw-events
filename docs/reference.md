@@ -373,8 +373,8 @@ verändert die Snapshot-Dateien nicht. Logs bleiben auf stderr. CLI-Flags
 | `NRW_EVENTS_GATED_RESPONSE_TTL_HOURS` | `20` | Tages-Cache für erfolgreiche Antworten der kdvz-Portale (`botgate.py`). kdvz sendet `no-store` ohne ETag/Last-Modified, daher wird jede URL höchstens einmal pro Tag gelesen; Wiederholungen und manuelle Läufe am selben Tag lesen lokal. Das Botgate-Cookie wird unter `NRW_EVENTS_CACHE_DIR` bis kurz vor Ablauf wiederverwendet und höchstens einmal pro Prozess neu gelöst. `0` deaktiviert den Antwort-Cache. |
 | `NRW_EVENTS_BONN_CALENDAR_LISTINGS` | `0` | `1` crawlt zusätzlich die ~50 paginierten Bonn.de-Kalender- und Kostenlos-Listen. Standardmäßig aus: der citykey-JSON-Feed (ein Request) lieferte am 24.09.2026 4513 von 4534 Terminen, bonn.de steht hinter dem kdvz-Botgate. |
 | `NRW_EVENTS_BONN_CALENDAR_MAX_PAGES` | `30` | Sicherheitsgrenze für paginierte Bonn.de-Kalenderseiten. |
-| `NRW_EVENTS_BONN_RSS_MAX_PAGES` | `40` | Obergrenze der RSS-Suchseiten (30 Einträge je Seite) über das Importfenster. Der citykey-JSON-Feed endet bei 5001 Terminen (neueste Datensätze zuerst); am 14.10.2026 fehlten ihm 248 von 635 Datensätzen der nächsten vier Wochen. |
-| `NRW_EVENTS_BONN_RSS_DETAIL_BUDGET_SECONDS` | `240` | Zeitbudget je Lauf für iCal- und Detailabrufe der im JSON fehlenden Datensätze. Beide liegen im Detail-Cache; ein kalter Cache füllt sich über mehrere Läufe, ohne die Quellfrist zu sprengen. |
+| `NRW_EVENTS_BONN_RSS_MAX_PAGES` | `100` | Obergrenze der RSS-Suchseiten (30 Einträge je Seite) über das Importfenster. Seit dem 404 des citykey-JSON-Feeds (2.12.2026) trägt die RSS-Suche alle Datensätze (Dezember 2026: 473 auf 16 Seiten). Erreicht der Lauf die Grenze, meldet die Quelle `CoverageTruncated`. |
+| `NRW_EVENTS_BONN_RSS_DETAIL_BUDGET_SECONDS` | leer | Optionale Obergrenze für iCal- und Detailabrufe des RSS-Fensters. Ohne Wert liest die Quelle bis 90 Sekunden vor ihrer Frist. Beide Abrufe liegen im Detail-Cache; was ein kalter Cache nicht schafft, meldet die Quelle als `CoverageTruncated` und holt es in späteren Läufen nach. |
 | `BRIGHT_DATA_API_KEY` / `BRIGHT_DATA_ZONE` | nicht gesetzt | Bright-Data-Web-Unlocker-Zugang. vomFASS wird montags ausschließlich darüber aktualisiert; Hofflohmärkte Köln nutzt ihn nach direkten HTTP-429- oder Timeout-Fehlern als Fallback. Die fünf IONAS4-Regionalkalender nutzen ihn nur nach direkten Timeouts oder transienten HTTP-Fehlern. Alle Fallbacks bleiben auf die jeweils fest konfigurierten Quellhosts beschränkt. |
 | `NRW_EVENTS_CACHE_DIR` | `~/.cache/nrw-events` | Persistenter Cache für sparsame Detail-Abfragen. |
 | `NRW_EVENTS_DETAIL_CACHE_TTL_HOURS` | `1440` | Maximales Alter gecachter HTML-Detailseiten (60 Tage). Detailseiten werden einmal geladen und wiederverwendet, solange Events sie referenzieren; Datum, Zeit und Wegfall kommen aus Listen, Feeds und APIs, die bei jedem Import frisch geladen werden. Späte Änderungen auf einer Detailseite werden in Kauf genommen. Bonn.de cacht fehlgeschlagene Versuche negativ als leeren Body. `0` deaktiviert Speicher- und Platten-Cache. |
@@ -624,6 +624,9 @@ JSON-LD ist stabiler als HTML-Scraping.
   Frische Quelldaten gewinnen bei der Deduplizierung; abgelaufene Cache-Events werden
   entfernt. `fresh_event_count`, `retained_event_count`,
   `expired_retained_event_count` und `retained_sources` dokumentieren die Entscheidung.
+  Während eines nachgewiesenen Ausfalls von `bonn-de-events` gilt die normale
+  Sieben-Tage-Grenze für diese Quelle nicht. Bereits veröffentlichte Termine bleiben
+  bis zu ihrem Ende im Zeitfenster. Frische Daten und bestätigte Absagen haben Vorrang.
   Erfolgreiche leere Quellen ersetzen ihren bisherigen Snapshot; nur Fehler,
   Parser-Leerstände, planmäßige Auslassungen und auffällige Nullergebnisse lösen
   die Aufbewahrung aus. Ein bestätigter auditierter Radio-Fallback, dessen Lead

@@ -36,6 +36,7 @@ SPECS = (
     DetailSpec("bundeskunsthalle.de", sites._bundeskunsthalle_detail_context),
     DetailSpec("dein-phonzimmer.de", sites._dein_phonzimmer_detail_context, repeated=True),
     DetailSpec("theater-marabu.de", repeated=True),
+    DetailSpec("kult41.de", supplement=sites._kult41_event_facts),
     DetailSpec("arpmuseum.org", price=sites._arp_museum_subline_price),
     DetailSpec("springmaus-theater.de", supplement=sites._springmaus_visitor_facts),
     DetailSpec("events.click-around.systems", sites._clickaround_detail_context, block_generic=True),

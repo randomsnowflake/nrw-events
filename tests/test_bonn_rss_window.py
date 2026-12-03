@@ -1,8 +1,10 @@
 import json
+import time
 import unittest
 from datetime import date, datetime
 from unittest.mock import patch
 
+from nrw_events import common
 from nrw_events.sources import bonn
 
 from tests.helpers import patch_window
@@ -98,6 +100,26 @@ class BonnRssWindowTests(unittest.TestCase):
         # JSON-known record and blocked topic never cost a detail request.
         self.assertNotIn(IN_JSON + "?sp%3Aout=iCal", self.requested)
         self.assertNotIn(SESSION, self.requested)
+
+    def test_reads_every_record_until_the_source_deadline_and_reports_the_rest(self):
+        # Since citykey's 404 (2026-12-02) this window carries all records; a fixed budget dropped later dates.
+        context = bonn.run_state._SOURCE_CONTEXT
+        self.addCleanup(lambda: hasattr(context, "deadline") and delattr(context, "deadline"))
+        with patch.object(common, "log_source_error") as log_error:
+            self.assertEqual(len(self.fetch()), 5)
+            log_error.assert_not_called()
+
+            context.deadline = time.perf_counter() + bonn._RSS_SOURCE_RESERVE_SECONDS - 1
+            self.assertEqual(self.fetch(), [])
+        [(_, error), kwargs] = log_error.call_args
+        self.assertEqual(kwargs, {"error_type": "CoverageTruncated"})
+        self.assertIn("read 0 of 2 records", str(error))
+
+    def test_page_cap_is_reported(self):
+        with patch.dict("os.environ", {"NRW_EVENTS_BONN_RSS_MAX_PAGES": "1"}), \
+             patch.object(common, "log_source_error") as log_error:
+            self.fetch()
+        self.assertEqual(log_error.call_args.kwargs, {"error_type": "CoverageTruncated"})
 
     def test_stale_schedule_keeps_only_the_listed_occurrence(self):
         stale = HOMEWORK_DETAIL.replace("2026-10-15", "2026-10-13")

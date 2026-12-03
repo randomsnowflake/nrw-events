@@ -576,7 +576,7 @@ def _confirm_beuel_primary_sources(events: list, primary_fetcher: Callable[[str]
         link = _reviewed_beuel_primary_link(event, link)
         event["link"] = link
         if (
-            link.split("?", 1)[0] == BEUEL_NIKOLAUSMARKT_URL
+            link.split("?", 1)[0].removesuffix(".php") == BEUEL_NIKOLAUSMARKT_URL
             or "/abwechslungsreiches-veranstaltungsjahr-" in link
         ):
             continue

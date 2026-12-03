@@ -574,7 +574,11 @@ def _broeltal_detail_context(document: str, event: RawEvent) -> DetailContext:
         )
         if visible_description:
             event_scoped_copy = visible_description.group(1)
-    context.update(_broeltal_explicit_place(str(event_scoped_copy or "")))
+    explicit = _broeltal_explicit_place(str(event_scoped_copy or ""))
+    if "venue" in explicit:
+        context["venue"] = explicit["venue"]
+    if "venue_address" in explicit:
+        context["venue_address"] = explicit["venue_address"]
     return context
 
 

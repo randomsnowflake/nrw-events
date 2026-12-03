@@ -87,6 +87,9 @@ class _SemanticHTML(HTMLParser):
         score = 0
         if itemprop in {"description", "articlebody"}:
             score = 100
+        elif "tribe-events-single-event-description" in tokens:
+            # The outer WordPress entry also contains booking forms and navigation.
+            score = 90
         elif tokens & _CONTENT_TOKENS:
             score = 80
         elif _is_event_type(attr.get("itemtype", "")) and tag in {"main", "article", "section", "div"}:
