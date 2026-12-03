@@ -92,8 +92,15 @@ class BonnMartinszuegeTests(unittest.TestCase):
 
     def test_fetch_reads_the_city_page(self):
         with patch.object(common, "fetch_url", return_value=FIXTURE.read_text(encoding="utf-8")):
-            events = bonn_martinszuege.fetch()
-        self.assertEqual(len(events), 65)
+            result = bonn_martinszuege.fetch()
+        self.assertEqual(len(result.events), 65)
+
+    def test_fetch_skips_the_city_page_after_the_season(self):
+        patch_window(self, datetime(2026, 12, 3), datetime(2027, 3, 3))
+        with patch.object(common, "fetch_url") as fetch_url:
+            result = bonn_martinszuege.fetch()
+        fetch_url.assert_not_called()
+        self.assertEqual(result.status.value, "scheduled_skip")
 
 
 class CityListFallbackTests(unittest.TestCase):

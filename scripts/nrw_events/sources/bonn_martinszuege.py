@@ -14,6 +14,7 @@ from datetime import datetime
 from .. import reviewed_corrections
 from ..dates import parse_date
 from ..event_builder import make_event
+from ..health import SourceFetchResult
 from ..location import refine_bonn_location, refine_city_from_text
 from ..run_state import runtime_window
 from ..text import clean_html, sanitize_time_text
@@ -121,8 +122,11 @@ def _no_list_published(html: str) -> bool:
     return "<table" not in (html or "").casefold()
 
 
-def fetch() -> list[dict]:
-    return rc.fetch_html_events(
+def fetch() -> SourceFetchResult:
+    # The city removes the page after the season (404 since 2026-11-19).
+    if not runtime_window().includes_any_month(10, 11):
+        return SourceFetchResult.scheduled_skip("Bonn's Martinszüge list is published for October and November only")
+    return SourceFetchResult.success(rc.fetch_html_events(
         SOURCE, URL, events_from_page, source_id=SOURCE_ID,
         empty_is_healthy=_no_list_published,
-    )
+    ))

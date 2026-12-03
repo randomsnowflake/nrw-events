@@ -144,7 +144,7 @@ _KNOWN_SOURCE_CATEGORIES = (
         "Für Gruppen mit eigener Gästeführung", "Gesundheit", "Gleichstellung", "Hardtberg",
         "Haus der Natur", "Inklusionsthemen", "Inklusiv konzipiert",
         "Integration/Migration/Interkultur", "Integration/Migration", "Internationales", "Jugendliche",
-        "Junge Erwachsene", "Klima", "Kunstmuseum", "Nachhaltigkeit", "Ukraine",
+        "Junge Erwachsene", "Klima", "Kunstmuseum", "Nachhaltigkeit", "Ukraine", "Weltkindertag/Kinderrechtewochen",
         "Kinder (10 bis 14 Jahre)", "Nachhaltigkeits-Hub Region Bonn",
         "Portal",  # Navigation label alongside actual event topics.
         # Facets only the per-record iCal export carries (taxonomy root, school
