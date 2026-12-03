@@ -13,6 +13,7 @@ Fetchers, all reading bonn.de:
                              source intentionally filters out.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -142,8 +143,8 @@ _KNOWN_SOURCE_CATEGORIES = (
         "Für Einzelgäste und Gruppen mit eigener Gästeführung",
         "Für Gruppen mit eigener Gästeführung", "Gesundheit", "Gleichstellung", "Hardtberg",
         "Haus der Natur", "Inklusionsthemen", "Inklusiv konzipiert",
-        "Integration/Migration/Interkultur", "Internationales", "Jugendliche",
-        "Junge Erwachsene", "Klima", "Kunstmuseum", "Nachhaltigkeit",
+        "Integration/Migration/Interkultur", "Integration/Migration", "Internationales", "Jugendliche",
+        "Junge Erwachsene", "Klima", "Kunstmuseum", "Nachhaltigkeit", "Ukraine",
         "Kinder (10 bis 14 Jahre)", "Nachhaltigkeits-Hub Region Bonn",
         "Portal",  # Navigation label alongside actual event topics.
         # Facets only the per-record iCal export carries (taxonomy root, school
@@ -675,23 +676,25 @@ def _apply_detail_time(event: dict, context: dict) -> dict:
     return event
 
 
-def _fetch_detail_context(link: str, timeout: float = 15) -> dict:
+def _fetch_detail_context(link: str, timeout: float = 15, *, optional: bool = False) -> dict:
+    """``optional``: a missing page is expected (seasonal), not a source outage."""
     if not link or "bonn.de/veranstaltungskalender/" not in link:
         return {}
     try:
-        html = common.fetch_detail_url(
-            link,
-            cache_namespace="bonn-detail",
-            cache_failures=True,
-            timeout=timeout,
-            retry_attempts=1,
-            accept="text/html,*/*;q=0.8",
-            sec_fetch_mode="navigate",
-            sec_fetch_dest="document",
-        )
+        with http._optional_detail_request(link) if optional else contextlib.nullcontext():
+            html = common.fetch_detail_url(
+                link,
+                cache_namespace="bonn-detail",
+                cache_failures=True,
+                timeout=timeout,
+                retry_attempts=1,
+                accept="text/html,*/*;q=0.8",
+                sec_fetch_mode="navigate",
+                sec_fetch_dest="document",
+            )
         return _parse_detail_context(html)
     except Exception as e:
-        common.log_source_error("Bonn.de detail", e)
+        common.log_source_error("Bonn.de detail", e, error_type="OptionalDetailWarning" if optional else "")
         return {}
 
 
@@ -809,12 +812,12 @@ def _calendar_listings_enabled() -> bool:
 
 
 def fetch_events() -> list:
-    """Official Bonn calendar → Bonn's JSON and RSS feeds, detail pages once.
+    """Official Bonn calendar → RSS feed and paginated RSS search window, detail pages once.
 
     bonn.de sits behind the kdvz bot gate, so requests are kept minimal. The
-    citykey JSON feed (one request) carried 4513 of 4534 occurrences on
-    2026-09-24; the ~50 paginated server-rendered listing pages added at most
-    about 20. They are therefore off by default and can be re-enabled with
+    citykey JSON feed is gone (404 since 2026-12-02); the RSS search window
+    carries every record. The ~50 paginated server-rendered listing pages are
+    off by default and can be re-enabled with
     ``NRW_EVENTS_BONN_CALENDAR_LISTINGS=1``. Detail pages use the fetch-once
     detail cache.
     """
@@ -828,22 +831,12 @@ def fetch_events() -> list:
     events = _merge_fallback_events(
         events, _fetch_rss_events(source, enrich_details=False),
     )
-    try:
-        items = _fetch_json_items()
-    except Exception as e:
-        common.log_source_error(source, e)
-        items = []
-    events = _merge_fallback_events(
-        events,
-        fetch_events_json(source, include_fallbacks=False, enrich_details=False, items=items),
-    )
-    # The citykey JSON stops at 5001 occurrences, newest records first, so
-    # long-running offers (IBS Hausaufgabenhilfe: 248 of 635 records on
-    # 2026-10-14) only reach us through the paginated RSS search.
-    json_links = {_canonical_link(str(item.get("link") or "")) for item in items if isinstance(item, dict)}
+    # The citykey JSON (events-json.php) returns 404 since 2026-12-02. The
+    # paginated RSS search window carries every record and reports truncation.
+    known_links: set[str] = set()
     if market:
-        json_links.add(BEUEL_NIKOLAUSMARKT_URL)
-    events = _merge_fallback_events(events, _fetch_rss_window_events(source, json_links))
+        known_links.add(BEUEL_NIKOLAUSMARKT_URL)
+    events = _merge_fallback_events(events, _fetch_rss_window_events(source, known_links))
     if market:
         events = [event for event in events if _canonical_link(event.get("link") or "") != BEUEL_NIKOLAUSMARKT_URL]
         events.append(market)
@@ -1577,7 +1570,8 @@ def _fetch_beuel_nikolausmarkt(source: str) -> dict | None:
     window = common.runtime_window()
     if not window.includes_any_month(11, 12):
         return None
-    context = _fetch_detail_context(BEUEL_NIKOLAUSMARKT_URL)
+    # The city removes the page between editions (404 since 2026-12-02).
+    context = _fetch_detail_context(BEUEL_NIKOLAUSMARKT_URL, optional=True)
     schedules = context.get("schedules") or []
     if not schedules:
         return None

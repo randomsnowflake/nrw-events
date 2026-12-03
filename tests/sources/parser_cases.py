@@ -72,9 +72,10 @@ class SourceParserTests(unittest.TestCase):
              patch("nrw_events.sources.bonn._venue_points", return_value={}):
             bonn.fetch_events()
 
-        # RSS, JSON and the first (empty) RSS window page: no calendar listing pagination.
-        self.assertEqual(len(requested), 3)
-        self.assertTrue(any("citykey/events-json.php" in url for url in requested))
+        # RSS and the first (empty) RSS window page: no calendar listing pagination,
+        # and no request to the retired citykey JSON feed.
+        self.assertEqual(len(requested), 2)
+        self.assertFalse(any("citykey/events-json.php" in url for url in requested))
         self.assertFalse(any("sp%3Aout" not in url and "veranstaltungskalender.php" in url for url in requested))
 
     def test_bonn_events_json_preserves_free_admission_category(self):
@@ -133,7 +134,7 @@ class SourceParserTests(unittest.TestCase):
         self.assertTrue(all(event["score"] >= 0.4 for event in events))
 
     @patch.dict("os.environ", {"NRW_EVENTS_BONN_CALENDAR_LISTINGS": "1"})
-    def test_bonn_events_merge_complete_json_facts_into_calendar_listing(self):
+    def test_bonn_events_read_calendar_listing_without_citykey_json(self):
         listing_payload = """
 <nav class="SP-Pagination" data-sp-pagination="{&quot;max&quot;:1}"></nav>
 <article class="SP-Teaser">
@@ -209,10 +210,8 @@ class SourceParserTests(unittest.TestCase):
         self.assertIn('Seniorentreff "Gesund und Fit im Alter"', titles)
         self.assertTrue(all(event["source"] == "Bonn.de Events" for event in events))
         senior_meeting = next(event for event in events if event["title"] == 'Seniorentreff "Gesund und Fit im Alter"')
-        self.assertEqual(senior_meeting["time"], "14:00–17:00")
         self.assertEqual(senior_meeting["start_at"], "2026-06-12T14:00+02:00")
-        self.assertEqual(senior_meeting["end_at"], "2026-06-12T17:00+02:00")
-        self.assertTrue(any("events-json" in url for url in fetched_urls))
+        self.assertFalse(any("events-json" in url for url in fetched_urls))
         self.assertTrue(any("sp%3Aout=rss" in url for url in fetched_urls))
 
     @patch.dict("os.environ", {"NRW_EVENTS_BONN_CALENDAR_LISTINGS": "1"})
@@ -265,7 +264,7 @@ class SourceParserTests(unittest.TestCase):
 
         titles = [event["title"] for event in events]
         self.assertIn("Free Event 0", titles)
-        self.assertIn("Paid Concert", titles)
+        self.assertNotIn("Paid Concert", titles)  # citykey JSON is retired
 
     def test_bonn_calendar_listing_recovers_non_extern_municipal_events(self):
         patch_window(self, datetime(2026, 7, 9), datetime(2026, 7, 11))

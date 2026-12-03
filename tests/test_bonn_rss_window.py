@@ -280,3 +280,16 @@ class BonnStageScheduleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BonnOptionalDetailTests(unittest.TestCase):
+    def test_missing_seasonal_page_is_not_an_outage_warning(self):
+        error = OSError("HTTP Error 404: Not Found")
+        with patch.object(common, "fetch_detail_url", side_effect=error), \
+             patch.object(common, "log_source_error") as log:
+            self.assertEqual(bonn._fetch_detail_context(bonn.BEUEL_NIKOLAUSMARKT_URL, optional=True), {})
+            self.assertEqual(bonn._fetch_detail_context(bonn.BEUEL_NIKOLAUSMARKT_URL), {})
+        self.assertEqual(
+            [call.kwargs["error_type"] for call in log.call_args_list],
+            ["OptionalDetailWarning", ""],
+        )

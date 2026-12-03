@@ -51,7 +51,7 @@ class BonnFestivalProgrammeTests(unittest.TestCase):
             bonn_festival_programmes.fetch_friesdorf()
             bonn._fetch_beuel_nikolausmarkt("Bonn.de Events")
             bonn_districts.fetch_bad_godesberg()
-        detail.assert_called_once_with(bonn.BEUEL_NIKOLAUSMARKT_URL)
+        detail.assert_called_once_with(bonn.BEUEL_NIKOLAUSMARKT_URL, optional=True)
         self.assertEqual(
             [call.args[1] for call in html.call_args_list],
             [bonn_festival_programmes._MEHLEM_URL, bonn_festival_programmes._FRIESDORF_URL,
