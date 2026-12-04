@@ -122,7 +122,7 @@ class _ContentItemParser(HTMLParser):
             self._parts[self._capture].append(data)
 
 
-_STREET_FIRST = re.compile(r"^[^,]*(?:stra(?:ß|ss)e|str\.?|weg|allee|platz)\s*\d[^,]*,\s*\d{5}\b", re.I)
+_STREET_FIRST = re.compile(r"^[^,(]*(?:stra(?:ß|ss)e|str\.?|weg|allee|platz)\s*\d[^,]*,\s*\d{5}\b", re.I)
 _PARENTHESISED_ADDRESS = re.compile(r"^(?P<name>[^()]+?)\s*\((?P<address>[^()]*\b\d{5}\b[^()]*)\)$")
 
 

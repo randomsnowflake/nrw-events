@@ -250,6 +250,19 @@ class UniBonnSourceTests(unittest.TestCase):
         resolved = resolve_venue(venue, "Bonn")
         self.assertEqual((resolved.venue, resolved.venue_address), ("Universitätsclub Bonn", "Konviktstraße 9, 53113 Bonn"))
 
+    def test_parenthesised_address_keeps_place_ahead_of_room(self):
+        # uni-bonn.de "Bildet Banden!": the address inside the place name is not a street-first value.
+        html = """
+        <div class="content-item"><div class="item-title">Ort</div>
+        <div class="item-value">Zentrales Gleichstellungsbüro der Universität Bonn (Maximilianstraße 22, 53111 Bonn)</div></div>
+        <div class="content-item"><div class="item-title">Raum</div><div class="item-value">5. OG</div></div>
+        """
+
+        self.assertEqual(
+            uni_bonn._parse_detail_context(html)["venue"],
+            "Zentrales Gleichstellungsbüro der Universität Bonn, Maximilianstraße 22, 53111 Bonn, 5. OG",
+        )
+
     def test_reviewed_hands_on_series_are_workshops(self):
         events = [
             {

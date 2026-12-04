@@ -31,6 +31,30 @@ class DetailEnrichmentTests(unittest.TestCase):
         self.assertNotIn("category_key", unrelated)
         self.assertEqual(unrelated["price"], "")
 
+    def test_bornheim_card_supplies_venue_address_and_organizer(self):
+        raw = self.event(
+            title="Repair-Café Roisdorf", source_id="bornheim-events", source="Bornheim", city="Bornheim", venue="",
+            link="https://www.bornheim.de/freizeit-tourismus/veranstaltungen/veranstaltungskalender/veranstaltung/veranstaltung/repair-cafe-roisdorf-4",
+        )
+        card = """<div class="card-content"><span class="content-info">
+            Name des Veranstalters
+        </span><p>WFG und Seniorenbeirat Bornheim</p><span class="content-info">
+            Adresse
+        </span><p>
+            {address}
+        </p><p>{place}</p><a href="https://www.google.de/maps?f=q">Anfahrt</a></div>"""
+        html = card.format(address="Johann-Philipp-Reis-Straße 15, 53332 Bornheim", place="Co-working-space der WFG Bornheim")
+        result = detail_enrichment.apply_detail_context(raw, detail_enrichment.extract_detail_context(html, raw))
+        self.assertEqual(result["venue"], "Co-working-space der WFG Bornheim")
+        self.assertEqual(result["venue_address"], "Johann-Philipp-Reis-Straße 15, 53332 Bornheim")
+        self.assertEqual(result["organizer"], "WFG und Seniorenbeirat Bornheim")
+        broken_line = detail_enrichment.extract_detail_context(card.format(address="Peter-Fryns-Platz 1a<br />\n53332 Bornheim", place=""), raw)
+        self.assertEqual(broken_line["venue_address"], "Peter-Fryns-Platz 1a, 53332 Bornheim")
+        prose = detail_enrichment.extract_detail_context(
+            card.format(address="Bornheim - Roisdorf, Heilgersstr. 22 statt (kath. Pfarrzentrum St.Clara)", place="kath. Pfarrzentrum St.Clara"), raw,
+        )
+        self.assertEqual((prose["venue"], prose.get("venue_address", "")), ("kath. Pfarrzentrum St.Clara", ""))
+
     def test_tribe_event_description_excludes_subscription_form_in_outer_entry(self):
         raw = self.event(link="https://kleinestheater.eu/event/cole-porter/2026-12-04")
         html = """

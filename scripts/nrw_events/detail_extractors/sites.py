@@ -54,6 +54,40 @@ def _kult41_event_facts(document: str, event: RawEvent) -> DetailContext | None:
     return facts
 
 
+_BORNHEIM_FACT = re.compile(
+    r'<span\b[^>]*class=["\'][^"\']*\bcontent-info\b[^"\']*["\'][^>]*>\s*(Name des Veranstalters|Adresse)\s*</span>'
+    r"((?:\s*<p\b[^>]*>.*?</p>)+)",
+    re.I | re.S,
+)
+_POSTAL_ADDRESS = re.compile(r"^[^,()]*\d+\s*[a-z]?(?:\s*-\s*\d+\s*[a-z]?)?,\s*\d{5}\s+\S[^()]*$", re.I)
+
+
+def _bornheim_event_facts(document: str, event: RawEvent) -> DetailContext | None:
+    """Bornheim's card: organiser, then ``Adresse`` as street line and optional place name.
+
+    The listing names no place, so this card is the only venue evidence. Free-text
+    address lines without a postcode ("Bornheim - Roisdorf, Heilgersstr. 22 statt …")
+    are not addresses; their place-name line still names the venue.
+    """
+    facts: DetailContext = {}
+    for label, paragraphs in _BORNHEIM_FACT.findall(document or ""):
+        lines = [
+            line
+            for body in re.findall(r"<p\b[^>]*>(.*?)</p>", paragraphs, re.I | re.S)
+            if (line := common.clean_html(re.sub(r"\s*<br\s*/?>\s*", ", ", body, flags=re.I)))
+        ]
+        if not lines:
+            continue
+        if label.casefold() == "adresse":
+            if _POSTAL_ADDRESS.match(lines[0]):
+                facts["venue_address"] = lines[0]
+            if len(lines) > 1:
+                facts["venue"] = lines[1]
+        else:
+            facts["organizer"] = lines[0]
+    return facts or None
+
+
 def _springmaus_visitor_facts(document: str, event: RawEvent) -> DetailContext | None:
     own = re.search(
         r'<!--\s*Event Detail\s*-->(.*?)(?=<!--\s*(?:Search|Listing)\s*-->|</main>|$)',
