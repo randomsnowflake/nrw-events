@@ -1,0 +1,3113 @@
+[
+ {
+  "path": "AGENTS.md",
+  "bytes": 2400,
+  "read_by": [
+   "dev-agent harness auto-load (Codex/Claude root instructions)",
+   "linked from README.md:19 and SKILL.md:30 (no code/test reads it)"
+  ],
+  "counts": {
+   "R": 7,
+   "E": 8,
+   "X": 1,
+   "J": 12,
+   "H": 0,
+   "S": 2
+  },
+  "claims": [
+   {
+    "text": "Inspect git status/diff and preserve unrelated changes.",
+    "class": "J",
+    "evidence": "generic workflow",
+    "proposal": "yes: cheap, prevents destroying user work"
+   },
+   {
+    "text": "Importer is a separate repo from the website consumer.",
+    "class": "R",
+    "evidence": "git remote origin=randomsnowflake/nrw-events; README.md:5",
+    "proposal": ""
+   },
+   {
+    "text": "Never update the consumer gitlink/ref until the importer commit exists.",
+    "class": "J",
+    "evidence": "cross-repo, consumer side",
+    "proposal": "yes: cross-repo ordering invisible from this repo"
+   },
+   {
+    "text": "Start with `agent_tools.py context <topic>`; no topic lists choices.",
+    "class": "R",
+    "evidence": "scripts/agent_tools.py:119-121",
+    "proposal": ""
+   },
+   {
+    "text": "`context source SOURCE_ID` reads registry and discovers test references.",
+    "class": "E",
+    "evidence": "tests/test_agent_tools.py::test_python_and_declarative_sources_resolve_without_fetching",
+    "proposal": ""
+   },
+   {
+    "text": "Search the returned owning files before broader searches.",
+    "class": "J",
+    "evidence": "workflow preference",
+    "proposal": "yes, merged with the context-tool pointer (one line)"
+   },
+   {
+    "text": "Read docs/ARCHITECTURE.md for ownership; load docs/reference.md sections only when needed.",
+    "class": "J",
+    "evidence": "doc-loading budget advice",
+    "proposal": "no: agent_tools context already returns ARCHITECTURE.md in docs list (agent_tools.py:73)"
+   },
+   {
+    "text": "Generated inventories live in docs/sources.md and docs/modules.md; skip them for single-source tasks.",
+    "class": "R",
+    "evidence": "scripts/generate_docs.py:12; skip-advice is J (no)",
+    "proposal": ""
+   },
+   {
+    "text": "core.py/common.py are compatibility facades; change owning modules instead.",
+    "class": "E",
+    "evidence": "tests/test_facade_migration.py::test_facade_imports_cannot_expand_and_removed_imports_leave_baseline",
+    "proposal": ""
+   },
+   {
+    "text": "Sources return raw records; domain policy stays source-independent.",
+    "class": "E",
+    "evidence": "tests/test_module_boundaries.py::test_domain_modules_do_not_import_source_adapters (domain side only)",
+    "proposal": ""
+   },
+   {
+    "text": "Publication belongs to orchestration (sources must not publish).",
+    "class": "X",
+    "evidence": "grep: no write_text/json.dump in scripts/nrw_events/sources/*.py today",
+    "proposal": "tests/test_module_boundaries.py::test_sources_do_not_publish: AST-scan sources/*.py, assert no import of snapshot_publication/import_orchestration and no os.replace/open(...,'w')/write_text calls"
+   },
+   {
+    "text": "Prefer declarative registry entries for standard iCal/JSON-LD/HTML; proprietary parser only when necessary.",
+    "class": "J",
+    "evidence": "design judgment",
+    "proposal": "yes: core design rule no check can decide"
+   },
+   {
+    "text": "Preserve source-backed identity/provenance; never invent dates, prices, venues or descriptions.",
+    "class": "J",
+    "evidence": "data-integrity principle (partially backed by validation.py)",
+    "proposal": "yes: highest-value judgment rule"
+   },
+   {
+    "text": "Use exact offline fixtures and focused tests while editing (`test.sh --agent tests.test_report`).",
+    "class": "J",
+    "evidence": "scripts/test.sh:13-18 for the command (R)",
+    "proposal": "yes, compressed: 'add exact upstream-shape fixtures'"
+   },
+   {
+    "text": "`bash scripts/test.sh --agent` is the final development gate.",
+    "class": "R",
+    "evidence": "scripts/test.sh:15-17 delegates to verify.py --agent",
+    "proposal": ""
+   },
+   {
+    "text": "Full gate includes Ruff, Mypy, docs and coverage.",
+    "class": "E",
+    "evidence": "tests/test_verify_gate.py::test_gate_has_lint_types_docs_and_one_covered_test_entrypoint",
+    "proposal": ""
+   },
+   {
+    "text": "Install requirements-dev.lock into .venv first.",
+    "class": "E",
+    "evidence": "scripts/verify.py:65-76 exits 2 on lock version mismatch",
+    "proposal": ""
+   },
+   {
+    "text": "Consumer release workflow owns release requirements.",
+    "class": "J",
+    "evidence": "external repo docs",
+    "proposal": "no: link only; consumer-owned"
+   },
+   {
+    "text": "Agent mode prints counts/duration and full log path; failures retain diagnostics.",
+    "class": "E",
+    "evidence": "tests/test_agent_tools.py::test_logged_runner_preserves_failure_exit_and_complete_log",
+    "proposal": ""
+   },
+   {
+    "text": "Logs and summaries live in ignored .cache/agent-tests.",
+    "class": "S",
+    "evidence": "scripts/verify.py:62 full gate writes .cache/agent-verification/; only focused runs use .cache/agent-tests (agent_test_runner.py:48)",
+    "proposal": ""
+   },
+   {
+    "text": "Ordinary `bash scripts/test.sh` remains supported.",
+    "class": "R",
+    "evidence": "scripts/test.sh:21-35",
+    "proposal": ""
+   },
+   {
+    "text": "Regenerate inventories with generate_docs.py after registry/module changes; tests check drift.",
+    "class": "E",
+    "evidence": "tests/test_generated_docs.py::test_generated_blocks_are_current_and_complete; verify.py generate_docs --check",
+    "proposal": ""
+   },
+   {
+    "text": "Tests check task-map paths.",
+    "class": "E",
+    "evidence": "tests/test_agent_tools.py::test_task_paths_exist; verify.py `agent_tools.py check`",
+    "proposal": ""
+   },
+   {
+    "text": "Use offline replay in docs/performance.md; avoid all-source live fetches while editing adapters.",
+    "class": "J",
+    "evidence": "operational cost/politeness",
+    "proposal": "yes: 'no all-source live fetches while editing' is not checkable"
+   },
+   {
+    "text": "`inspect ID_OR_URL --snapshot PATH` extracts records and provenance; `--stage` adds recorded stages.",
+    "class": "R",
+    "evidence": "scripts/agent_tools.py:110-116",
+    "proposal": ""
+   },
+   {
+    "text": "Unavailable stages are not reconstructed or fetched.",
+    "class": "R",
+    "evidence": "scripts/agent_tools.py:136 note; only supplied paths read",
+    "proposal": ""
+   },
+   {
+    "text": "GitHub Actions remain disabled.",
+    "class": "S",
+    "evidence": ".github/workflows/test.yml exists with push/pull_request triggers and workflow state 'active'; only repo-level actions permission enabled=false (gh api) — true by repo setting, misleading from code",
+    "proposal": ""
+   },
+   {
+    "text": "Push the importer before its consumer.",
+    "class": "J",
+    "evidence": "cross-repo ordering",
+    "proposal": "yes (merge with gitlink rule)"
+   },
+   {
+    "text": "For consumer releases follow website docs/release-workflow.md.",
+    "class": "J",
+    "evidence": "external",
+    "proposal": "no: pointer only"
+   },
+   {
+    "text": "Never repeat a production import after a prepared package activates.",
+    "class": "J",
+    "evidence": "production safety rule",
+    "proposal": "yes: irreversible-production rule"
+   }
+  ]
+ },
+ {
+  "path": "README.md",
+  "bytes": 1757,
+  "read_by": [
+   "tests/test_generated_docs.py:32-36 (must mention docs/sources.md + docs/modules.md, no GENERATED markers)",
+   "pyproject.toml readme= (package long description)"
+  ],
+  "counts": {
+   "R": 9,
+   "E": 1,
+   "X": 1,
+   "J": 3,
+   "H": 0,
+   "S": 2
+  },
+  "claims": [
+   {
+    "text": "Standard-library Python importer for Bonn/NRW events.",
+    "class": "R",
+    "evidence": "pyproject.toml dependencies=[]",
+    "proposal": ""
+   },
+   {
+    "text": "Publishes validated snapshots with health, provenance, stable IDs, series, highlights.",
+    "class": "R",
+    "evidence": "scripts/nrw_events/snapshot_publication.py",
+    "proposal": ""
+   },
+   {
+    "text": "Website consumer is veranstaltungen-bonn.de.",
+    "class": "R",
+    "evidence": "AGENTS.md/consumer link; not code-checkable",
+    "proposal": ""
+   },
+   {
+    "text": "Develop commands: test.sh --agent, focused test, agent_tools context/inspect.",
+    "class": "R",
+    "evidence": "scripts/test.sh, scripts/agent_tools.py",
+    "proposal": ""
+   },
+   {
+    "text": "Runner uses .venv/bin/python when available.",
+    "class": "R",
+    "evidence": "scripts/test.sh:7-10",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_COVERAGE=1 also checks coverage.",
+    "class": "R",
+    "evidence": "scripts/test.sh:23-34",
+    "proposal": ""
+   },
+   {
+    "text": "GitHub Actions remain disabled.",
+    "class": "S",
+    "evidence": ".github/workflows/test.yml active workflow file; disabled only via repo setting (gh api actions/permissions enabled=false)",
+    "proposal": ""
+   },
+   {
+    "text": "Focused tests are for editing; run the full offline suite before publication.",
+    "class": "J",
+    "evidence": "workflow",
+    "proposal": "yes: 'focused run never replaces full gate'"
+   },
+   {
+    "text": "Consumer release preparation owns the final run.",
+    "class": "J",
+    "evidence": "external",
+    "proposal": "no"
+   },
+   {
+    "text": "References list: ARCHITECTURE, reference, discovery, sources, modules, performance.",
+    "class": "X",
+    "evidence": "only sources/modules mentions asserted (test_generated_docs)",
+    "proposal": "tests/test_generated_docs.py::test_markdown_links_resolve: regex all ](relative.md) links in *.md, docs/*.md, SKILL.md; assert (ROOT/target).exists()"
+   },
+   {
+    "text": "Source inventory generated from registry.json.",
+    "class": "R",
+    "evidence": "scripts/generate_docs.py:11",
+    "proposal": ""
+   },
+   {
+    "text": "Run generate_docs.py after registry/module change; --check runs in offline tests.",
+    "class": "E",
+    "evidence": "tests/test_generated_docs.py; verify.py",
+    "proposal": ""
+   },
+   {
+    "text": "Runtime requires Python 3.10–3.14.",
+    "class": "R",
+    "evidence": "pyproject.toml requires-python >=3.10,<3.15",
+    "proposal": ""
+   },
+   {
+    "text": "Dev dependencies installed with `pip install -e '.[dev]'`.",
+    "class": "S",
+    "evidence": "verify.py:65-76 requires exact requirements-dev.lock pins; '~=' ranges in pyproject may install other patch versions -> gate exits 2; AGENTS.md says use the lock",
+    "proposal": ""
+   },
+   {
+    "text": "Licensed MIT.",
+    "class": "R",
+    "evidence": "LICENSE",
+    "proposal": ""
+   },
+   {
+    "text": "Source links authoritative; details must not be fabricated when unavailable.",
+    "class": "J",
+    "evidence": "data-integrity principle",
+    "proposal": "yes (same as never-invent rule)"
+   }
+  ]
+ },
+ {
+  "path": "SKILL.md",
+  "bytes": 1246,
+  "read_by": [
+   "Hermes 'nrw-events' skill runtime (production: end-user event-discovery agents)",
+   "tests/test_generated_docs.py:32-36"
+  ],
+  "counts": {
+   "R": 4,
+   "E": 1,
+   "X": 2,
+   "J": 4,
+   "H": 0,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "Skill name nrw-events; description: Bonn/NRW events, not other regions or single venues.",
+    "class": "X",
+    "evidence": "frontmatter consumed by Hermes skill loader; no test",
+    "proposal": "tests/test_generated_docs.py::test_skill_frontmatter: parse YAML-ish header, assert name=='nrw-events', description startswith 'Use when' and len<=120"
+   },
+   {
+    "text": "Tags list (bonn, nrw, events, ...).",
+    "class": "R",
+    "evidence": "SKILL.md frontmatter metadata",
+    "proposal": ""
+   },
+   {
+    "text": "Use the importer to discover current events in Bonn region.",
+    "class": "R",
+    "evidence": "purpose statement",
+    "proposal": ""
+   },
+   {
+    "text": "Read docs/discovery.md before running an event search.",
+    "class": "J",
+    "evidence": "runtime instruction for end-user agents",
+    "proposal": "no: production-skill text, not repo-dev AGENTS.md"
+   },
+   {
+    "text": "discovery.md contains commands, coverage, source policy, presentation requirements.",
+    "class": "R",
+    "evidence": "docs/discovery.md",
+    "proposal": ""
+   },
+   {
+    "text": "For a shortlist, respect the user's requested scope and count.",
+    "class": "J",
+    "evidence": "end-user presentation judgment",
+    "proposal": "no: belongs to skill runtime"
+   },
+   {
+    "text": "Load reference.md only for configuration/output-contract questions.",
+    "class": "J",
+    "evidence": "loading budget",
+    "proposal": "no"
+   },
+   {
+    "text": "Source and module inventories are separate generated references.",
+    "class": "E",
+    "evidence": "tests/test_generated_docs.py asserts SKILL.md mentions docs/sources.md and docs/modules.md",
+    "proposal": ""
+   },
+   {
+    "text": "For code changes start with AGENTS.md, not discovery workflow.",
+    "class": "J",
+    "evidence": "routing between runtime and dev text",
+    "proposal": "no: AGENTS.md is auto-loaded for dev agents"
+   },
+   {
+    "text": "Use agent_tools context source and test.sh --agent for code work.",
+    "class": "R",
+    "evidence": "scripts/agent_tools.py; scripts/test.sh",
+    "proposal": ""
+   },
+   {
+    "text": "Relative links (docs/discovery.md, reference.md, sources.md, modules.md, AGENTS.md) resolve.",
+    "class": "X",
+    "evidence": "no link check",
+    "proposal": "same test_markdown_links_resolve over SKILL.md (production runtime, so broken link = broken skill)"
+   }
+  ]
+ },
+ {
+  "path": "docs/ARCHITECTURE.md",
+  "bytes": 5807,
+  "read_by": [
+   "scripts/agent_tools.py:73 (path returned in context docs list, not parsed)",
+   "docs/task-map.json (existence validated by agent_tools check / tests/test_agent_tools.py::test_task_paths_exist)"
+  ],
+  "counts": {
+   "R": 12,
+   "E": 12,
+   "X": 4,
+   "J": 8,
+   "H": 0,
+   "S": 1
+  },
+  "claims": [
+   {
+    "text": "Standard-library importer with declarative registry and dedicated proprietary adapters.",
+    "class": "R",
+    "evidence": "scripts/nrw_events/source_specs.py, sources/registry.json",
+    "proposal": ""
+   },
+   {
+    "text": "Publishes one validated snapshot plus metadata, highlights, series ledger.",
+    "class": "R",
+    "evidence": "snapshot_publication.py; tests/test_agent_tools.py uses _publish_snapshots outputs",
+    "proposal": ""
+   },
+   {
+    "text": "Runtime flow: CLI -> SourceSpec registry -> adapters -> RawEvent -> validation -> dedupe/rank/series -> atomic publish.",
+    "class": "R",
+    "evidence": "import_orchestration.py, models.py:22 RawEvent",
+    "proposal": ""
+   },
+   {
+    "text": "runner.py exposes public import API via compatibility facade.",
+    "class": "R",
+    "evidence": "scripts/nrw_events/runner.py; pyproject [project.scripts]",
+    "proposal": ""
+   },
+   {
+    "text": "import_cli/source_execution/import_orchestration/snapshot_publication ownership split.",
+    "class": "R",
+    "evidence": "module files exist and are named for these roles",
+    "proposal": ""
+   },
+   {
+    "text": "A source failure is data in the run result; one adapter must not terminate others.",
+    "class": "E",
+    "evidence": "tests/test_runner_output.py::test_run_status_fails_on_snapshot_collapse_or_majority_source_failure; tests/test_failed_market_sources.py",
+    "proposal": ""
+   },
+   {
+    "text": "import_orchestration composes source_batch, publication_selection, publication_enrichment.",
+    "class": "R",
+    "evidence": "scripts/nrw_events/import_orchestration.py",
+    "proposal": ""
+   },
+   {
+    "text": "Frozen results in import_phases.py carry rows, warnings, metrics.",
+    "class": "R",
+    "evidence": "import_phases.py:8-27 @dataclass(frozen=True)",
+    "proposal": ""
+   },
+   {
+    "text": "Optional outputs preserve cardinality/occurrence ownership; violation keeps originals with warning.",
+    "class": "E",
+    "evidence": "publication_enrichment.py:364 require_aligned_rows; tests/test_publication_alignment.py::test_bad_optional_batches_preserve_every_original_occurrence",
+    "proposal": ""
+   },
+   {
+    "text": "detail_enrichment.py owns networking, deadlines, cache, field application.",
+    "class": "R",
+    "evidence": "scripts/nrw_events/detail_enrichment.py",
+    "proposal": ""
+   },
+   {
+    "text": "detail_parsing.py and detail_extractors/ parse supplied HTML without effects.",
+    "class": "X",
+    "evidence": "currently only urllib.parse imported (grep)",
+    "proposal": "tests/test_module_boundaries.py::test_detail_parsers_are_pure: AST-scan detail_parsing.py + detail_extractors/*.py; assert no import of http, detail_cache, urllib.request, socket, sqlite3"
+   },
+   {
+    "text": "Ordered DetailSpec registry; DetailContext distinguishes no match (None) from matched-empty blocking fallback.",
+    "class": "R",
+    "evidence": "detail_extractors/__init__.py:14 DetailSpec; detail_types.py:9 DetailContext",
+    "proposal": ""
+   },
+   {
+    "text": "Missing or empty facts never erase existing fields.",
+    "class": "X",
+    "evidence": "behavior spread over detail tests; no generic property test found",
+    "proposal": "tests/test_detail_enrichment.py::test_empty_facts_never_erase: for each field apply {field: '' / None} detail result to a populated event; assert field unchanged"
+   },
+   {
+    "text": "Admission/reconciliation vectors in tests/data are consumed by the website contract generator.",
+    "class": "E",
+    "evidence": "tests/test_admission_contract.py::test_shared_price_vectors; tests/test_reconciliation_contract.py (producer side only)",
+    "proposal": ""
+   },
+   {
+    "text": "reconciliation_rules.py holds the occurrence-clock rule copied into the consumer.",
+    "class": "J",
+    "evidence": "cross-repo copy; consumer not in this checkout",
+    "proposal": "no: cross-repo detail, vectors already guard producer side"
+   },
+   {
+    "text": "Producer source_links matching is an intentional difference from legacy consumer matching.",
+    "class": "J",
+    "evidence": "intentional-divergence rationale",
+    "proposal": "no: niche"
+   },
+   {
+    "text": "Layer 1 contracts: models, runtime, health, source_types, config.",
+    "class": "R",
+    "evidence": "files exist",
+    "proposal": ""
+   },
+   {
+    "text": "Layer 2 domain modules implement decisions without source-specific data.",
+    "class": "E",
+    "evidence": "tests/test_module_boundaries.py::test_domain_modules_do_not_import_source_adapters (same 11-module list)",
+    "proposal": ""
+   },
+   {
+    "text": "Layer 3 shared ingestion modules own their implementations; core.py is lazy facade.",
+    "class": "R",
+    "evidence": "core.py:274 __getattr__",
+    "proposal": ""
+   },
+   {
+    "text": "common.py must not acquire new source-specific policy.",
+    "class": "E",
+    "evidence": "tests/test_facade_migration.py ratchet (new facade symbols/modules rejected)",
+    "proposal": ""
+   },
+   {
+    "text": "Sources: standard iCal/JSON-LD/selector HTML are declarative; sources/*.py for proprietary parsing.",
+    "class": "J",
+    "evidence": "design rule",
+    "proposal": "yes (= prefer-declarative rule)"
+   },
+   {
+    "text": "Source files return raw records and do not publish files.",
+    "class": "X",
+    "evidence": "holds today by grep",
+    "proposal": "see AGENTS 'sources do not publish' AST test"
+   },
+   {
+    "text": "Post-processing modules (deduplication, ranking, highlights, series) consume canonical records; report.py compat API.",
+    "class": "R",
+    "evidence": "module files",
+    "proposal": ""
+   },
+   {
+    "text": "Domain modules must not import individual sources.",
+    "class": "E",
+    "evidence": "tests/test_module_boundaries.py::test_domain_modules_do_not_import_source_adapters",
+    "proposal": ""
+   },
+   {
+    "text": "Source adapters must not write snapshots or mutate another adapter's state.",
+    "class": "X",
+    "evidence": "no test",
+    "proposal": "AST test as above; cross-adapter state mutation part is J"
+   },
+   {
+    "text": "Every registry row has normalized stable id, name, region, adapter, endpoint/callable.",
+    "class": "E",
+    "evidence": "tests/test_module_boundaries.py::test_source_registry_has_unique_stable_ids; source_specs validation",
+    "proposal": ""
+   },
+   {
+    "text": "Aggregators expose machine-readable child identities.",
+    "class": "E",
+    "evidence": "tests/test_module_boundaries.py::test_source_registry_rejects_empty_component_ids / test_html_fetch_calls_have_registered_machine_readable_source_ids",
+    "proposal": ""
+   },
+   {
+    "text": "Health recorded per endpoint before window filtering; empty parser, skip, failure, healthy-zero stay distinct.",
+    "class": "E",
+    "evidence": "tests/test_source_outage.py (healthy_empty, malformed_records_are_outage, scheduled_skip)",
+    "proposal": ""
+   },
+   {
+    "text": "Complete source and module inventories are generated by generate_docs.py.",
+    "class": "S",
+    "evidence": "docs/modules.md omits scripts/nrw_events/detail_extractors/ (3 modules): generate_docs.py:35 globs only *.py and sources/*.py",
+    "proposal": ""
+   },
+   {
+    "text": "Offline suite runs generate_docs --check; registry/module changes need regeneration in same commit.",
+    "class": "E",
+    "evidence": "tests/test_generated_docs.py; verify.py",
+    "proposal": ""
+   },
+   {
+    "text": "Editorial notes are not the canonical inventory.",
+    "class": "J",
+    "evidence": "doc policy",
+    "proposal": "no"
+   },
+   {
+    "text": "Add a standard source as SourceSpec; dedicated module only for proprietary parsing.",
+    "class": "J",
+    "evidence": "duplicate of prefer-declarative",
+    "proposal": "yes (dedupe with AGENTS line)"
+   },
+   {
+    "text": "Keep network and parser telemetry in the shared ingestion path.",
+    "class": "J",
+    "evidence": "design placement",
+    "proposal": "no: low frequency"
+   },
+   {
+    "text": "Normalize/validate at source-to-pipeline boundary; never fabricate dates, admission, locations, descriptions.",
+    "class": "J",
+    "evidence": "data integrity",
+    "proposal": "yes (same as never-invent)"
+   },
+   {
+    "text": "Add regression fixtures for exact upstream shape; run full offline suite before publication.",
+    "class": "J",
+    "evidence": "workflow",
+    "proposal": "yes (merged)"
+   },
+   {
+    "text": "Offline suite freezes legacy facade imports in tests/data/legacy-facade-imports.json; remove entries when migrating.",
+    "class": "E",
+    "evidence": "tests/test_facade_migration.py::test_facade_imports_cannot_expand_and_removed_imports_leave_baseline",
+    "proposal": ""
+   },
+   {
+    "text": "Bonn reviewed policy accepts explicit RunContext; parallel test verifies independent expiry windows.",
+    "class": "E",
+    "evidence": "tests/test_facade_migration.py::test_parallel_bonn_policy_runs_keep_their_expiry_windows",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/agent-tools.md",
+  "bytes": 3987,
+  "read_by": [
+   "docs/task-map.json (path existence validated by agent_tools check)",
+   "linked from README.md"
+  ],
+  "counts": {
+   "R": 9,
+   "E": 16,
+   "X": 5,
+   "J": 4,
+   "H": 1,
+   "S": 3
+  },
+  "claims": [
+   {
+    "text": "`context` lists topics; `context source ID` returns registry entry, parser paths, fixtures, test refs.",
+    "class": "E",
+    "evidence": "tests/test_agent_tools.py::test_python_and_declarative_sources_resolve_without_fetching",
+    "proposal": ""
+   },
+   {
+    "text": "Text-discovered tests are candidates, not a complete coverage map.",
+    "class": "R",
+    "evidence": "agent_tools.py:69 coverage_note",
+    "proposal": ""
+   },
+   {
+    "text": "Unknown IDs fail.",
+    "class": "E",
+    "evidence": "tests/test_agent_tools.py::test_cli_rejects_unknown_source",
+    "proposal": ""
+   },
+   {
+    "text": "task-map.json supplies domain pointers; offline suite validates its paths.",
+    "class": "E",
+    "evidence": "tests/test_agent_tools.py::test_task_paths_exist",
+    "proposal": ""
+   },
+   {
+    "text": "Example commands for context/inspect/test.",
+    "class": "R",
+    "evidence": "agent_tools.py argparse; test.sh",
+    "proposal": ""
+   },
+   {
+    "text": "Inspection matches exact event IDs, previous IDs and source URLs; detail URLs containing the ID.",
+    "class": "E",
+    "evidence": "tests/test_agent_tools.py::test_exact_record_alias_source_url_and_bounded_full_output",
+    "proposal": ""
+   },
+   {
+    "text": "Website evergreen slugs require the consumer's inspect:event command.",
+    "class": "J",
+    "evidence": "external tool",
+    "proposal": "no"
+   },
+   {
+    "text": "Default output is selected provenance fields, max 10 matches per stage.",
+    "class": "E",
+    "evidence": "test_exact_record_alias... asserts description omitted; default limit 10 is R (agent_tools.py:115)",
+    "proposal": ""
+   },
+   {
+    "text": "--limit accepts 1–100.",
+    "class": "X",
+    "evidence": "agent_tools.py:131 check exists, untested",
+    "proposal": "tests/test_agent_tools.py::test_limit_bounds: subprocess inspect with --limit 0 and 101; assertEqual(returncode, 2)"
+   },
+   {
+    "text": "--full includes complete matching records.",
+    "class": "E",
+    "evidence": "test_exact_record_alias... full=True asserts description",
+    "proposal": ""
+   },
+   {
+    "text": "Never dumps every event, fetches sources, loads credentials or writes snapshots.",
+    "class": "X",
+    "evidence": "true by code inspection (agent_tools imports only stdlib)",
+    "proposal": "tests/test_agent_tools.py::test_inspect_is_offline: AST-assert agent_tools.py imports no nrw_events.http/config/urllib.request and run inspect under patch('socket.socket', side_effect=AssertionError)"
+   },
+   {
+    "text": "No matches exit 1; invalid input exits 2.",
+    "class": "E",
+    "evidence": "test_empty_published_array_reports_no_matches (1); test_cli_rejects_unknown_source (2)",
+    "proposal": ""
+   },
+   {
+    "text": "Only supplied stages inspected; missing provenance not invented.",
+    "class": "R",
+    "evidence": "agent_tools.py:134-136",
+    "proposal": ""
+   },
+   {
+    "text": "--snapshot/--stage accept event arrays or objects with events list; objects may include early_announcements and metadata.",
+    "class": "E",
+    "evidence": "tests/test_agent_tools.py::test_inspects_published_event_arrays_and_object_stages",
+    "proposal": ""
+   },
+   {
+    "text": "Array files have no run metadata, so run_id/generated_at are null.",
+    "class": "E",
+    "evidence": "test_inspects_published_event_arrays_and_object_stages assertIsNone",
+    "proposal": ""
+   },
+   {
+    "text": "The tool does not read metadata sidecars.",
+    "class": "R",
+    "evidence": "agent_tools.inspect_snapshot reads only given path",
+    "proposal": ""
+   },
+   {
+    "text": "--agent wraps canonical gate, keeps tests, warnings, coverage, exit codes.",
+    "class": "E",
+    "evidence": "test_logged_runner_preserves_failure_exit_and_complete_log; test.sh:13",
+    "proposal": ""
+   },
+   {
+    "text": "Full logs and summary.json retained in unique .cache/agent-tests/ directory.",
+    "class": "S",
+    "evidence": "full gate goes through verify.py --agent -> .cache/agent-verification/ (verify.py:62); .cache/agent-tests only for named focused runs",
+    "proposal": ""
+   },
+   {
+    "text": "Summary has count, duration, exit code, log size; failure output last 60 lines.",
+    "class": "R",
+    "evidence": "agent_test_runner.py:37-43 (exit_code/log_bytes partly E in test_logged_runner...)",
+    "proposal": ""
+   },
+   {
+    "text": "Runner uses repo venv by default, works from any cwd, heartbeat every 30s.",
+    "class": "R",
+    "evidence": "test.sh:4-10; agent_test_runner.py:23-26",
+    "proposal": ""
+   },
+   {
+    "text": "Canonical gate passes its own interpreter via NRW_EVENTS_PYTHON.",
+    "class": "E",
+    "evidence": "tests/test_verify_gate.py::test_canonical_gate_passes_its_own_python_to_the_shell_suite",
+    "proposal": ""
+   },
+   {
+    "text": "Explicit interpreter wins over repo venv.",
+    "class": "E",
+    "evidence": "tests/test_verify_gate.py::test_explicit_gate_interpreter_wins_over_a_different_repository_venv",
+    "proposal": ""
+   },
+   {
+    "text": "A missing explicit interpreter fails instead of falling back.",
+    "class": "X",
+    "evidence": "test.sh:7 behavior, untested",
+    "proposal": "tests/test_verify_gate.py::test_missing_explicit_interpreter_fails: run test.sh with NRW_EVENTS_PYTHON=/nonexistent; assertNotEqual(returncode, 0) and trace of .venv python not written"
+   },
+   {
+    "text": "Measure tasks by session tokens/tool calls/time; log bytes are not cost.",
+    "class": "J",
+    "evidence": "evaluation methodology",
+    "proposal": "no"
+   },
+   {
+    "text": "Do not replace full publication gate with a focused run.",
+    "class": "J",
+    "evidence": "workflow",
+    "proposal": "yes (merged one-liner)"
+   },
+   {
+    "text": "Install exact tools from requirements-dev.lock in .venv.",
+    "class": "E",
+    "evidence": "verify.py:65-76 version check",
+    "proposal": ""
+   },
+   {
+    "text": "Run `.venv/bin/python scripts/verify.py --agent` before publication; full test.sh --agent delegates to it.",
+    "class": "R",
+    "evidence": "test.sh:15-17",
+    "proposal": ""
+   },
+   {
+    "text": "Named focused test keeps narrow unit-test behavior.",
+    "class": "R",
+    "evidence": "test.sh:18",
+    "proposal": ""
+   },
+   {
+    "text": "Gate: Ruff, configured Mypy, changed-module Mypy, docs/task-map checks, one covered suite at 80%.",
+    "class": "E",
+    "evidence": "tests/test_verify_gate.py::test_gate_has_lint_types_docs_and_one_covered_test_entrypoint; 80% R in pyproject/test.sh",
+    "proposal": ""
+   },
+   {
+    "text": "Fixed typecheck baseline not advanced automatically.",
+    "class": "X",
+    "evidence": "typecheck-baseline.ref",
+    "proposal": "tests/test_verify_gate.py::test_baseline_ref_is_frozen: assertEqual(read('typecheck-baseline.ref').strip(), '088fa12a25e34eaab3490d69fefaa28b3e846708')"
+   },
+   {
+    "text": "Committed, unstaged and untracked changes stay in additional type scope.",
+    "class": "E",
+    "evidence": "tests/test_verify_gate.py::test_committed_and_untracked_modules_cannot_escape_changed_scope",
+    "proposal": ""
+   },
+   {
+    "text": "No baseline suppressions or new global ignores are introduced.",
+    "class": "X",
+    "evidence": "pyproject [tool.mypy]/ruff ignore lists unguarded",
+    "proposal": "tests/test_lint_gates.py::test_no_new_ignores: assert ruff lint.ignore == frozen list, mypy has no ignore_errors/disable_error_code, and count of '# type: ignore' in scripts/ <= baseline"
+   },
+   {
+    "text": "Initial inventory: 1,397 diagnostics in 111 files.",
+    "class": "H",
+    "evidence": "dated audit figure",
+    "proposal": ""
+   },
+   {
+    "text": "Configured 67-module gate is clean.",
+    "class": "S",
+    "evidence": "pyproject [tool.mypy].files has 66 entries = 68 modules incl. detail_extractors/*.py",
+    "proposal": ""
+   },
+   {
+    "text": "Refactorings must fix changed modules' type errors.",
+    "class": "E",
+    "evidence": "verify.py changed-module mypy run",
+    "proposal": ""
+   },
+   {
+    "text": "--checks-only is for focused lint/type/docs, not a release gate.",
+    "class": "R",
+    "evidence": "verify.py:58 help text; test_gate_has_lint... asserts test.sh absent",
+    "proposal": ""
+   },
+   {
+    "text": "GitHub Actions remain disabled.",
+    "class": "S",
+    "evidence": ".github/workflows/test.yml active (push/pull_request); disabled only by repo setting",
+    "proposal": ""
+   },
+   {
+    "text": "Release preparation runs the gate once per verified importer identity in frozen workspace.",
+    "class": "J",
+    "evidence": "consumer-owned process",
+    "proposal": "no"
+   }
+  ]
+ },
+ {
+  "path": "docs/performance.md",
+  "bytes": 20012,
+  "read_by": [
+   "scripts/agent_tools.py:73 (path returned in context docs list, not parsed)",
+   "linked from AGENTS.md, README.md, docs/discovery.md, docs/reference.md"
+  ],
+  "counts": {
+   "R": 11,
+   "E": 20,
+   "X": 0,
+   "J": 9,
+   "H": 16,
+   "S": 1
+  },
+  "claims": [
+   {
+    "text": "Local implementation covers measurement, bounded caches, safe iCal pruning, bounded concurrency.",
+    "class": "R",
+    "evidence": "benchmark.py, category_taxonomy.py:272, normalization.py:24, ical.py:325, import_orchestration.py:37",
+    "proposal": ""
+   },
+   {
+    "text": "Fixtures prove repeatability, not production speed.",
+    "class": "J",
+    "evidence": "interpretation caveat",
+    "proposal": "no"
+   },
+   {
+    "text": "Live canaries and website release gate remain required before deployment.",
+    "class": "J",
+    "evidence": "release policy (consumer)",
+    "proposal": "no: consumer-owned"
+   },
+   {
+    "text": "Correction: initial equivalence reports omitted the final event array.",
+    "class": "H",
+    "evidence": "dated correction narrative",
+    "proposal": ""
+   },
+   {
+    "text": "Comparator rejects reports without event array or inconsistent count.",
+    "class": "E",
+    "evidence": "tests/test_snapshot_compare.py::test_snapshot_gate_requires_complete_event_arrays; tests/test_benchmark.py::test_metadata_only_reports_cannot_claim_event_equivalence",
+    "proposal": ""
+   },
+   {
+    "text": "Corrected five-run mixed fixture: 185 events, 4,039 ms vs 1,547 ms median.",
+    "class": "H",
+    "evidence": "benchmark result",
+    "proposal": ""
+   },
+   {
+    "text": "Initial measurement 2026-09-03 Wachtberg 1,091 records, telemetry overhead 0.20%.",
+    "class": "H",
+    "evidence": "benchmark result",
+    "proposal": ""
+   },
+   {
+    "text": "Initial implementation passed 1,493 tests, 88% coverage; ResourceWarnings noted.",
+    "class": "H",
+    "evidence": "dated test result",
+    "proposal": ""
+   },
+   {
+    "text": "Remaining work for #356: verify critical path and website contract.",
+    "class": "H",
+    "evidence": "dated TODO; tracked in issue",
+    "proposal": ""
+   },
+   {
+    "text": "Evidence in /tmp/nrw-performance-evidence.rnDzxw on dev machine.",
+    "class": "S",
+    "evidence": "ephemeral /tmp path on another machine; not reproducible/likely gone",
+    "proposal": ""
+   },
+   {
+    "text": "Offline replay command: python -m nrw_events.benchmark manifest --repetitions 5 --output ...",
+    "class": "R",
+    "evidence": "benchmark.py argparse",
+    "proposal": ""
+   },
+   {
+    "text": "Each repetition: fresh process, temp state dir, no .env/credentials, AI disabled.",
+    "class": "E",
+    "evidence": "benchmark.py:92-105,194; tests/test_benchmark.py::test_full_pipeline_repeats_have_identical_semantics (no explicit no-credentials assert)",
+    "proposal": ""
+   },
+   {
+    "text": "Transport serves recorded bodies; missing responses fail even if adapter catches error.",
+    "class": "E",
+    "evidence": "tests/test_benchmark.py::test_missing_response_is_recorded_even_if_adapter_swallows_exception",
+    "proposal": ""
+   },
+   {
+    "text": "Manifest fields: date/window, relative paths, sources, previous_snapshot, series_ledger, detail cache.",
+    "class": "R",
+    "evidence": "benchmark.py manifest handling",
+    "proposal": ""
+   },
+   {
+    "text": "detail_cache_seed entries: namespace,url,file,age_seconds default 60.",
+    "class": "R",
+    "evidence": "benchmark.py:110",
+    "proposal": ""
+   },
+   {
+    "text": "Keep operator responses outside repo; never commit credentials, production caches, private text.",
+    "class": "J",
+    "evidence": "security/data hygiene",
+    "proposal": "yes, short: 'never commit credentials, prod caches or private source text'"
+   },
+   {
+    "text": "JSON report: runs, snapshot, counts, stage durations, min/median/nearest-rank p95.",
+    "class": "E",
+    "evidence": "tests/test_benchmark.py::test_percentiles_use_observed_nearest_rank_not_extrapolation",
+    "proposal": ""
+   },
+   {
+    "text": "Nonzero exit for semantic differences or failed import.",
+    "class": "E",
+    "evidence": "tests/test_benchmark.py::test_ledger_change_fails_even_when_public_snapshot_is_identical",
+    "proposal": ""
+   },
+   {
+    "text": "Stage durations nest/overlap; CPU and elapsed measurement semantics.",
+    "class": "R",
+    "evidence": "performance.py; tests/test_performance.py::test_fake_clocks_measure_wall_and_thread_cpu_even_on_error",
+    "proposal": ""
+   },
+   {
+    "text": "Replay scope excludes atomic generation switch and live-network performance.",
+    "class": "J",
+    "evidence": "interpretation caveat",
+    "proposal": "no"
+   },
+   {
+    "text": "Measure overhead with --without-telemetry, ≥5 runs, same machine/inputs.",
+    "class": "J",
+    "evidence": "benchmark methodology (flag itself R benchmark.py:181)",
+    "proposal": "no"
+   },
+   {
+    "text": "Snapshot compare command; comparator ignores only VOLATILE_PATHS; IDs, order, health strict; unknown timing strict.",
+    "class": "E",
+    "evidence": "tests/test_snapshot_compare.py::test_explicit_operational_paths_are_ignored / test_unknown_timing_field_is_not_silently_ignored / test_health_counts_warnings_order_and_types_are_strict",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_PERFORMANCE=1 emits one import_performance JSON record on stderr, aggregate only.",
+    "class": "R",
+    "evidence": "import_cli.py:249-259",
+    "proposal": ""
+   },
+   {
+    "text": "Do not start another production refresh just for metrics while one is active.",
+    "class": "J",
+    "evidence": "production safety",
+    "proposal": "no: production-ops, rare for code agents"
+   },
+   {
+    "text": "Extended metrics include per-source stages, iCal parser, dedupe passes; ledger fully compared.",
+    "class": "R",
+    "evidence": "performance.py / benchmark.py",
+    "proposal": ""
+   },
+   {
+    "text": "Extended measurement overhead 0.56% (2,620 vs 2,606 ms).",
+    "class": "H",
+    "evidence": "benchmark result",
+    "proposal": ""
+   },
+   {
+    "text": "Composite fixture generator command and coverage (11 calendars, 55 hits, 165 misses).",
+    "class": "E",
+    "evidence": "tests/test_benchmark.py::test_real_composite_adapters_replay_cache_hits_and_misses; numbers H",
+    "proposal": ""
+   },
+   {
+    "text": "Keyword cache: immutable, ≤8,192 entries, texts >8,192 chars bypass, detached lists.",
+    "class": "E",
+    "evidence": "category_taxonomy.py:272-273; tests/test_taxonomy_cache.py::test_size_is_bounded_and_concurrent_results_are_stable / test_oversized_text_is_not_retained / test_same_input_reuses_work_and_returns_detached_list",
+    "proposal": ""
+   },
+   {
+    "text": "Final classifications, source defaults, reviewed fallbacks remain uncached.",
+    "class": "E",
+    "evidence": "tests/test_taxonomy_cache.py::test_whole_classification_remains_fresh_for_all_inputs / test_reviewed_fallback_changes_are_not_hidden_by_keyword_cache",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_TAXONOMY_CACHE=0 disables; manifest taxonomy_cache:false.",
+    "class": "E",
+    "evidence": "tests/test_taxonomy_cache.py::test_disabled_cache_performs_all_matching; benchmark.py:98",
+    "proposal": ""
+   },
+   {
+    "text": "Wachtberg cache result 27.73% faster; 10k fixture 46.42%; RSS figures.",
+    "class": "H",
+    "evidence": "benchmark results",
+    "proposal": ""
+   },
+   {
+    "text": "Scale fixture generator command; synthetic .example.test URLs.",
+    "class": "R",
+    "evidence": "scripts/generate_performance_fixture.py; tests/test_performance_fixture.py",
+    "proposal": ""
+   },
+   {
+    "text": "Comparison-key cache: ≤16,384 entries, bypass >4,096 chars, separator in key.",
+    "class": "E",
+    "evidence": "normalization.py:24-25; tests/test_normalization_cache.py::test_cache_size_is_bounded / test_repeated_values_reuse_work_and_separator_is_part_of_key",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_NORMALIZATION_CACHE=0 disables; manifest normalization_cache:false.",
+    "class": "E",
+    "evidence": "tests/test_normalization_cache.py::test_disable_switch_and_oversized_values_bypass_cache",
+    "proposal": ""
+   },
+   {
+    "text": "Both-caches results: 28.34% / 50.51% faster.",
+    "class": "H",
+    "evidence": "benchmark results",
+    "proposal": ""
+   },
+   {
+    "text": "Out-of-window iCal records are not disposable; they feed the series ledger.",
+    "class": "E",
+    "evidence": "tests/test_ical_pruning.py::test_calendar_matrix_preserves_snapshot_and_durable_artifacts",
+    "proposal": ""
+   },
+   {
+    "text": "Any fast path must preserve ledger effects and original quality decisions.",
+    "class": "J",
+    "evidence": "invariant for future optimizations (partly guarded by equivalence tests)",
+    "proposal": "no: covered by tests/test_ical_pruning.py"
+   },
+   {
+    "text": "Safe pruning skips only records the quality policy already rejects; cancellations keep full path.",
+    "class": "E",
+    "evidence": "tests/test_ical_pruning.py::test_excluded_candidate_skips_full_canonicalization",
+    "proposal": ""
+   },
+   {
+    "text": "iCal quality cache ≤2,048 entries per invocation, cleared when full.",
+    "class": "E",
+    "evidence": "event_builder.py:767; tests/test_ical_pruning.py::test_quality_cache_is_bounded_and_separates_policy_inputs / test_quality_decisions_are_reused_only_within_one_parse",
+    "proposal": ""
+   },
+   {
+    "text": "If the quality policy reads another field, extend preparation and equivalence tests together.",
+    "class": "J",
+    "evidence": "maintenance rule",
+    "proposal": "no: local to ical pruning"
+   },
+   {
+    "text": "NRW_EVENTS_ICAL_PRUNE=0 restores full path; manifest ical_prune:false.",
+    "class": "R",
+    "evidence": "ical.py:325; benchmark.py:100",
+    "proposal": ""
+   },
+   {
+    "text": "Pruning results: parser 20.16% faster, construction calls -41.16%.",
+    "class": "H",
+    "evidence": "benchmark results",
+    "proposal": ""
+   },
+   {
+    "text": "One run-scoped pool serves SiteKit, IONAS4, regional HTML, venues and detail phase.",
+    "class": "R",
+    "evidence": "import_orchestration.py / components.py",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_COMPONENT_WORKERS default 3, max 4, 0/1 serial.",
+    "class": "R",
+    "evidence": "import_orchestration.py:37 max(1,min(int(...,'3')),4)",
+    "proposal": ""
+   },
+   {
+    "text": "Host order, throttles, context copy, registry-order merge, nested serial, deferred cache flush.",
+    "class": "E",
+    "evidence": "tests/test_detail_enrichment.py::test_parallel_components_preserve_global_link_policy_order_and_failure; tests/test_components.py",
+    "proposal": ""
+   },
+   {
+    "text": "Ten scheduler tests; full suite passed 1,528 tests, 89% coverage.",
+    "class": "H",
+    "evidence": "dated test result",
+    "proposal": ""
+   },
+   {
+    "text": "network_latency_ms accepts 0–1,000 ms, applied per request slot, labelled.",
+    "class": "E",
+    "evidence": "benchmark.py:46; tests/test_benchmark.py::test_optional_latency_is_explicit_bounded_and_mockable",
+    "proposal": ""
+   },
+   {
+    "text": "Network-wait comparison: 33.62% reduction; SiteKit/IONAS4 figures.",
+    "class": "H",
+    "evidence": "benchmark results",
+    "proposal": ""
+   },
+   {
+    "text": "Mixed-source table and 32.29% combined reduction below 35% target; 'not all 99 production sources'.",
+    "class": "H",
+    "evidence": "benchmark result; registry now has 124 sources (dated count)",
+    "proposal": ""
+   },
+   {
+    "text": "Process-pool decision remains open until production measurements.",
+    "class": "H",
+    "evidence": "open decision record",
+    "proposal": ""
+   },
+   {
+    "text": "Literal prerequisite: escaped keywords rejected when literal absent; custom regex unchanged; taxonomy switch disables both.",
+    "class": "E",
+    "evidence": "tests/test_taxonomy_literal_guard.py",
+    "proposal": ""
+   },
+   {
+    "text": "Literal prerequisite results: 1,531 tests, 35.85% reduction.",
+    "class": "H",
+    "evidence": "dated results",
+    "proposal": ""
+   },
+   {
+    "text": "Live canary findings: cold runs 482 s vs 295 s, Rösrath timeout, 752/751 events.",
+    "class": "H",
+    "evidence": "live canary record",
+    "proposal": ""
+   },
+   {
+    "text": "IONAS4 locks empty time identity when source declares allDay.",
+    "class": "E",
+    "evidence": "tests/test_tier1_municipal_sources.py / IONAS4 regression tests (grep allDay)",
+    "proposal": ""
+   },
+   {
+    "text": "Production canary: Brotfabrik registration-page contamination, candidate stopped.",
+    "class": "H",
+    "evidence": "incident record",
+    "proposal": ""
+   },
+   {
+    "text": "Workshop extractor requires exact structured title and occurrence date before accepting prose.",
+    "class": "E",
+    "evidence": "tests/test_brotfabrik_detail_identity.py",
+    "proposal": ""
+   },
+   {
+    "text": "Invalid candidate cannot be resumed; corrected importer needs new gates and fresh candidate.",
+    "class": "J",
+    "evidence": "release policy",
+    "proposal": "no: consumer release workflow"
+   }
+  ]
+ },
+ {
+  "path": "docs/jev-decisions.md",
+  "bytes": 17636,
+  "read_by": [
+   "code comments only: scripts/nrw_events/ai_decisions.py:120, scripts/nrw_events/event_types.py:6 (pointer, not parsed)",
+   "linked from docs/discovery.md, docs/reference.md"
+  ],
+  "counts": {
+   "R": 7,
+   "E": 27,
+   "X": 3,
+   "J": 7,
+   "H": 8,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "OpenRouterDecisionClient provides Jev via Decisions endpoint; supports noul/choice/score.",
+    "class": "E",
+    "evidence": "tests/test_decisions.py::test_success / test_choice_and_score",
+    "proposal": ""
+   },
+   {
+    "text": "Router uses client on eligible cache misses; existing summaries/facts reused.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_replaces_facts_and_category_then_cache_avoids_all_requests",
+    "proposal": ""
+   },
+   {
+    "text": "Python usage example and smoke command test-jev-decisions.py --live.",
+    "class": "R",
+    "evidence": "scripts/test-jev-decisions.py; decisions.py",
+    "proposal": ""
+   },
+   {
+    "text": "Key precedence: explicit, JEV_OPENROUTER_API_KEY, OPENROUTER_API_KEY; model default typesafe/jev-1.13.",
+    "class": "R",
+    "evidence": "decisions.py:152-156; ai_settings.py:91-93",
+    "proposal": ""
+   },
+   {
+    "text": "Explicitly blank key/model fails.",
+    "class": "E",
+    "evidence": "tests/test_decisions.py::test_explicit_blank_key_does_not_fallback",
+    "proposal": ""
+   },
+   {
+    "text": "Dedicated key lives in ignored local .env files.",
+    "class": "R",
+    "evidence": ".gitignore .env; config.py:61",
+    "proposal": ""
+   },
+   {
+    "text": "Inputs ≤32,000 UTF-8 bytes, JSON-compatible; bad inputs never call provider.",
+    "class": "E",
+    "evidence": "decisions.py:16; tests/test_decisions.py::test_bad_inputs_never_call_provider",
+    "proposal": ""
+   },
+   {
+    "text": "Invalid output fails closed, no chat fallback; errors carry safe codes only.",
+    "class": "E",
+    "evidence": "tests/test_decisions.py::test_invalid_responses / test_safe_http_error_and_retry",
+    "proposal": ""
+   },
+   {
+    "text": "Retries only transport/408/429/5xx, default once, max three; 30 s budget.",
+    "class": "E",
+    "evidence": "decisions.py:152-162; tests/test_decisions.py::test_safe_http_error_and_retry / test_retry_after_respects_budget",
+    "proposal": ""
+   },
+   {
+    "text": "urllib cannot cancel DNS resolution.",
+    "class": "R",
+    "evidence": "stdlib limitation note",
+    "proposal": ""
+   },
+   {
+    "text": "Consumers own acceptance thresholds and side effects.",
+    "class": "J",
+    "evidence": "API contract boundary",
+    "proposal": "no"
+   },
+   {
+    "text": "On Dokploy importer runs within veranstaltungen-bonn-w4cxyt; env forwarded; changes apply next deploy.",
+    "class": "J",
+    "evidence": "infra fact outside repo, not checkable here",
+    "proposal": "no: ops knowledge, not repo-dev"
+   },
+   {
+    "text": "NRW_EVENTS_AI_JEV_ENABLED enables router (default true) when key present.",
+    "class": "E",
+    "evidence": "ai_settings.py:90; tests/test_ai_decisions.py::test_disabled_uses_legacy_calls",
+    "proposal": ""
+   },
+   {
+    "text": "Only unresolved questions requested; separate cache keys; no event removed by Jev answer.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_locked_category_asks_only_about_missing_facts / test_occurrence_change_reuses_only_category_from_batched_cache",
+    "proposal": ""
+   },
+   {
+    "text": "Facts only from structured fields; complex prices keep extraction; missing admission stays unknown.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_complex_prices_invalid_dates_and_long_text_keep_extraction / test_candidate_prices_are_exact_and_unknown_stays_unknown",
+    "proposal": ""
+   },
+   {
+    "text": "Label-bound rendering needs no coverage request; overlap heuristic only avoids predictable negatives.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_rehydrated_label_bound_material_skips_extraction / test_rich_prose_skips_predictably_negative_coverage_request",
+    "proposal": ""
+   },
+   {
+    "text": "Coverage decision requires complete at ≥0.98; failures retain extraction.",
+    "class": "E",
+    "evidence": "ai_decisions.py:20 MIN_PROBABILITY; tests/test_ai_decisions.py::test_provider_failure_keeps_extraction",
+    "proposal": ""
+   },
+   {
+    "text": "Category asked only when not locked at confidence ≥0.75; cache key excludes occurrence dates.",
+    "class": "E",
+    "evidence": "ai_orchestration.py:123; tests/test_ai_decisions.py::test_category_cache_reused_across_occurrences_but_not_changed_programme / test_locked_category_preserved",
+    "proposal": ""
+   },
+   {
+    "text": "Uncached category+coverage batched in one request, 15 s budget, no retry; all groups validate before caching.",
+    "class": "E",
+    "evidence": "ai_orchestration.py:129; tests/test_ai_decisions.py::test_unresolved_questions_are_batched / test_partial_response_does_not_authorize_or_cache_a_partial_batch / test_cached_category_survives_failed_coverage_batch",
+    "proposal": ""
+   },
+   {
+    "text": "Threshold is conservative policy, not calibrated accuracy.",
+    "class": "J",
+    "evidence": "interpretation",
+    "proposal": "no"
+   },
+   {
+    "text": "Writer produces only ai_summary with Jev; metadata assembled from facts in code.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_metadata_comes_from_facts_not_writer",
+    "proposal": ""
+   },
+   {
+    "text": "Repair: only locally nominated sentences, local validator first, Jev ≥0.98, revalidate, cache key by text/facts/error/rubric.",
+    "class": "E",
+    "evidence": "tests/test_ai_summary_repair.py",
+    "proposal": ""
+   },
+   {
+    "text": "ai_jev_decisions caches validated answers by input/model/rubric; _jev stripped before writing.",
+    "class": "E",
+    "evidence": "ai_decisions.py:329; tests/test_ai_decisions.py::test_fallback_decisions_cached_by_model_rubric_and_input",
+    "proposal": ""
+   },
+   {
+    "text": "INFO logs report routing without source text or credentials.",
+    "class": "X",
+    "evidence": "no log-content test found",
+    "proposal": "tests/test_ai_decisions.py::test_logs_exclude_text_and_keys: assertLogs('nrw_events', 'INFO') around a routed call; assert source text and api_key not in any record"
+   },
+   {
+    "text": "Website release transfers the decision cache alongside summaries.",
+    "class": "J",
+    "evidence": "consumer release process",
+    "proposal": "no"
+   },
+   {
+    "text": "Typesafe docs review 2026-09-20: keep code in control, batch questions, English category boundaries, count usage per request.",
+    "class": "H",
+    "evidence": "dated review record (rationale for current code)",
+    "proposal": ""
+   },
+   {
+    "text": "Count usage once per API request, never per question/group.",
+    "class": "X",
+    "evidence": "rule in a dated review but still a live invariant",
+    "proposal": "tests/test_ai_decisions.py::test_batched_usage_counted_once: fake client returning usage {cost:1} for a 2-question batch; assert enrichment totals cost == 1"
+   },
+   {
+    "text": "Category chosen-option threshold remains 0.98.",
+    "class": "E",
+    "evidence": "ai_decisions.py:20,290; tests/test_ai_decisions.py::test_category_options_match_taxonomy_and_probability_policy",
+    "proposal": ""
+   },
+   {
+    "text": "Do not migrate to atomic Nouls or relax thresholds without representative labeled evaluation.",
+    "class": "J",
+    "evidence": "change-control judgment",
+    "proposal": "no: local to Jev code; better as a comment beside MIN_PROBABILITY constants"
+   },
+   {
+    "text": "Validation: live comparison, six synthetic cases, eight shadow events.",
+    "class": "H",
+    "evidence": "evaluation record",
+    "proposal": ""
+   },
+   {
+    "text": "Unknown admission (2026-09-23): ask Jev for unknown admission across sources, dates excluded from state.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_publication_fills_only_unknown_admission_and_revalidates",
+    "proposal": ""
+   },
+   {
+    "text": "Only free/donation/paid at ≥0.98 set price; Jev never sets amount; event revalidated.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_confident_answers_map_to_price_and_are_cached",
+    "proposal": ""
+   },
+   {
+    "text": "Run budget 180 s with eight parallel requests; unanswered stay unknown.",
+    "class": "R",
+    "evidence": "publication_enrichment.py:84,106",
+    "proposal": ""
+   },
+   {
+    "text": "Confident not_stated/conditional/vendor_only sets admission_checked; dropped when admission known.",
+    "class": "E",
+    "evidence": "publication_enrichment.py:116; validation.py:1110; tests/test_ai_decisions.py::test_publication_fills_only_unknown_admission_and_revalidates",
+    "proposal": ""
+   },
+   {
+    "text": "Website /neue-veranstaltungen/ omits unknown-admission flag for checked events.",
+    "class": "J",
+    "evidence": "consumer behavior",
+    "proposal": "no"
+   },
+   {
+    "text": "Unknown-admission evaluation on 20 Sep feed: 49/49 correct, 89 resolved in 86 s.",
+    "class": "H",
+    "evidence": "evaluation result",
+    "proposal": ""
+   },
+   {
+    "text": "Typical admission without price word: only free at ≥0.95; paid never inferred.",
+    "class": "E",
+    "evidence": "ai_decisions.py:122,160; tests/test_ai_decisions.py::test_signal_free_material_uses_only_a_confident_typical_free",
+    "proposal": ""
+   },
+   {
+    "text": "Hall/Mädels flea markets and hall fairs named uncertain in rubric.",
+    "class": "R",
+    "evidence": "ai_decisions.py rubric text (TYPICAL_ADMISSION_QUESTION)",
+    "proposal": ""
+   },
+   {
+    "text": "Typical-admission evaluation 2 Oct: 33/33 free correct, 104 free, 68 s cold.",
+    "class": "H",
+    "evidence": "evaluation result",
+    "proposal": ""
+   },
+   {
+    "text": "Audience: children/family/adults/general/unknown; ≥0.95 adds event type; categories unchanged.",
+    "class": "E",
+    "evidence": "ai_decisions.py:169-218; tests/test_ai_decisions.py::test_confident_answers_are_returned_and_cached_without_dates",
+    "proposal": ""
+   },
+   {
+    "text": "Each answered run replaces audience types; failures keep previous types.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_publication_replaces_only_audience_types_and_keeps_them_on_failure",
+    "proposal": ""
+   },
+   {
+    "text": "Website /kinder/ lists children/family and drops adults.",
+    "class": "J",
+    "evidence": "consumer behavior",
+    "proposal": "no"
+   },
+   {
+    "text": "Audience evaluation 21 Oct: 1,512 requests, counts, hand checks.",
+    "class": "H",
+    "evidence": "evaluation result",
+    "proposal": ""
+   },
+   {
+    "text": "Keep 0.95 audience threshold; do not lower without new hand-checked evaluation.",
+    "class": "X",
+    "evidence": "constant only; changes unguarded",
+    "proposal": "tests/test_ai_decisions.py::test_threshold_policy_frozen: assertEqual((MIN_PROBABILITY, TYPICAL_FREE_MIN_PROBABILITY, AUDIENCE_MIN_PROBABILITY, AGE_MIN_PROBABILITY), (0.98, 0.95, 0.95, 0.9)) with message pointing to docs/jev-decisions.md"
+   },
+   {
+    "text": "Since 2026-11-06 children+family sum ≥0.95 adds the larger type.",
+    "class": "E",
+    "evidence": "ai_decisions.py:218; tests/test_ai_decisions.py::test_a_confident_split_between_children_and_family_counts",
+    "proposal": ""
+   },
+   {
+    "text": "Split-rule evaluation 5 Nov: 78 more typed, 10 hand-checked.",
+    "class": "H",
+    "evidence": "evaluation result",
+    "proposal": ""
+   },
+   {
+    "text": "Ages: event-age-v2 asks youngest/oldest 0-17; age_min/age_max feed fields; eligibility rules.",
+    "class": "E",
+    "evidence": "ai_decisions.py:223; tests/test_ai_decisions.py::test_publication_sets_ages_of_eligible_events_only",
+    "proposal": ""
+   },
+   {
+    "text": "Kategorie: line removed from label-bound fallback before age question.",
+    "class": "R",
+    "evidence": "ai_decisions.py age state construction",
+    "proposal": ""
+   },
+   {
+    "text": "age_min/age_max need ≥0.9; open end stays empty; age_min 0 without max publishes nothing.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_a_stated_minimum_stays_open_ended / test_uncertain_or_uninformative_answers_publish_nothing",
+    "proposal": ""
+   },
+   {
+    "text": "Age answers replace earlier; failures keep; ineligible lose; same 180 s/8 budget.",
+    "class": "E",
+    "evidence": "tests/test_ai_decisions.py::test_publication_sets_ages_of_eligible_events_only; budget R publication_enrichment.py:196,212",
+    "proposal": ""
+   },
+   {
+    "text": "Age evaluation 6 Nov: 148 events, 63 ages, all consistent.",
+    "class": "H",
+    "evidence": "evaluation result",
+    "proposal": ""
+   },
+   {
+    "text": "event-age-v1 fixed age groups rejected; age question never widens children's selection alone.",
+    "class": "H",
+    "evidence": "decision rationale (current behavior E via eligibility test)",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/failed-market-sources.md",
+  "bytes": 4151,
+  "read_by": [
+   "scripts/nrw_events/sources/registry.json rhein-antik disabled_reason string points here (rendered into docs/sources.md by generate_docs.py)"
+  ],
+  "counts": {
+   "R": 4,
+   "E": 3,
+   "X": 1,
+   "J": 5,
+   "H": 4,
+   "S": 1
+  },
+  "claims": [
+   {
+    "text": "Update 2026-11-27: LuPe uses Tribe REST calendar; iCal URLs return zero bytes.",
+    "class": "H",
+    "evidence": "dated update; lupe_events.py:15 _LUPE_URL wp-json/tribe confirms",
+    "proposal": ""
+   },
+   {
+    "text": "LuPe adapter preserves identity and treats 05:00 all-day boundary as cutoff.",
+    "class": "R",
+    "evidence": "scripts/nrw_events/sources/lupe_events.py",
+    "proposal": ""
+   },
+   {
+    "text": "Rhein Antik remains suspended.",
+    "class": "E",
+    "evidence": "registry.json rhein-antik disabled_reason; tests/test_failed_market_sources.py::test_suspended_sources_keep_identity_and_report_disabled_without_fetching",
+    "proposal": ""
+   },
+   {
+    "text": "Weekly report: 162 failures rhein-antik, 28 lupe-events.",
+    "class": "H",
+    "evidence": "dated report figures",
+    "proposal": ""
+   },
+   {
+    "text": "Both identities and existing parsers remain registered.",
+    "class": "R",
+    "evidence": "registry.json has lupe-events and rhein-antik",
+    "proposal": ""
+   },
+   {
+    "text": "Nonempty disabled_reason makes SOURCE_FETCHERS return typed disabled before invoking adapter.",
+    "class": "E",
+    "evidence": "tests/test_failed_market_sources.py::test_suspended_sources_keep_identity_and_report_disabled_without_fetching",
+    "proposal": ""
+   },
+   {
+    "text": "Disabled is not a healthy empty calendar.",
+    "class": "E",
+    "evidence": "same test asserts SourceStatus.DISABLED",
+    "proposal": ""
+   },
+   {
+    "text": "Legacy SOURCES map and direct parsers remain for offline revalidation; operational callers use SOURCE_FETCHERS.",
+    "class": "R",
+    "evidence": "sources/__init__.py:22 SOURCES; CLI uses SOURCE_FETCHERS",
+    "proposal": ""
+   },
+   {
+    "text": "Primary evidence table of 2026-11-15 HTTP probes.",
+    "class": "H",
+    "evidence": "dated evidence",
+    "proposal": ""
+   },
+   {
+    "text": "Decision: suspend both sources until upstream revalidated.",
+    "class": "S",
+    "evidence": "lupe-events no longer has disabled_reason in registry.json (reactivated 2026-11-27 per own update); 'both' is stale",
+    "proposal": ""
+   },
+   {
+    "text": "Rhein Antik is maintenance, not closure; keep organizer URL and parser.",
+    "class": "J",
+    "evidence": "source-specific judgment",
+    "proposal": "no"
+   },
+   {
+    "text": "Do not weaken shared empty-calendar validation, synthesize VCALENDAR, or infer events.",
+    "class": "J",
+    "evidence": "data-integrity rule",
+    "proposal": "yes (covered by never-invent line)"
+   },
+   {
+    "text": "Reactivation: bounded request, exact fixture, identity/error tests, remove disabled_reason, regenerate.",
+    "class": "J",
+    "evidence": "procedure; registry validation part E (test_registry_rejects_invalid_disabled_reasons)",
+    "proposal": "no: source-specific, findable via disabled_reason pointer"
+   },
+   {
+    "text": "Changing a source URL requires primary evidence.",
+    "class": "J",
+    "evidence": "evidence rule",
+    "proposal": "yes: one short line, general to all sources"
+   },
+   {
+    "text": "No automatic retry date is set.",
+    "class": "R",
+    "evidence": "no date field in registry",
+    "proposal": ""
+   },
+   {
+    "text": "Importer-only commit; no production effect until consumer pins it; publish importer first; no repeat import.",
+    "class": "J",
+    "evidence": "cross-repo release rules",
+    "proposal": "yes (already in AGENTS rules)"
+   },
+   {
+    "text": "Disabled sources do not fetch, produce records, or qualify for failure-based retention.",
+    "class": "X",
+    "evidence": "fetch part E; retention exclusion untested in failed-market tests",
+    "proposal": "tests/test_failed_market_sources.py::test_disabled_source_does_not_retain_previous_events: previous snapshot with a rhein-antik event, run publication_selection with DISABLED result; assert event dropped"
+   },
+   {
+    "text": "No ledger, cron, consumer, shared dedupe or production state changed.",
+    "class": "H",
+    "evidence": "change-scope record",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/modules.md",
+  "bytes": 3869,
+  "read_by": [
+   "scripts/generate_docs.py (writes, --check compares)",
+   "tests/test_generated_docs.py (reads)",
+   "scripts/verify.py (runs generate_docs --check)"
+  ],
+  "counts": {
+   "R": 0,
+   "E": 1,
+   "X": 0,
+   "J": 0,
+   "H": 0,
+   "S": 1
+  },
+  "claims": [
+   {
+    "text": "Whole file: generated module inventory of scripts/nrw_events and sources/.",
+    "class": "E",
+    "evidence": "scripts/generate_docs.py --check (verify.py) + tests/test_generated_docs.py::test_generated_blocks_are_current_and_complete",
+    "proposal": ""
+   },
+   {
+    "text": "Inventory is complete for the package.",
+    "class": "S",
+    "evidence": "omits scripts/nrw_events/detail_extractors/{__init__,marktcom,sites}.py; generate_docs.py:35 globs only top-level and sources/; test asserts only *.py at those two levels",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/sources.md",
+  "bytes": 9083,
+  "read_by": [
+   "scripts/generate_docs.py (writes, --check compares)",
+   "tests/test_generated_docs.py (reads)",
+   "scripts/agent_tools.py:43 (error message pointer)",
+   "scripts/verify.py"
+  ],
+  "counts": {
+   "R": 0,
+   "E": 1,
+   "X": 0,
+   "J": 0,
+   "H": 0,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "Whole file: generated registry table (region, name, id, adapter) plus disabled sources list.",
+    "class": "E",
+    "evidence": "scripts/generate_docs.py --check (verify.py) + tests/test_generated_docs.py::test_generated_blocks_are_current_and_complete",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/reference.md",
+  "bytes": 55197,
+  "read_by": [
+   "README.md:24",
+   "SKILL.md:27 (also installed Hermes skill ~/.hermes/sources/nrw-events/SKILL.md, symlinked at ~/.hermes/skills/travel-places/nrw-events)",
+   "AGENTS.md:5",
+   "docs/task-map.json:64,80 (venues, deployment topics → agent_tools context)",
+   "scripts/check_env_docs.py:87 (tool input)",
+   "vb-agent-text-ablation/docs/index.md:101",
+   "vb-agent-text-ablation/nrw-events/{README.md,SKILL.md,AGENTS.md,docs/task-map.json} (submodule copies)"
+  ],
+  "counts": {
+   "R": 17,
+   "E": 33,
+   "X": 4,
+   "J": 8,
+   "H": 0,
+   "S": 10
+  },
+  "claims": [
+   {
+    "text": "Bonn-centric tool: ~42 km radius, parallel source fetch, dedup, scoring, Markdown + JSON output",
+    "class": "R",
+    "evidence": "config.py:195 MAX_RADIUS_KM=42; runner/markdown_report.py | source_batch.py, scoring.py:12",
+    "proposal": ""
+   },
+   {
+    "text": "No frameworks or external deps; Python stdlib only",
+    "class": "X",
+    "evidence": "pyproject.toml:11 dependencies=[]; no test asserts it",
+    "proposal": "tests/test_lint_gates.py: assert tomllib pyproject project.dependencies == [] and AST-scan scripts/nrw_events imports ⊆ sys.stdlib_module_names ∪ {'nrw_events'}"
+   },
+   {
+    "text": "Product context: live site veranstaltungen-bonn.de, independence disclaimer, tags, fragmentation rationale, MIT license and verify-before-going disclaimer",
+    "class": "J",
+    "evidence": "consumer repo; external fact | legal/disclaimer text | marketing metadata | product rationale | LICENSE; legal",
+    "proposal": "AGENTS.md: no (product context, not dev rule) | no; README/legal only | no | no | no"
+   },
+   {
+    "text": "No hardcoded events: code holds no fixed event names or dates, only URLs, geodata and scoring logic",
+    "class": "S",
+    "evidence": "reviewed_corrections.json (rex_screening_ids, rathausmusik_schedule with literal dates/titles); sources/bonn_festival_programmes.json",
+    "proposal": "Reword to 'only reviewed, expiring (valid_until) corrections'; X: test that every reviewed_corrections/bonn_festival_programmes entry has valid_until"
+   },
+   {
+    "text": "Quickstart: nrw-events.sh [days] default 3; python3 scripts/nrw-events.py N; Markdown stdout, JSON in XDG state dir",
+    "class": "R",
+    "evidence": "config.py NRW_EVENTS_DAYS_AHEAD default 3; scripts/nrw-events.sh | config.py default_state_dir; NRW_EVENTS_JSON_OUT | scripts/nrw-events.py",
+    "proposal": ""
+   },
+   {
+    "text": "Duplicates enriched field-wise; official/direct local sources take precedence over aggregators",
+    "class": "E",
+    "evidence": "dedup_rules.source_authority; tests/test_market_directory_authority.py, test_report.py",
+    "proposal": ""
+   },
+   {
+    "text": "Public contract: categories + category_key/label, canonical time fields, legacy date/time; test_public_event_contract pins fields and venue_id set",
+    "class": "E",
+    "evidence": "tests/test_public_event_contract.py field list | tests/test_public_event_contract.py; test_temporal_fields.py | tests/test_public_event_contract.py",
+    "proposal": ""
+   },
+   {
+    "text": "event_types topics derived only from title/series/narrow sources; audience types and ages only from JEV; 'St. Martin' only in kids",
+    "class": "E",
+    "evidence": "event_types.py:19; tests/test_event_types.py with tests/data/event-type-vectors.json, halloween-topic-vectors.json | tests/test_ai_decisions.py; event_types.py:5 | tests/data/event-type-vectors.json via tests/test_event_types.py",
+    "proposal": ""
+   },
+   {
+    "text": "Website mirrors event-type rules; shared vectors in tests/data/*-vectors.json",
+    "class": "X",
+    "evidence": "vb website/src/lib/events/__fixtures__/event-type-vectors.json is a byte-identical copy; no sync test",
+    "proposal": "vb website test: assert fixture bytes == nrw-events/tests/data/{event-type,halloween-topic}-vectors.json (submodule path)"
+   },
+   {
+    "text": "Cancelled events stay published until date with status cancelled, cancelled_at, cancellation_source; score 0",
+    "class": "E",
+    "evidence": "tests/test_open_issue_contracts.py",
+    "proposal": ""
+   },
+   {
+    "text": "Incomplete/invalid source records counted with reason per source in source_results",
+    "class": "R",
+    "evidence": "source_execution.py rejection_reasons",
+    "proposal": ""
+   },
+   {
+    "text": "Unresolvable location kept with distance_km null, location_confidence unresolved; only proven out-of-radius dropped as filter:radius",
+    "class": "E",
+    "evidence": "tests/test_open_issue_contracts.py, test_radio_primary_resolution.py (filter:radius)",
+    "proposal": ""
+   },
+   {
+    "text": "Static VENUE_REGISTRY maps verified aliases to venue_id/address/coords from OD=4490/4489; unknown venues get no invented id",
+    "class": "R",
+    "evidence": "normalization.py:119 VENUE_REGISTRY; tests/test_venue_registry.py | sources/bonn.py:68; quality.py:107-109",
+    "proposal": ""
+   },
+   {
+    "text": "event_id from normalized title, start_date, leading start time, venue identity, city; excludes end time, source_id, score, prose; order-independent collision suffix",
+    "class": "E",
+    "evidence": "identity.py; tests/test_event_identity.py golden vectors tests/data/event_id_vectors.json | identity.py; tests/test_event_identity.py",
+    "proposal": ""
+   },
+   {
+    "text": "Website TypeScript twin pinned to the same event_id golden vectors; change identity.py, vectors and website in the same review",
+    "class": "X",
+    "evidence": "vb website/src/lib/events/__fixtures__/event-id-vectors.json identical copy, website/src/lib/events/event-id.test.ts; no cross-repo byte-equality test",
+    "proposal": "vb: test asserting __fixtures__/event-id-vectors.json == nrw-events/tests/data/event_id_vectors.json so a submodule bump with changed vectors fails"
+   },
+   {
+    "text": "Snapshot schema 4 added first_seen_at and content_hash; hash ignores feed order; retention compares event_id first, fuzzy only for old snapshots",
+    "class": "E",
+    "evidence": "tests/test_public_event_contract.py, test_runner_output.py (first_seen_at/content_hash); current snapshot_schema_version is 7 (snapshot_publication.py:222)",
+    "proposal": ""
+   },
+   {
+    "text": "Editorial signals flea_market, ahr_wine, local_festival, antique_market, bonn_local exported as ranking_features; priority_bonus is their sum; base score unchanged",
+    "class": "E",
+    "evidence": "ranking.py; tests/test_report.py, test_public_event_contract.py",
+    "proposal": ""
+   },
+   {
+    "text": "Series need ≥2 occurrences for series_id/series_title/run_id; cadences weekly/biweekly/monthly/irregular; states active/dormant_seasonal/dormant_unknown/concluded",
+    "class": "R",
+    "evidence": "series.py:386; no test references dormant_unknown",
+    "proposal": "X candidate: tests/test_runner_output.py assert single-year series state == 'dormant_unknown'"
+   },
+   {
+    "text": "Estimated dates only in next_occurrence_estimated; highlights.json published atomically with same run_id, reproducible offline",
+    "class": "E",
+    "evidence": "tests/test_open_issue_contracts.py | tests/test_runner_output.py, test_open_issue_contracts.py",
+    "proposal": ""
+   },
+   {
+    "text": "quality:<rule_id> exclusions with _EDITORIAL_KEEPS; quality-gate thresholds (≥10 events, 6%/50%/25%/25%/50%); ≤50 duplicate_candidates review list",
+    "class": "R",
+    "evidence": "quality.py:364; tests/test_junk_filter.py (quality:civic.course) | quality.py:44-50 | duplicate_identity.py:1380 limit=50; tests/test_timed_venue_dedup.py",
+    "proposal": ""
+   },
+   {
+    "text": "quality.source-regression warns on ≥15 pp rise vs previous run; same entries mirrored in source_warnings",
+    "class": "E",
+    "evidence": "quality.py:240; tests/test_junk_filter.py",
+    "proposal": ""
+   },
+   {
+    "text": "Same title/place/day from two sources merge up to 60 min start gap unless one source lists title multiple times that day",
+    "class": "E",
+    "evidence": "duplicate_identity.py:692; tests/test_report.py",
+    "proposal": ""
+   },
+   {
+    "text": "Single day inside a same-city multi-day run is absorbed; between first-party sources needs same venue and no own time",
+    "class": "R",
+    "evidence": "duplicate_identity.py; J for rationale (dated tour stays bookable)",
+    "proposal": ""
+   },
+   {
+    "text": "Publication boundary repairs clock sentinels, >300 EUR, teasers, truncated text (private AI material), placeholder-clock summary sentences with publication.* warnings",
+    "class": "E",
+    "evidence": "validation.py:901,923; tests/test_publication_invariants.py | tests/test_publication_invariants.py (publication.description-truncated)",
+    "proposal": ""
+   },
+   {
+    "text": "Titles lose repeated dates/status words; ID match uses same cleaned form so URLs persist",
+    "class": "R",
+    "evidence": "title_normalization.py; tests/test_title_normalization.py",
+    "proposal": ""
+   },
+   {
+    "text": "Merged previously published IDs land in previous_event_ids; website 301-redirects them",
+    "class": "E",
+    "evidence": "tests/test_url_continuity.py and 20+ tests referencing previous_event_ids",
+    "proposal": ""
+   },
+   {
+    "text": "Each run publishes an atomic manifest with run_id, status, artifact paths; consumers read only snapshots with current manifest",
+    "class": "E",
+    "evidence": "snapshot_publication.py; tests/test_runner_output.py",
+    "proposal": ""
+   },
+   {
+    "text": "Python 3.10+, stdlib only, no pip install; .env gitignored",
+    "class": "R",
+    "evidence": "pyproject.toml:10 requires-python >=3.10,<3.15 | .gitignore",
+    "proposal": ""
+   },
+   {
+    "text": "Test run: bash scripts/test.sh; fully offline and treats ResourceWarning as error",
+    "class": "E",
+    "evidence": "scripts/test.sh:30 PYTHONWARNINGS=error::ResourceWarning; tests/__init__.py network block",
+    "proposal": ""
+   },
+   {
+    "text": "Focus area Bonn districts/Siebengebirge/Rhein-Sieg; Ahrtal in practical scope despite NRW name",
+    "class": "J",
+    "evidence": "editorial scope | editorial scope",
+    "proposal": "no; product scope, not dev rule | no"
+   },
+   {
+    "text": "Module inventory (docs/modules.md) and source list (docs/sources.md) are generated from filesystem/registry",
+    "class": "E",
+    "evidence": "tests/test_generated_docs.py, generate_docs.py --check | tests/test_generated_docs.py",
+    "proposal": ""
+   },
+   {
+    "text": "iCal CATEGORIES take precedence over SourceSpec category_hint; signals deliberately not concatenated",
+    "class": "E",
+    "evidence": "tests/test_ical_feed_categories.py, test_open_issue_contracts.py",
+    "proposal": ""
+   },
+   {
+    "text": "Registry entries schema-validated in sources/registry.json with region; standard sources need only an entry + contract test; failures isolated per source",
+    "class": "R",
+    "evidence": "source_specs.py:226-230 raises without region | source_specs.py; tests/sources/parser_cases.py | source_execution.py:312 catches adapter exceptions; many adapters return SourceFetchResult (sources/__init__.py docstring)",
+    "proposal": ""
+   },
+   {
+    "text": "Event search needs no search API keys; no online search providers registered",
+    "class": "E",
+    "evidence": "tests/test_no_online_search.py",
+    "proposal": ""
+   },
+   {
+    "text": "Env load order: real env → NRW_EVENTS_ENV_FILE → repo .env; cwd .env never loaded; real env wins",
+    "class": "R",
+    "evidence": "config.py:58-78 (note: only first existing file is loaded)",
+    "proposal": ""
+   },
+   {
+    "text": ".env.example is canonical setting list; check_env_docs.py checks it against code",
+    "class": "E",
+    "evidence": "scripts/check_env_docs.py; tests/test_lint_gates.py — blind spot: misses NRW_EVENTS_AI_ALLOW_DATA_COLLECTION, NRW_EVENTS_DETAIL_CACHE_MAX_BYTES/_MAX_ENTRIES (read via _env_bool/_detail_page_cache_limit)",
+    "proposal": "Extend ENV_HELPERS or scan all string literals matching ^(NRW_EVENTS|JEV|BRIGHT_DATA)_[A-Z0-9_]+$ in scripts/nrw_events"
+   },
+   {
+    "text": "Defaults favour completeness; no cap unless set; observed 99 was a test-run count",
+    "class": "J",
+    "evidence": "historical aside + philosophy",
+    "proposal": "no"
+   },
+   {
+    "text": "CLI verbs set their own window and reject --days; --json prints filtered list only, no snapshot write, logs to stderr",
+    "class": "E",
+    "evidence": "tests/test_cli.py:36-50; import_cli.py:133-137 | tests/test_cli.py",
+    "proposal": ""
+   },
+   {
+    "text": "Env table defaults for output caps, window, score floor, radius, HTTP retry/budget/size, component workers, ratios, detail cache, Bonn detail chars",
+    "class": "R",
+    "evidence": "config.py _int/_float defaults match | config.py _int/_float lines; botgate.py | import_orchestration.py:37 | config.py; source_execution._run_status:320-341 | detail_cache.py defaults 60*24,14*24,24,7*24 | config: NRW_EVENTS_BONN_DETAIL_DESCRIPTION_MAX_CHARS default 0 (.env.example:98 says 500 = stale there)",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_DESCRIPTION_MAX_CHARS documented twice in the env table",
+    "class": "X",
+    "evidence": "reference.md:332 and :336 duplicate rows",
+    "proposal": "tests/test_lint_gates.py: parse reference.md env table rows; assert no duplicate variable names"
+   },
+   {
+    "text": "NRW_EVENTS_SOURCE_WORKERS default 4",
+    "class": "S",
+    "evidence": "config.py:158 _int('NRW_EVENTS_SOURCE_WORKERS', 12, 1, 64); .env.example:67 also says 4",
+    "proposal": "X: extend check_env_docs DOCUMENTED_RUNTIME_DEFAULTS to source_workers and parse the reference table default column"
+   },
+   {
+    "text": "NRW_EVENTS_AI_ENRICHMENT applies AI exclusively to bonn-de-events, bonn-de-sports, marktcom, radio-bonn-rhein-sieg",
+    "class": "S",
+    "evidence": "ai_contracts.py:14-31 TARGET_SOURCE_IDS has 14 ids incl. kinderflohmarkt-com, bonn-jetzt, bonnlive, beuel-net, ruhr-guide, rheinevents, kihapp, 3 Deskline components (discovery.md lists them correctly)",
+    "proposal": "X: test asserting reference/discovery source lists == TARGET_SOURCE_IDS, or drop the list from docs"
+   },
+   {
+    "text": "AI/geocoding/Bonn RSS/Bright Data/Jev env semantics and defaults (gpt-5.6-luna, deepseek-v4-flash, 600 s geocoding, citykey 404, jev-1.13)",
+    "class": "R",
+    "evidence": "ai_settings.py:60-95; ai_contracts.py:55-58 | ai_transport.py OpenRouterClient; allow_data_collection default False (NRW_EVENTS_AI_ALLOW_DATA_COLLECTION undocumented) | geocoding.py:41,49 RUN_BUDGET_SECONDS=600; MIN_REQUEST_INTERVAL 1.1 | sources/bonn.py:818-834,1628 | sources/bonn_food.py, hofflohmaerkte.py, regional_ionas4.py | ai_settings.py:90-93; decisions.py:154-156",
+    "proposal": ""
+   },
+   {
+    "text": "Reviewed AI summaries manifest must match source_id, title, event_ids, start_dates exactly; malformed manifest aborts import",
+    "class": "E",
+    "evidence": "reviewed_summaries.py; tests/test_runner_output.py",
+    "proposal": ""
+   },
+   {
+    "text": "Source timeout 600 s and processing grace 180 s",
+    "class": "E",
+    "evidence": "config.py:43-44; check_env_docs DOCUMENTED_RUNTIME_DEFAULTS compares with .env.example",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_DETAIL_BATCH_TIMEOUT_SECONDS default 45, Bonn.de no separate default",
+    "class": "S",
+    "evidence": "partially stale: sources/regional_sitekit.py:106 defaults/caps to 120 s",
+    "proposal": ""
+   },
+   {
+    "text": "Performance/taxonomy/normalization/iCal-prune cache flags default on and are behaviour-neutral",
+    "class": "E",
+    "evidence": "tests/test_taxonomy_cache.py, test_normalization_cache.py, test_ical_pruning.py",
+    "proposal": ""
+   },
+   {
+    "text": "Score = distance (Bonn 1.0, linear on fixed 75 km scale) × category weight × source trust",
+    "class": "R",
+    "evidence": "scoring.py | config.py:198; scoring.py:12 (floor 0.1, slope 0.9)",
+    "proposal": ""
+   },
+   {
+    "text": "Category weights: strongest boost × strongest penalty; family side offers not demoted, only pure kids events",
+    "class": "E",
+    "evidence": "config.py:205; tests/test_scoring.py | scoring.category_score; tests/test_scoring.py",
+    "proposal": ""
+   },
+   {
+    "text": "Structured sources preferred over HTML; browser-like headers with German Accept-Language, overridable per source",
+    "class": "E",
+    "evidence": "http.py:306; tests/test_http_headers.py",
+    "proposal": ""
+   },
+   {
+    "text": "Bonn.de supplements include sports and annual 'Veranstaltungsjahr' with district festivals (bonn.py)",
+    "class": "S",
+    "evidence": "registry.json:559-560 bonn-district-festivals disabled 2026-11-27 ('planning list retired')",
+    "proposal": ""
+   },
+   {
+    "text": "Rhein Antik (rhein_antik.py) is the organiser adapter for Friedensplatz/Siegburg/Königswinter/Bad Honnef antique markets",
+    "class": "S",
+    "evidence": "registry.json:466-471 rhein-antik disabled_reason 2026-11-15 (HTTP 503)",
+    "proposal": ""
+   },
+   {
+    "text": "Adapter notes: Cölln dates, KulturBad, cinema specials, Street Food HTML date, Choco Dealer, MEC, marktcom, Bonn postcode districts, Bonn.jetzt fallback, reading circles",
+    "class": "E",
+    "evidence": "tests/test_coelln_antik_design.py, sources/test_ruengsdorfer_kulturbad.py, sources/test_cinema_specials.py, test_bonn_food_sources.py, test_mec_municipal.py, test_marktcom.py | tests/test_bonn_districts.py | tests/test_bonn_jetzt_primary_sources.py, test_bonn_jetzt_dedup.py | tests/test_junk_filter.py (Lesekreis) | tests/test_marktcom.py",
+    "proposal": ""
+   },
+   {
+    "text": "Kabarett/Comedy/Impro/Slam stay in 'Theater & Bühne' due to low volume",
+    "class": "J",
+    "evidence": "editorial taxonomy decision (category_taxonomy.py implements it)",
+    "proposal": "no; belongs in category_taxonomy.py comment"
+   },
+   {
+    "text": "Source authority tiers 3 direct/municipal, 2 civic bonn.de, 1 aggregators and market directories; directories never win",
+    "class": "S",
+    "evidence": "dedup_rules.py:201-217 also has tier 0 for 'Bonn district festivals' (undocumented); otherwise E via tests/test_market_directory_authority.py",
+    "proposal": ""
+   },
+   {
+    "text": "krencky24/meine-flohmarkt-termine/meine-kunsthandwerker-termine share one operator; use exactly one frontend",
+    "class": "J",
+    "evidence": "dedup_rules.py marker; tests/test_market_directory_authority.py",
+    "proposal": "yes (source-selection judgment), one line"
+   },
+   {
+    "text": "Probe candidate sources with curl grep for BEGIN:VEVENT / application/ld+json; prefer iCal/JSON-LD over HTML",
+    "class": "J",
+    "evidence": "workflow advice",
+    "proposal": "yes: 'prefer structured feeds; probe before wiring' (AGENTS.md already says prefer declarative entries)"
+   },
+   {
+    "text": "Add standard sources as SourceSpec in sources/__init__.py and register proprietary fetch() in CUSTOM_SOURCES",
+    "class": "S",
+    "evidence": "sources/__init__.py:11-21 derives SOURCE_SPECS/CUSTOM_SOURCES from registry.json; entries go in registry.json",
+    "proposal": ""
+   },
+   {
+    "text": "Add new towns to config.VENUE_COORDS for distance scoring",
+    "class": "R",
+    "evidence": "config.py:239 comment",
+    "proposal": ""
+   },
+   {
+    "text": "details object (performance, age, language, performers, programme, video_url) only from explicit fields; canonical_details drops unknown keys/unsafe URLs; excluded from content_hash",
+    "class": "E",
+    "evidence": "event_details.py:16-19; tests/test_event_details.py",
+    "proposal": ""
+   },
+   {
+    "text": "Run status healthy/degraded/failed; degraded exit 0 retains unexpired events of failed sources (PREVIOUS_META_JSON), bonn-de outage exemption, radio fallback retention",
+    "class": "E",
+    "evidence": "source_execution._run_status:320; tests/test_runner_output.py, test_source_outage.py | tests/test_source_outage.py, test_runner_output.py | retention_policy.py:323; tests/test_source_outage.py | tests/test_radio_primary_resolution.py (retained_sources)",
+    "proposal": ""
+   },
+   {
+    "text": "Canary compares raw counts to last healthy snapshot; reports degraded/failed/parser_empty/anomaly and exits 1; run locally/cron",
+    "class": "E",
+    "evidence": "scripts/check_canary.py:11-27; tests/test_canary_tooling.py",
+    "proposal": ""
+   },
+   {
+    "text": "GitHub Actions are disabled for this repository",
+    "class": "J",
+    "evidence": "repo setting; .github/workflows/test.yml exists but disabled server-side",
+    "proposal": "yes: one line in AGENTS.md (already there)"
+   },
+   {
+    "text": "Dev tooling: eval/enrich scripts don't touch live sources; nrw-events entry point; venv dev install, ruff, mypy, coverage; smoke-test recipe",
+    "class": "R",
+    "evidence": "pyproject.toml:21 nrw-events = nrw_events.runner:main | scripts/verify.py; requirements-dev.lock | snapshot_publication.py:124,229,234",
+    "proposal": ""
+   },
+   {
+    "text": "refresh_fixtures.py only refreshes URLs allowlisted in tests/fixtures/manifest.json",
+    "class": "E",
+    "evidence": "tests/test_canary_tooling.py",
+    "proposal": ""
+   },
+   {
+    "text": "Customization knobs: CATEGORY_WEIGHT, BONN_LAT/LON, MAX_RADIUS_KM, VENUE_COORDS, sources/__init__.py",
+    "class": "S",
+    "evidence": "config.py:194-239 ok, but sources are added/removed in sources/registry.json, not sources/__init__.py",
+    "proposal": ""
+   },
+   {
+    "text": "Success is more than exit code: inspect event_count, source counts, warnings, import_issues",
+    "class": "J",
+    "evidence": "operational judgment",
+    "proposal": "yes: keep one line for live-run verification"
+   },
+   {
+    "text": "Nominatim: 1 thread, ≥1.1 s, geocoding-v1.sqlite3, hits never expire, failures 90 d; versioned pins; venue-audit workflow; stable checkedAt",
+    "class": "R",
+    "evidence": "geocoding.py:41-45,437 | Makefile:5-11; scripts/research_venue_geocoding.py, build_verified_venue_locations.py | scripts/build_verified_venue_locations.py; tests/test_research_venue_geocoding.py",
+    "proposal": ""
+   },
+   {
+    "text": "Geocoding run budget is 120 s",
+    "class": "S",
+    "evidence": "geocoding.py:49 RUN_BUDGET_SECONDS=600 (reference env table and discovery say 600; .env.example:16 also says 120)",
+    "proposal": ""
+   },
+   {
+    "text": "Geocoding accepts only point-exact address or venue match scoring ≥9 without conflicts; rejectedVenues; offline tests disable geocoding",
+    "class": "E",
+    "evidence": "geocoding.py:370-385,447; tests/test_geocoding.py | tests/__init__.py",
+    "proposal": ""
+   },
+   {
+    "text": "checkpoint capture/inspect/restore with checksums, rejects failed/corrupt/>36 h checkpoints; website release workflow handles identities",
+    "class": "E",
+    "evidence": "checkpoint.py:53-58; tests/test_checkpoint.py | vb repo docs/release-workflow.md",
+    "proposal": ""
+   },
+   {
+    "text": "Failover keeps permitted prose only if occurrence unchanged; AI transport failures retry after 1 h, rejected summaries after 6 h",
+    "class": "E",
+    "evidence": "tests/test_ai_content_recovery.py | ai_contracts.py:79 _TRANSIENT_FAILURE_CACHE_HOURS=1; tests/test_ai_enrichment.py",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/discovery.md",
+  "bytes": 19244,
+  "read_by": [
+   "SKILL.md:23 (runtime of installed Hermes 'nrw-events' skill: ~/.hermes/sources/nrw-events, ~/.hermes/skills/travel-places/nrw-events symlink; also hermes-codex-low, hermes-grok profile copies)",
+   "README.md:25",
+   "scripts/check_env_docs.py:87 (tool input)",
+   "vb-agent-text-ablation/nrw-events/SKILL.md:23, README.md:25 (submodule)"
+  ],
+  "counts": {
+   "R": 14,
+   "E": 9,
+   "X": 2,
+   "J": 9,
+   "H": 3,
+   "S": 16
+  },
+  "claims": [
+   {
+    "text": "Manifest note: optional agent-skill manifest, plain CLI, {baseDir} is repo root",
+    "class": "S",
+    "evidence": "file is docs/discovery.md, not SKILL.md; SKILL.md links here; {baseDir} would be repo root only via SKILL.md",
+    "proposal": "Reword header: 'loaded via SKILL.md'"
+   },
+   {
+    "text": "Run bash {baseDir}/scripts/nrw-events.sh [days_ahead], default 3",
+    "class": "R",
+    "evidence": "config.py DAYS_AHEAD=3",
+    "proposal": ""
+   },
+   {
+    "text": "Every event discovered live; no hardcoded event names or dates anywhere in code",
+    "class": "S",
+    "evidence": "reviewed_corrections.json and sources/bonn_festival_programmes.json hold literal titles/dates (with valid_until)",
+    "proposal": ""
+   },
+   {
+    "text": "Current sources include Köln Open Data",
+    "class": "S",
+    "evidence": "no Köln Open Data entry in sources/registry.json (REVIEW notes old id k-ln-open-data)",
+    "proposal": ""
+   },
+   {
+    "text": "Current sources include Bonn.de JSON + annual 'Veranstaltungsjahr' listings",
+    "class": "S",
+    "evidence": "citykey JSON 404 since 2026-12-02 (sources/bonn.py:818-834); bonn-district-festivals disabled (registry.json:560)",
+    "proposal": ""
+   },
+   {
+    "text": "Current sources include Rhein Antik",
+    "class": "S",
+    "evidence": "registry.json:471 rhein-antik disabled 2026-11-15",
+    "proposal": ""
+   },
+   {
+    "text": "Remaining hand-written source list (Harmonie, theatres, food, markets, Bonn.jetzt, Radio Bonn...)",
+    "class": "X",
+    "evidence": "duplicates generated docs/sources.md; drift-prone",
+    "proposal": "Replace with link to docs/sources.md, or test that every source name mentioned in discovery.md exists as enabled registry display_name"
+   },
+   {
+    "text": "Event discovery has no online-search provider or search API credentials",
+    "class": "E",
+    "evidence": "tests/test_no_online_search.py",
+    "proposal": ""
+   },
+   {
+    "text": "Bonn sport-club scrape candidates discovered (SSB, TGV, 1. BC Beuel, Rugby, OFC, Post-SV, BSV...)",
+    "class": "H",
+    "evidence": "none of these in registry/code except SSF Bonn; dated discovery note, noise in runtime skill",
+    "proposal": ""
+   },
+   {
+    "text": "Bonn.jetzt is a fallback; organiser calendars imported directly; card dropped when non-aggregator covers same occurrence (city/day/title/place/±1h); winner inherits public ID",
+    "class": "E",
+    "evidence": "bonn_jetzt_fallbacks.py; tests/test_bonn_jetzt_primary_sources.py, test_bonn_jetzt_dedup.py",
+    "proposal": ""
+   },
+   {
+    "text": "Beuel.net card yields to linked first-party record on same host with shared title word",
+    "class": "E",
+    "evidence": "tests/test_secondary_copy_dedup.py",
+    "proposal": ""
+   },
+   {
+    "text": "Distance scores Königswinter≈0.9, Ahrweiler≈0.74, Köln=0.7, Düsseldorf=0.4",
+    "class": "S",
+    "evidence": "scoring.py:12 gives Düsseldorf (~65 km) ≈0.22, and it is outside the 42 km radius anyway",
+    "proposal": ""
+   },
+   {
+    "text": "Category multipliers electronic 1.8, wine 1.4–1.55, hiking 1.3–1.45, architecture 1.6, concerts 1.5, exhibitions 1.4, kids-only 0.25",
+    "class": "S",
+    "evidence": "config.py:205-236: kids/kinder 0.2, family 0.3 (not 0.25); others match",
+    "proposal": ""
+   },
+   {
+    "text": "Output: markdown by category + JSON list + metadata in XDG state dir",
+    "class": "R",
+    "evidence": "config.default_state_dir",
+    "proposal": ""
+   },
+   {
+    "text": "Restricted sources (Bonn.de, marktcom, Radio, competing platforms, Deskline) never publish source prose",
+    "class": "E",
+    "evidence": "ai_contracts.py:14-31 TARGET_SOURCE_IDS; ai_policy.strip_restricted_copy; tests/test_ai_enrichment.py",
+    "proposal": ""
+   },
+   {
+    "text": "Default: OPENAI_API_KEY + AI_ENRICHMENT=1 run two gpt-5.6-luna Responses calls (facts, then ai_summary); no key → empty summary",
+    "class": "R",
+    "evidence": "ai_settings.py; ai_contracts.py:55",
+    "proposal": ""
+   },
+   {
+    "text": "OpenRouter mode: strict structured Chat Completions, ZDR, provider-specific cache, deepseek-v4-flash with reasoning disabled",
+    "class": "S",
+    "evidence": "partly stale: summary stage defaults to reasoning 'low' on OpenRouter (ai_settings.py:87-88); only facts stage is 'none'",
+    "proposal": ""
+   },
+   {
+    "text": "Uncoordinated events geocoded via Nominatim within 600 s budget, address point-exact else venue scoring",
+    "class": "R",
+    "evidence": "geocoding.py:49,370-385",
+    "proposal": ""
+   },
+   {
+    "text": "AI runs only after canonical validation, publication filtering and global dedup",
+    "class": "R",
+    "evidence": "ai_orchestration.py / import_phases.py",
+    "proposal": ""
+   },
+   {
+    "text": "Reviewed-summaries manifest: exact final-ID matches applied first; malformed manifest fails refresh",
+    "class": "E",
+    "evidence": "tests/test_runner_output.py",
+    "proposal": ""
+   },
+   {
+    "text": "AI cache env var list; facts/summary have independent cache versions; daily new-row fuse 150, 0 only for monitored reprocess",
+    "class": "R",
+    "evidence": "ai_contracts.py FACTS_PIPELINE_VERSION; ai_cache.facts_cache_version",
+    "proposal": ""
+   },
+   {
+    "text": "Registered sources and module inventory are generated",
+    "class": "E",
+    "evidence": "tests/test_generated_docs.py",
+    "proposal": ""
+   },
+   {
+    "text": "Add standard iCal/JSON-LD as SourceSpec + contract test; proprietary fetch() registered in registry.json; no event data in these files",
+    "class": "R",
+    "evidence": "source_specs.py; sources/registry.json",
+    "proposal": ""
+   },
+   {
+    "text": "Present the FULL event list from every category; never trim to highlights",
+    "class": "J",
+    "evidence": "agent presentation policy; SKILL.md: 'For a requested shortlist, respect the user's requested scope' partly contradicts",
+    "proposal": "no for repo AGENTS.md (runtime skill only); reconcile with SKILL.md shortlist line"
+   },
+   {
+    "text": "May add short opinionated top-picks line after the full list, considering weather and interests",
+    "class": "J",
+    "evidence": "presentation judgment",
+    "proposal": "no (runtime skill)"
+   },
+   {
+    "text": "JSON keeps legacy date/time plus canonical time/status/location-confidence fields",
+    "class": "E",
+    "evidence": "tests/test_public_event_contract.py",
+    "proposal": ""
+   },
+   {
+    "text": "Set NRW_EVENTS_MAX_PER_SECTION=N to trim output",
+    "class": "R",
+    "evidence": "config.py MAX_PER_SECTION",
+    "proposal": ""
+   },
+   {
+    "text": "Prioritize small local events (Stadtteilfeste, Kirmes, Weinmeilen, walks)",
+    "class": "J",
+    "evidence": "editorial guidance for runtime agent",
+    "proposal": "no"
+   },
+   {
+    "text": "Bonn district festivals source parses 'Veranstaltungsjahr' live via bonn.py fetch_press_festivals; main origin of Stadtteilfeste",
+    "class": "S",
+    "evidence": "registry.json:559-560 disabled 2026-11-27; contradicts this file's own 'Bonn district festivals' section",
+    "proposal": ""
+   },
+   {
+    "text": "Poppelsdorf/Endenich/Beuel/... first-class areas; Poppelsdorfer Meile highly relevant",
+    "class": "J",
+    "evidence": "editorial preference (also encoded in CATEGORY_WEIGHT poppelsdorf 1.35)",
+    "proposal": "no"
+   },
+   {
+    "text": "Ahrtal wine walks in scope; must come from registered sources, no web-search fallback",
+    "class": "J",
+    "evidence": "scope + E part via tests/test_no_online_search.py",
+    "proposal": "no"
+   },
+   {
+    "text": "Do not demote adult/wine/outdoor events for mentioning Kinder/Familie; common.category_score handles it",
+    "class": "E",
+    "evidence": "scoring.py:83 category_score; tests/test_scoring.py",
+    "proposal": ""
+   },
+   {
+    "text": "Defaults favour quantity over quality; filter the full list yourself",
+    "class": "J",
+    "evidence": "presentation guidance",
+    "proposal": "no"
+   },
+   {
+    "text": "Remaining env tuning values match code (caps, window, score floor, radius, HTTP retry/budget, ratios, timeouts, gated delay/TTL, RSS pages, detail cache)",
+    "class": "R",
+    "evidence": "config.py, detail_cache.py",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_SOURCE_WORKERS=4",
+    "class": "S",
+    "evidence": "config.py:158 default 12",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_BONN_DE_DELAY_SECONDS=2.0",
+    "class": "S",
+    "evidence": "config: default 1.0 (_float('NRW_EVENTS_BONN_DE_DELAY_SECONDS', 1.0, ...)); reference.md says 1.0",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_BONN_CALENDAR_LISTINGS off by default because the JSON feed covers them",
+    "class": "S",
+    "evidence": "citykey JSON gone since 2026-12-02; RSS search carries all records (sources/bonn.py:818-834)",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_BONN_DETAIL_DESCRIPTION_MAX_CHARS=500 target length",
+    "class": "S",
+    "evidence": "code default 0 = full text; reference.md:387 says 0",
+    "proposal": ""
+   },
+   {
+    "text": "NRW_EVENTS_DETAIL_BATCH_TIMEOUT_SECONDS 45 s default",
+    "class": "S",
+    "evidence": "partially: sources/regional_sitekit.py:106 uses 120 s default/cap",
+    "proposal": ""
+   },
+   {
+    "text": "Missing env docs: AI reasoning-effort vars, AI_ALLOW_DATA_COLLECTION, DETAIL_CACHE_MAX_BYTES/ENTRIES not mentioned though read by code",
+    "class": "X",
+    "evidence": "ai_settings.py:85-94, detail_cache.py:176,220; check_env_docs misses non-ENV_HELPERS readers",
+    "proposal": "check_env_docs.py: scan all ^(NRW_EVENTS|JEV)_ string literals; tests/test_lint_gates.py already runs it"
+   },
+   {
+    "text": "Env/config loaded from environment, NRW_EVENTS_ENV_FILE or repo .env; cwd never searched",
+    "class": "R",
+    "evidence": "config.py:58-78",
+    "proposal": ""
+   },
+   {
+    "text": "Detail caches bounded/versioned; listings/APIs/feeds always live",
+    "class": "R",
+    "evidence": "detail_cache.py",
+    "proposal": ""
+   },
+   {
+    "text": "Radio Bonn/Rhein-Sieg is discovery-only; dedup retains a direct non-Radio URL when a primary source exists",
+    "class": "E",
+    "evidence": "radio_primary_resolution.py; tests/test_radio_primary_resolution.py, test_radiobonn.py",
+    "proposal": ""
+   },
+   {
+    "text": "Generic helpers fetch_ical(url, source, default_city, category, trust) and events_from_jsonld(html, source, default_city, category, trust, default_link) in common.py, both via make_event",
+    "class": "R",
+    "evidence": "ical.py:279, jsonld.py:345 (re-exported via common facade)",
+    "proposal": ""
+   },
+   {
+    "text": "Probe sources with curl before wiring; only wire real structured data",
+    "class": "J",
+    "evidence": "workflow judgment",
+    "proposal": "yes (one line, with AGENTS.md declarative-registry rule)"
+   },
+   {
+    "text": "Add standard sources as SourceSpec in sources/__init__.py",
+    "class": "S",
+    "evidence": "sources/__init__.py derives from registry.json",
+    "proposal": ""
+   },
+   {
+    "text": "Seasonality: Harmonie summer break; Rheinauen-Flohmarkt April–October; empty is correct",
+    "class": "J",
+    "evidence": "source-specific knowledge; no check",
+    "proposal": "no"
+   },
+   {
+    "text": "Dead sources: Andernach removed (no Event JSON-LD)",
+    "class": "S",
+    "evidence": "sources/regional_venues.py:36-40 andernach-events component active via click-around; registry.json:749",
+    "proposal": ""
+   },
+   {
+    "text": "Dead sources: Tourismus Siebengebirge, Ahrtal/Ahrwein, Songkick, Rausgegangen, Bandsintown, Ticketmaster, ga.de RSS, opendata CKAN",
+    "class": "H",
+    "evidence": "sources/siebengebirge.py:7 notes removal; none registered; ahrtal now via Deskline ahrtal-tourismus",
+    "proposal": ""
+   },
+   {
+    "text": "Jev settings and NRW_EVENTS_AI_JEV_ENABLED default true (duplicated from reference.md)",
+    "class": "R",
+    "evidence": "ai_settings.py:90-93",
+    "proposal": ""
+   },
+   {
+    "text": "Annual planning list disabled; Nikolausmarkt Beuel via Bonn calendar; Bad Godesberg, LuPe, Lannesdorf, Stoffmarkt, Friesdorf/Mehlem adapters",
+    "class": "R",
+    "evidence": "registry.json:560; sources/bonn_districts.py, lupe_events.py; tests/test_bonn_districts.py",
+    "proposal": ""
+   },
+   {
+    "text": "Reviewed festival programme dates apply only to specified editions; update from organiser's latest programme; group announcements don't add days",
+    "class": "J",
+    "evidence": "editorial evidence policy; bonn_festival_programmes.json",
+    "proposal": "yes: 'dated organiser evidence only; never extend from participant announcements' as one AGENTS.md line"
+   },
+   {
+    "text": "Buschdorf, full Rheindorfer Bachfest and Beuel proposals await organiser evidence",
+    "class": "H",
+    "evidence": "dated backlog note",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/REVIEW-2026-09-02.md",
+  "bytes": 33836,
+  "read_by": [
+   "none found (no link from repo, skills or vb repo)"
+  ],
+  "counts": {
+   "R": 0,
+   "E": 2,
+   "X": 1,
+   "J": 2,
+   "H": 33,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "Baseline 2026-09-02 @f0f415d: 1376 tests, 88% coverage, ruff 1 error, mypy 7 errors",
+    "class": "H",
+    "evidence": "dated snapshot",
+    "proposal": ""
+   },
+   {
+    "text": "Ground rule: stdlib only, no runtime deps",
+    "class": "X",
+    "evidence": "pyproject.toml:11; no test",
+    "proposal": "tests/test_lint_gates.py assert project.dependencies == []"
+   },
+   {
+    "text": "Ground rule: one PR per item, root-cause fix in shared function, regression test per fix",
+    "class": "J",
+    "evidence": "process judgment",
+    "proposal": "yes: 'fix root cause in owning module + one failing-first regression test'"
+   },
+   {
+    "text": "Ground rule: run test.sh, ruff, generate_docs --check, check_env_docs after every change",
+    "class": "E",
+    "evidence": "scripts/verify.py runs all; tests/test_generated_docs.py, test_lint_gates.py",
+    "proposal": ""
+   },
+   {
+    "text": "Ground rule: do not change identity.py hashing without updating event_id_vectors and website twin",
+    "class": "E",
+    "evidence": "tests/test_event_identity.py golden vectors (website side: X, see reference)",
+    "proposal": ""
+   },
+   {
+    "text": "Ground rule: never fabricate data; reject or leave blank",
+    "class": "J",
+    "evidence": "AGENTS.md already says never invent dates/prices/venues",
+    "proposal": "yes (already in AGENTS.md)"
+   },
+   {
+    "text": "R1 typed healthy_empty overrides endpoint errors",
+    "class": "H",
+    "evidence": "RESOLVED: source_execution.py:205-215 endpoint_errors guard",
+    "proposal": ""
+   },
+   {
+    "text": "R2 truncated HTTP bodies accepted",
+    "class": "H",
+    "evidence": "RESOLVED: http.py:145-147 raises ConnectionError",
+    "proposal": ""
+   },
+   {
+    "text": "R3 clean_html unescapes before stripping tags",
+    "class": "H",
+    "evidence": "RESOLVED: clean_html('Kinder < 6 Jahre > frei') keeps text",
+    "proposal": ""
+   },
+   {
+    "text": "R4 list-valued JSON-LD field kills page",
+    "class": "H",
+    "evidence": "RESOLVED: events_from_jsonld with list startDate returns 2 events",
+    "proposal": ""
+   },
+   {
+    "text": "R5 rc.dedupe collapses same-day showtimes",
+    "class": "H",
+    "evidence": "RESOLVED: rc.dedupe keeps 18:00 and 21:00",
+    "proposal": ""
+   },
+   {
+    "text": "R6 yearless German dates and range start day",
+    "class": "H",
+    "evidence": "RESOLVED: parse_date('12.03.') and range_dates('12. – 14.03.2026') correct",
+    "proposal": ""
+   },
+   {
+    "text": "R7 *führung forced outdoor",
+    "class": "H",
+    "evidence": "RESOLVED: Theateraufführung→stage, Filmvorführung→cinema",
+    "proposal": ""
+   },
+   {
+    "text": "R8 same-source different venues merged",
+    "class": "H",
+    "evidence": "RESOLVED: events_are_duplicates(Rheinaue vs Rathausplatz)=False",
+    "proposal": ""
+   },
+   {
+    "text": "R9 event_id moves with description enrichment",
+    "class": "H",
+    "evidence": "RESOLVED: canonical_venue_id ignores description",
+    "proposal": ""
+   },
+   {
+    "text": "R10 normalize_title prefix strip not word-anchored",
+    "class": "H",
+    "evidence": "RESOLVED: 'Konzertabend mit Anna' ≠ 'Abend mit Anna'",
+    "proposal": ""
+   },
+   {
+    "text": "R11 junk-title substring matches",
+    "class": "H",
+    "evidence": "RESOLVED: junk_rules._first_word_bounded:126",
+    "proposal": ""
+   },
+   {
+    "text": "R12/R13 AI deadline tail poisoning and no 429 backoff",
+    "class": "H",
+    "evidence": "RESOLVED: _TRANSIENT_FAILURE_CACHE_HOURS=1 (ai_contracts.py:79); ai_transport._sleep_before_ai_retry used in fact/summary stages",
+    "proposal": ""
+   },
+   {
+    "text": "R14 Exa search publish date becomes event date",
+    "class": "H",
+    "evidence": "OBSOLETE: sources/search.py removed; tests/test_no_online_search.py",
+    "proposal": ""
+   },
+   {
+    "text": "R15 total outage exits 0 and republishes stale data",
+    "class": "H",
+    "evidence": "RESOLVED: source_execution._run_status:328 returns failed when no source has events",
+    "proposal": ""
+   },
+   {
+    "text": "M1–M9 ingestion (regex bounds, iCal STATUS/RECURRENCE-ID/DURATION, BOM, charset, end_before_start)",
+    "class": "H",
+    "evidence": "RESOLVED: ical.py:340-429, jsonld.py:292, http.py:324-326, validation.py:530",
+    "proposal": ""
+   },
+   {
+    "text": "M10–M15 adapter consolidation (time_text, free admission, pagination, fetch facade, dated corrections)",
+    "class": "H",
+    "evidence": "MOSTLY RESOLVED: corrections moved to reviewed_corrections.json with valid_until; M12/M13 not individually verified",
+    "proposal": ""
+   },
+   {
+    "text": "M16–M18 conditional cancellation, clubabend, abendmarkt",
+    "class": "H",
+    "evidence": "RESOLVED: junk_rules._CONDITIONAL_CANCELLATION_PATTERN; clubabend/abendmarkt not in drop sets",
+    "proposal": ""
+   },
+   {
+    "text": "M19 cross-source start-time conflict not a dedup guard",
+    "class": "H",
+    "evidence": "STILL OPEN?: 'Jazz im Park' 18:00 vs 20:00, two sources, no venue → events_are_duplicates=True; reference.md documents a 60-min rule",
+    "proposal": "Actionable: add regression in tests/test_report.py or document why venue-less pairs merge"
+   },
+   {
+    "text": "M20/M21 containment and year-token title matching",
+    "class": "H",
+    "evidence": "RESOLVED: Flohmarkt⊄Kinderflohmarkt; 'Sommerfest 2026'≈'Sommerfest'",
+    "proposal": ""
+   },
+   {
+    "text": "M22 generic venue alias resolves with empty city",
+    "class": "H",
+    "evidence": "STILL OPEN: resolve_venue('Marktplatz','') → Waldbröl coordinates",
+    "proposal": "Actionable: require city for generic aliases (tests/test_venue_registry.py)"
+   },
+   {
+    "text": "M23–M25 series ledger corruption, season wrap, swapped lat/lon",
+    "class": "H",
+    "evidence": "RESOLVED: series.py .bak, circular arc (series.py:259), location.py:77-80 invalid_explicit_coordinates",
+    "proposal": ""
+   },
+   {
+    "text": "M26–M34 market fallback key, scoring word bounds, detail price promotion, AI marketing pattern, price reconciliation, reasoning effort, cache index, evaluator",
+    "class": "H",
+    "evidence": "PARTLY RESOLVED: ai_cache.py:120 index; reasoning effort wired (ai_transport.py:203); others not verified",
+    "proposal": ""
+   },
+   {
+    "text": "M35–M38 runtime/config: tz-aware generated_at, timeout defaults, empty env, post-pool context",
+    "class": "H",
+    "evidence": "RESOLVED: runtime.py:22 now(LOCAL_TIMEZONE); config.py:43-44 600/180",
+    "proposal": ""
+   },
+   {
+    "text": "Tier 3 low-priority list (TZID quoting, ical unescape, VALARM, robots.txt, registry region dead field, etc.)",
+    "class": "H",
+    "evidence": "not individually verified; region still 'bonn-region' on all 124 rows (dead field persists)",
+    "proposal": ""
+   },
+   {
+    "text": "T1 make checks run: lint gate test for check_env_docs; add CI workflow matrix",
+    "class": "H",
+    "evidence": "RESOLVED: tests/test_lint_gates.py; .github/workflows/test.yml exists though Actions disabled by policy",
+    "proposal": ""
+   },
+   {
+    "text": "T2 broaden Ruff ruleset; T3 widen mypy scope",
+    "class": "H",
+    "evidence": "typecheck-baseline.ref + verify.py gate; scope status not verified",
+    "proposal": ""
+   },
+   {
+    "text": "T4 coverage holes in regional adapters and ai_enrichment",
+    "class": "H",
+    "evidence": "not verified",
+    "proposal": ""
+   },
+   {
+    "text": "T5 drift detection: schedule canary or document operator contract",
+    "class": "H",
+    "evidence": "RESOLVED: reference.md canary section + cron example; retention anomalies",
+    "proposal": ""
+   },
+   {
+    "text": "T6 duplicated helpers table",
+    "class": "H",
+    "evidence": "PARTLY: some resolved (yearless dates via parse_date); not fully audited",
+    "proposal": ""
+   },
+   {
+    "text": "T7 docs hygiene: ARCHITECTURE core.py size, shims, module-boundary AST test, entry points",
+    "class": "H",
+    "evidence": "RESOLVED: tests/test_module_boundaries.py uses ast; scripts/nrw-events.py has real docstring",
+    "proposal": ""
+   },
+   {
+    "text": "'What is solid' list: failure isolation, transactional publication, HTTP, detail cache, richtext, AI isolation, identity, dedup, offline tests",
+    "class": "H",
+    "evidence": "dated assessment; partially E (tests/__init__.py network block)",
+    "proposal": ""
+   },
+   {
+    "text": "Suggested PR sequence",
+    "class": "H",
+    "evidence": "historical plan, executed",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/source-audit-2026-09-10.md",
+  "bytes": 5026,
+  "read_by": [
+   "none found except vb Research/Agent-Text-Ablation/2026-12-04/results.json (ablation inventory, not a reader)"
+  ],
+  "counts": {
+   "R": 0,
+   "E": 0,
+   "X": 0,
+   "J": 1,
+   "H": 6,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "Base 8075081; no production changes",
+    "class": "H",
+    "evidence": "dated",
+    "proposal": ""
+   },
+   {
+    "text": "Kinemathek: extend only this source's title-prefix gate for Pink Movie Club/Fahrradkino, not shared cinema classifier",
+    "class": "H",
+    "evidence": "RESOLVED: sources/cinema_specials.py:124,156; fixture tests/fixtures/bonner_kinemathek_programme_20260910.html",
+    "proposal": ""
+   },
+   {
+    "text": "Bonn.de Käpt´n Book facet neutral; do not map children's-festival occurrences to talk/festival; facet alone not importable",
+    "class": "H",
+    "evidence": "RESOLVED: fixture tests/fixtures/bonn_kaeptn_book_20260910.json; guidance J (source-local fix scope)",
+    "proposal": ""
+   },
+   {
+    "text": "Rhein Antik HTTP 503 maintenance; no evidence-backed replacement; leave adapter, recheck after recovery",
+    "class": "H",
+    "evidence": "SUPERSEDED: registry.json:471 rhein-antik disabled 2026-11-15; still actionable only as 'recheck upstream' (docs/failed-market-sources.md)",
+    "proposal": ""
+   },
+   {
+    "text": "Selected-source run counts (Kinemathek 2/2, Bonn.de 4543/1178, etc.)",
+    "class": "H",
+    "evidence": "dated evidence",
+    "proposal": ""
+   },
+   {
+    "text": "Bonn.de citykey events-json.php returned 5001 records",
+    "class": "H",
+    "evidence": "STALE as fact: citykey 404 since 2026-12-02 (sources/bonn.py:834)",
+    "proposal": ""
+   },
+   {
+    "text": "GitHub Actions disabled by policy; website needs submodule gitlink + nrw-events.ref update and release",
+    "class": "J",
+    "evidence": "process; AGENTS.md already covers 'push importer before consumer'",
+    "proposal": "yes (already in AGENTS.md)"
+   }
+  ]
+ },
+ {
+  "path": "docs/source-audit-2026-09-17.md",
+  "bytes": 6254,
+  "read_by": [
+   "none found"
+  ],
+  "counts": {
+   "R": 0,
+   "E": 0,
+   "X": 0,
+   "J": 1,
+   "H": 5,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "Base 7e887f7; read-only probes",
+    "class": "H",
+    "evidence": "dated",
+    "proposal": ""
+   },
+   {
+    "text": "Brüser Berg: change only host constant to brueser-berg-2026.base44.app; sanitized 90-row fixture",
+    "class": "H",
+    "evidence": "RESOLVED: sources/bonn_districts.py:30; fixtures brueser_berg_*_20260917",
+    "proposal": ""
+   },
+   {
+    "text": "Bonn.de: add singular 'Tagung/Kongress' to the blocked set, not format/allow maps",
+    "class": "H",
+    "evidence": "RESOLVED: sources/bonn.py:117; fixture bonn_congress_20260917.html",
+    "proposal": ""
+   },
+   {
+    "text": "Rhein Antik still 503; leave adapter unchanged",
+    "class": "H",
+    "evidence": "SUPERSEDED: disabled 2026-11-15",
+    "proposal": ""
+   },
+   {
+    "text": "Fixture sanitization rule: replace only account identifiers, keep keys/order/content",
+    "class": "J",
+    "evidence": "fixture policy; reusable",
+    "proposal": "yes: 'capture fixtures verbatim; redact only account identifiers'"
+   },
+   {
+    "text": "Verification counts (1659/1660 tests, ruff, mypy 67 files)",
+    "class": "H",
+    "evidence": "dated",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/source-audit-2026-10-25.md",
+  "bytes": 8789,
+  "read_by": [
+   "none found"
+  ],
+  "counts": {
+   "R": 2,
+   "E": 0,
+   "X": 0,
+   "J": 1,
+   "H": 9,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "Base ed0816b; triggered by weekly report",
+    "class": "H",
+    "evidence": "dated",
+    "proposal": ""
+   },
+   {
+    "text": "Pantheon/Springmaus zero_after_recent_nonempty were child timeouts; retention 7 days",
+    "class": "H",
+    "evidence": "retention_policy.py:323 still 7 days; superseded by 2026-11-08 audit",
+    "proposal": ""
+   },
+   {
+    "text": "Springmaus transient timeout, no code change",
+    "class": "H",
+    "evidence": "resolved by time",
+    "proposal": ""
+   },
+   {
+    "text": "Pantheon listing empty upstream; do not fabricate dates from retained records/ticket IDs",
+    "class": "J",
+    "evidence": "evidence policy",
+    "proposal": "yes (covered by AGENTS.md 'never invent dates')"
+   },
+   {
+    "text": "parkbuchhandlung parser defect fixed in #428",
+    "class": "H",
+    "evidence": "RESOLVED: sources/bonn_literature.py:101 tolerant regex; fixture parkbuchhandlung_listing_20261025.html",
+    "proposal": ""
+   },
+   {
+    "text": "rhein-antik keep adapter and ledger",
+    "class": "H",
+    "evidence": "SUPERSEDED: disabled 2026-11-15",
+    "proposal": ""
+   },
+   {
+    "text": "json-ld pseudo-source: report detail JSON-LD decode errors as diagnostic or with source_id",
+    "class": "H",
+    "evidence": "RESOLVED: jsonld.py:75-77 OptionalDetailWarning when optional",
+    "proposal": ""
+   },
+   {
+    "text": "bonn-de-events: classify five unknown labels in bonn.py",
+    "class": "H",
+    "evidence": "RESOLVED: sources/bonn.py:126-158 contains '! Stadtbezirk', 'Beethovenjahr 2027', 'Förderschule', 'Theater Bonn. Tanz.'",
+    "proposal": ""
+   },
+   {
+    "text": "in-guten-kreisen: fetch_ical(empty_calendar_is_valid=True)",
+    "class": "H",
+    "evidence": "RESOLVED: sources/in_guten_kreisen.py:48",
+    "proposal": ""
+   },
+   {
+    "text": "rathausmusik: optional empty_is_healthy while no schedule correction active",
+    "class": "H",
+    "evidence": "STILL OPEN (optional): requested_venues.py:150-215 has no empty_is_healthy; source goes parser_empty off-season",
+    "proposal": "Actionable: add empty_is_healthy when no active rathausmusik_schedule entry"
+   },
+   {
+    "text": "Why degraded: any warning or endpoint error_type degrades; no per-source count threshold; diagnostics don't start outage clock",
+    "class": "R",
+    "evidence": "health.py SourceResult.finish; tests/test_source_outage.py::test_taxonomy_diagnostic_clears_old_false_outage_but_real_failures_still_age",
+    "proposal": ""
+   },
+   {
+    "text": "Run fails below 50% previous events or >50% attempted sources failed",
+    "class": "R",
+    "evidence": "source_execution._run_status:330-341",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/source-audit-2026-11-08.md",
+  "bytes": 6627,
+  "read_by": [
+   "none found"
+  ],
+  "counts": {
+   "R": 1,
+   "E": 0,
+   "X": 0,
+   "J": 1,
+   "H": 5,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "Pantheon/Springmaus intermittent TLS handshake failures; parsers fine; keep adapters, retries, retention",
+    "class": "H",
+    "evidence": "dated diagnosis",
+    "proposal": ""
+   },
+   {
+    "text": "Do not add global resolver change, disable cert checks, raise all-source timeouts or silent paid proxy on one probe",
+    "class": "J",
+    "evidence": "operational policy",
+    "proposal": "yes: 'no global transport changes or new paid proxies from a single probe' (one line)"
+   },
+   {
+    "text": "Alert/import evidence (release 20261108T043303, run 7f15f201, ledger)",
+    "class": "H",
+    "evidence": "dated",
+    "proposal": ""
+   },
+   {
+    "text": "Two endpoint attempts are not two import runs; consecutive_failures counts runs",
+    "class": "R",
+    "evidence": "retention_policy ledger semantics",
+    "proposal": ""
+   },
+   {
+    "text": "Probe results: IPv4/IPv6 intermittent; saved bodies 149/141 parser records",
+    "class": "H",
+    "evidence": "dated; bodies in scratch only",
+    "proposal": ""
+   },
+   {
+    "text": "Retention expires 7 days after first failure (15 Nov 04:39 CET)",
+    "class": "H",
+    "evidence": "retention_policy.py:323; date passed",
+    "proposal": ""
+   },
+   {
+    "text": "Next step: check next import's child telemetry; if persistent, find first-party path or approve scoped proxy",
+    "class": "H",
+    "evidence": "STATUS UNKNOWN: no Pantheon/Springmaus proxy in requested_venues.py; needs current meta check (still actionable if failures persist)",
+    "proposal": ""
+   }
+  ]
+ },
+ {
+  "path": "docs/reviews/seo-entity-dedup-20261115.md",
+  "bytes": 3672,
+  "read_by": [
+   "none found"
+  ],
+  "counts": {
+   "R": 1,
+   "E": 3,
+   "X": 0,
+   "J": 0,
+   "H": 3,
+   "S": 0
+  },
+  "claims": [
+   {
+    "text": "Reviewed against 6198c78; current matching already correct, add regression coverage only",
+    "class": "H",
+    "evidence": "RESOLVED: tests/test_report.py uses tests/data/seo-entity-occurrences.json (commit 1e31dd9)",
+    "proposal": ""
+   },
+   {
+    "text": "Four exact records copied unedited from a release events-archive.json",
+    "class": "H",
+    "evidence": "provenance of tests/data/seo-entity-occurrences.json",
+    "proposal": ""
+   },
+   {
+    "text": "Dernau Friday walk and Saturday market are separate occurrences; keep both IDs",
+    "class": "E",
+    "evidence": "tests/test_report.py (seo-entity-occurrences)",
+    "proposal": ""
+   },
+   {
+    "text": "Bad Godesberg Stoffmarkt: Stadtmarketing winner, bonn-de copy retired via previous_event_ids",
+    "class": "E",
+    "evidence": "tests/test_report.py",
+    "proposal": ""
+   },
+   {
+    "text": "Code path: publication_selection → dedup_index → duplicate_identity → deduplication → dedup_merge",
+    "class": "R",
+    "evidence": "module docstrings; docs/ARCHITECTURE.md",
+    "proposal": ""
+   },
+   {
+    "text": "All 24 input orders give three occurrences; nearby different dates/times/venues stay separate",
+    "class": "E",
+    "evidence": "tests/test_report.py",
+    "proposal": ""
+   },
+   {
+    "text": "Historical archive cleanup and redirects belong to the website, outside this repo",
+    "class": "H",
+    "evidence": "consumer task; status not verified in vb repo",
+    "proposal": ""
+   }
+  ]
+ }
+]

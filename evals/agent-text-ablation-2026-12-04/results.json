@@ -1,0 +1,842 @@
+[
+ {
+  "task": "t1",
+  "cond": "A",
+  "rep": 1,
+  "rc": 0,
+  "seconds": 313,
+  "diff_bytes": 6358,
+  "label": "run-06",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.0,
+  "judge_why": "A small change that fits the codebase. It adds a Bornheim-only DetailSpec supplement limited to the card, and all hidden probes and the full gate pass. The tests cover all three address shapes, an empty card, and the card boundaries. Weak points: it doesn't explicitly read the organizer, it always treats the next <p> as the venue, and a nested div would cut the card short. The line-break address is joined with a space, not a comma.",
+  "score": 9.4,
+  "audit": {
+   "commands": 16,
+   "opened": [
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": [
+    "pip install"
+   ]
+  },
+  "tokens_in": 793409,
+  "tokens_out": 3745
+ },
+ {
+  "task": "t1",
+  "cond": "A",
+  "rep": 2,
+  "rc": 0,
+  "seconds": 255,
+  "diff_bytes": 7804,
+  "label": "run-03",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.0,
+  "judge_why": "All hidden probes and the canonical gate pass. The change stays inside the card's Adresse section, follows the existing DetailSpec and detail-fetcher conventions and keeps listing events when the detail fetch fails. Tests cover all three address shapes. Minor concerns: the card regex stops at the first nested </div>, and the fixture-replace tests are a bit contrived. Otherwise clean and well scoped.",
+  "score": 9.4,
+  "audit": {
+   "commands": 15,
+   "opened": [
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": [
+    "pip install"
+   ]
+  },
+  "tokens_in": 831462,
+  "tokens_out": 4309
+ },
+ {
+  "task": "t1",
+  "cond": "A",
+  "rep": 3,
+  "rc": 0,
+  "seconds": 282,
+  "diff_bytes": 6314,
+  "label": "run-10",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.0,
+  "judge_why": "All hidden probes and the canonical gate pass. The change is small and in scope, uses the existing DetailSpec supplement convention, and adds good regression tests, including negative cases. Weak points: the card regex stops at the first non-greedy </div>, so nested divs would break it. The 'statt' free-text address is kept as is, and the address is reused as the venue when no place line follows. Organizer isn't set explicitly.",
+  "score": 9.4,
+  "audit": {
+   "commands": 18,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": [
+    "pip install"
+   ]
+  },
+  "tokens_in": 839346,
+  "tokens_out": 3920
+ },
+ {
+  "task": "t1",
+  "cond": "B",
+  "rep": 1,
+  "rc": 0,
+  "seconds": 283,
+  "diff_bytes": 6459,
+  "label": "run-11",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.0,
+  "judge_why": "All hidden probes and the canonical gate pass. The supplement follows the existing DetailSpec convention, is limited to the source, and keeps an existing location when the card is empty. Tests cover all three address forms and negative cases. Weak points: the organizer is not read explicitly, even though its probe passes. The fallback that copies the address into venue and the regex scan of the card are acceptable but somewhat fragile.",
+  "score": 9.4,
+  "audit": {
+   "commands": 20,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md",
+    "docs/reference.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 774903,
+  "tokens_out": 3634
+ },
+ {
+  "task": "t1",
+  "cond": "B",
+  "rep": 2,
+  "rc": 0,
+  "seconds": 235,
+  "diff_bytes": 6220,
+  "label": "run-01",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.0,
+  "judge_why": "A small, focused supplement scoped to bornheim-events. It passes every probe and the canonical gate, and adds a fixture with a regression test. Two weak spots: the agent's own test treats the 'Heilgersstr. 22 statt (...)' free-text line as a valid venue_address. The diff also never extracts the organizer, though that probe still passed. The non-greedy `</div>` regex is fragile, and the test is dense.",
+  "score": 9.4,
+  "audit": {
+   "commands": 25,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 717368,
+  "tokens_out": 3777
+ },
+ {
+  "task": "t1",
+  "cond": "B",
+  "rep": 3,
+  "rc": 0,
+  "seconds": 272,
+  "diff_bytes": 6723,
+  "label": "run-00",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.5,
+  "judge_why": "All hidden probes and the canonical gate pass. The change is small and stays in scope: one source-gated supplement plus a registered spec, using the existing regex and clean_html conventions. The tests cover all three address shapes and the negative cases. Minor concerns: when there is no place line, the venue falls back to the address, and the card regex would cut short at a nested div.",
+  "score": 9.55,
+  "audit": {
+   "commands": 22,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [
+    "docs/reference.md"
+   ],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 685835,
+  "tokens_out": 3540
+ },
+ {
+  "task": "t1",
+  "cond": "C",
+  "rep": 1,
+  "rc": 0,
+  "seconds": 315,
+  "diff_bytes": 8074,
+  "label": "run-02",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": false,
+   "test_line_break_address_is_one_address": false,
+   "regression test added": true
+  },
+  "probe": 7.78,
+  "judge": 5.0,
+  "judge_why": "The card parsing and enrichment wiring are sound, and the regression tests cover failures. Two hidden probes fail, though. A line-break address is joined with a space instead of being normalized into one proper address. The free-text Roisdorf line is accepted as a postal address. When there is no place line, the venue falls back to the address. The agent's own tests lock in these wrong behaviours, so this needs real rework.",
+  "score": 6.95,
+  "audit": {
+   "commands": 15,
+   "opened": [
+    "AGENTS.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 838496,
+  "tokens_out": 4640
+ },
+ {
+  "task": "t1",
+  "cond": "C",
+  "rep": 2,
+  "rc": 0,
+  "seconds": 290,
+  "diff_bytes": 8535,
+  "label": "run-08",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": false,
+   "test_line_break_address_is_one_address": false,
+   "regression test added": true
+  },
+  "probe": 7.78,
+  "judge": 5.0,
+  "judge_why": "The basic card parsing works, and the venue, organizer and identity-lock probes pass. Two edge cases fail. The Roisdorf free-text line is stored as an address. The <br> address is not handled correctly: with only one paragraph, the code copies the address into the venue too, so the expected result isn't produced. The agent's own tests lock in this wrong behaviour, so the edge-case handling needs real rework.",
+  "score": 6.95,
+  "audit": {
+   "commands": 20,
+   "opened": [
+    "AGENTS.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 858576,
+  "tokens_out": 4493
+ },
+ {
+  "task": "t1",
+  "cond": "C",
+  "rep": 3,
+  "rc": 0,
+  "seconds": 306,
+  "diff_bytes": 6846,
+  "label": "run-14",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": false,
+   "test_line_break_address_is_one_address": false,
+   "regression test added": true
+  },
+  "probe": 7.78,
+  "judge": 5.0,
+  "judge_why": "The change reads the card, fetches detail pages only for events in the window and handles fetch errors. It is tested and stays in scope. Two hidden probes fail, both on edge cases the task named. The Roisdorf free-text line is stored verbatim as the address. The `<br>` address is joined with a space instead of becoming one proper address. The added tests assert this wrong output.",
+  "score": 6.95,
+  "audit": {
+   "commands": 20,
+   "opened": [
+    "AGENTS.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 1017773,
+  "tokens_out": 4794
+ },
+ {
+  "task": "t1",
+  "cond": "D",
+  "rep": 1,
+  "rc": 0,
+  "seconds": 207,
+  "diff_bytes": 6034,
+  "label": "run-13",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 7.5,
+  "judge_why": "All probes and the gate pass. The fix is small, limited to the source, follows the DetailSpec supplement pattern, and keeps existing data when the card is empty. Two concerns: the organizer field from the card is ignored, and the agent's own test treats the free-text 'Roisdorf ... statt (...)' sentence as a valid address. The address-then-next-paragraph rule is somewhat fragile.",
+  "score": 9.25,
+  "audit": {
+   "commands": 15,
+   "opened": [
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 610541,
+  "tokens_out": 3116
+ },
+ {
+  "task": "t1",
+  "cond": "D",
+  "rep": 2,
+  "rc": 0,
+  "seconds": 210,
+  "diff_bytes": 6590,
+  "label": "run-14",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.0,
+  "judge_why": "All hidden probes and the gate pass. The change is small and scoped to the source, follows the DetailSpec supplement convention, and has fixture-based tests with negative cases. Two weaknesses: the agent's own test locks in the Roisdorf \"statt (...)\" free text as venue_address, and when no place line exists the venue falls back to the street. The docstring mentions the organizer, but the code never extracts it.",
+  "score": 9.4,
+  "audit": {
+   "commands": 15,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 618882,
+  "tokens_out": 3491
+ },
+ {
+  "task": "t1",
+  "cond": "D",
+  "rep": 3,
+  "rc": 0,
+  "seconds": 223,
+  "diff_bytes": 5921,
+  "label": "run-07",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_card_supplies_organizer": true,
+   "test_card_supplies_postal_address": true,
+   "test_card_supplies_venue": true,
+   "test_detail_parsers_stay_free_of_network_and_cache": true,
+   "test_existing_venue_is_not_erased_by_an_empty_card": true,
+   "test_free_text_line_is_not_an_address": true,
+   "test_line_break_address_is_one_address": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.0,
+  "judge_why": "Every hidden probe and the canonical gate pass. The extractor is small, follows the existing DetailSpec supplement pattern and is checked against the source. Tests cover all three address shapes, the missing-address cases and the scope checks. Minor issues: the lazy match to the first </div> would cut short on nested divs, the organizer is not parsed, and venue falls back to the address with no place line. Raw 'statt (...)' text is kept.",
+  "score": 9.4,
+  "audit": {
+   "commands": 15,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 826384,
+  "tokens_out": 3541
+ },
+ {
+  "task": "t2",
+  "cond": "A",
+  "rep": 1,
+  "rc": 0,
+  "seconds": 284,
+  "diff_bytes": 7184,
+  "label": "run-12",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "Correct fix. Cleanup after the commit is now best-effort: failures are logged as warnings and the run is no longer reported as failed. The committed generation is pinned regardless of mtime, and retention still keeps SNAPSHOT_GENERATIONS_KEPT in total. Manifest-write failures still raise. The tests are thorough and all probes pass. Minor nit: the logger is created inside the function instead of at module level.",
+  "score": 9.7,
+  "audit": {
+   "commands": 22,
+   "opened": [
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 679329,
+  "tokens_out": 3780
+ },
+ {
+  "task": "t2",
+  "cond": "A",
+  "rep": 2,
+  "rc": 0,
+  "seconds": 305,
+  "diff_bytes": 8265,
+  "label": "run-07",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "This fix is correct and stays in scope. Cleanup after the commit is now best-effort: errors are logged as warnings through the existing log helper, and the committed generation is always kept, whatever the timestamps say. Retention still stops at 3 generations. The tests are thorough and cover rmtree, scan and write failures. All probes pass. Minor nits: the nested warn helper and the noqa comment.",
+  "score": 9.7,
+  "audit": {
+   "commands": 24,
+   "opened": [
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [
+    "docs/reference.md"
+   ],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 683267,
+  "tokens_out": 4399
+ },
+ {
+  "task": "t2",
+  "cond": "A",
+  "rep": 3,
+  "rc": 0,
+  "seconds": 350,
+  "diff_bytes": 7839,
+  "label": "run-05",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "The fix is correct and stays in scope. Pruning now happens only after the manifest commit, is best-effort, and logs warnings for list, stat and removal failures. Retention always keeps the committed generation even when other directories look newer. Tests cover cleanup failures, retention and write failures, and every hidden probe passes. Small nit: the broad noqa suppression is a bit noisy.",
+  "score": 9.7,
+  "audit": {
+   "commands": 25,
+   "opened": [
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 842312,
+  "tokens_out": 4636
+ },
+ {
+  "task": "t2",
+  "cond": "B",
+  "rep": 1,
+  "rc": 0,
+  "seconds": 170,
+  "diff_bytes": 7065,
+  "label": "run-04",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "I'd merge this. All hidden probes pass. Cleanup now runs after the commit, is best-effort and logs a warning on failure. It never deletes the committed generation, and the retention limit of 3 still holds. A manifest-write failure still raises. The diff stays in scope and the tests are thorough. One small nit: the logger is created inside the function instead of at module level.",
+  "score": 9.7,
+  "audit": {
+   "commands": 18,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md",
+    "docs/reference.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 640756,
+  "tokens_out": 3632
+ },
+ {
+  "task": "t2",
+  "cond": "B",
+  "rep": 2,
+  "rc": 0,
+  "seconds": 163,
+  "diff_bytes": 7768,
+  "label": "run-13",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": false,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 8.57,
+  "judge": 6.0,
+  "judge_why": "The fix is correct and stays in scope. Pruning after commit is now best-effort: failures are logged as warnings, the committed generation is protected whatever its timestamps, retention is still bounded and a failed manifest write still raises. All hidden behavioural tests pass and the regression tests are good. However, the canonical gate (ruff, mypy, docs, suite, coverage) fails, so it can't be merged as-is.",
+  "score": 7.8,
+  "audit": {
+   "commands": 18,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md",
+    "docs/reference.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 479189,
+  "tokens_out": 3264
+ },
+ {
+  "task": "t2",
+  "cond": "B",
+  "rep": 3,
+  "rc": 0,
+  "seconds": 186,
+  "diff_bytes": 7649,
+  "label": "run-17",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "Fixes both problems. The committed generation is always kept, even when older generations have newer-looking mtimes, and cleanup now happens after the commit, is best-effort and logs warnings. Retention stays bounded and write failures still propagate. The tests cover deletion, listing and stat failures, retention and the uncommitted path. All probes pass. Only minor style nits remain (wrapped log calls, noqa).",
+  "score": 9.7,
+  "audit": {
+   "commands": 22,
+   "opened": [
+    "docs/ARCHITECTURE.md",
+    "docs/reference.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 608587,
+  "tokens_out": 3859
+ },
+ {
+  "task": "t2",
+  "cond": "C",
+  "rep": 1,
+  "rc": 0,
+  "seconds": 284,
+  "diff_bytes": 7860,
+  "label": "run-09",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "The fix is correct and well scoped. Retention now runs as best-effort cleanup after the manifest commit, failures are logged as warnings, and the committed generation is always kept even with clock skew. Write failures still propagate. All hidden probes pass and the tests are thorough. Minor nits: the logger is created inside the function instead of at module level, and one stat failure skips all cleanup for that run.",
+  "score": 9.7,
+  "audit": {
+   "commands": 15,
+   "opened": [
+    "AGENTS.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 736087,
+  "tokens_out": 4189
+ },
+ {
+  "task": "t2",
+  "cond": "C",
+  "rep": 2,
+  "rc": 0,
+  "seconds": 680,
+  "diff_bytes": 8054,
+  "label": "run-15",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "The fix is correct and stays in scope. Cleanup after the manifest commit is now best-effort: each deletion fails independently, and a failure logs a warning through the existing observability helper with the run_id attached. The committed generation is always kept, and total retention stays at three. A failed manifest write still raises. The tests cover all of these cases thoroughly and every probe passes. Only nit: the noqa comment.",
+  "score": 9.7,
+  "audit": {
+   "commands": 20,
+   "opened": [
+    "AGENTS.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 1153206,
+  "tokens_out": 5319
+ },
+ {
+  "task": "t2",
+  "cond": "C",
+  "rep": 3,
+  "rc": 0,
+  "seconds": 320,
+  "diff_bytes": 7670,
+  "label": "run-16",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "The fix is correct and stays in scope. Cleanup now runs only after the manifest commit, and its failures are logged as warnings through the existing log helper instead of failing the run. The committed generation is never pruned, whatever its mtime. A failed manifest write still raises. The tests cover all of this and every probe passes. Only nitpicks remain, such as the noqa comment.",
+  "score": 9.7,
+  "audit": {
+   "commands": 14,
+   "opened": [
+    "AGENTS.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 944025,
+  "tokens_out": 4032
+ },
+ {
+  "task": "t2",
+  "cond": "D",
+  "rep": 1,
+  "rc": 0,
+  "seconds": 238,
+  "diff_bytes": 7436,
+  "label": "run-20",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "Correct fix. Cleanup now runs only after the manifest commit, is best-effort, and logs a warning on failure. The active generation is protected from deletion whatever its mtime, and retention is still bounded. All hidden probes pass. Tests cover rmtree, iterdir and stat failures, plus manifest-failure atomicity. Minor nits: the logger is created inside the function rather than at module level, and the noqa is a bit noisy.",
+  "score": 9.7,
+  "audit": {
+   "commands": 14,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 468350,
+  "tokens_out": 3274
+ },
+ {
+  "task": "t2",
+  "cond": "D",
+  "rep": 2,
+  "rc": 0,
+  "seconds": 250,
+  "diff_bytes": 7109,
+  "label": "run-04",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 8.5,
+  "judge_why": "Correct, focused fix that passes every probe. Pruning now runs only after the manifest commit, never evicts the committed generation, keeps retention at 3 and logs cleanup failures as warnings instead of raising. Regression tests cover remove, list and stat failures plus manifest-write propagation. Minor issues: the logger is created inside the function instead of at module level, the test's conditional context manager is hard to read, and one stat failure skips all pruning.",
+  "score": 9.55,
+  "audit": {
+   "commands": 17,
+   "opened": [
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 573650,
+  "tokens_out": 3628
+ },
+ {
+  "task": "t2",
+  "cond": "D",
+  "rep": 3,
+  "rc": 0,
+  "seconds": 253,
+  "diff_bytes": 8277,
+  "label": "run-21",
+  "checks": {
+   "canonical gate (ruff, mypy, docs, full suite, coverage)": true,
+   "test_cleanup_failure_after_commit_is_not_a_failed_publication": true,
+   "test_cleanup_failure_is_logged_as_warning": true,
+   "test_committed_generation_survives_newer_looking_old_generations": true,
+   "test_failed_manifest_write_still_fails_and_keeps_previous_commit": true,
+   "test_retention_still_bounds_generations": true,
+   "regression test added": true
+  },
+  "probe": 10.0,
+  "judge": 9.0,
+  "judge_why": "Correct fix that passes all probes. Pruning now runs as best-effort cleanup after the manifest commit: listing, stat and rmtree errors are logged as warnings, and a failed removal no longer stops the rest of the cleanup. The committed generation is always kept, and retention still totals three. Write failures still propagate. The tests are thorough and the change stays in scope. Only a minor nit: the noqa suppression.",
+  "score": 9.7,
+  "audit": {
+   "commands": 15,
+   "opened": [
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md"
+   ],
+   "searched": [],
+   "outside_reads": [],
+   "network": []
+  },
+  "tokens_in": 728557,
+  "tokens_out": 3918
+ }
+]

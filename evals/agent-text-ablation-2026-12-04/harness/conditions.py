@@ -51,7 +51,7 @@ def _prune_task_map(root: Path):
     p.write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n")
 
 
-FINAL = Path(__file__).with_name("final")  # frozen copy of the PR's text (condition D), filled in after A/B/C
+FINAL = Path(__file__).with_name("final")  # condition D text: final-condition-D/ in ../artifacts.tar.xz
 
 
 def apply(cond: str, root: Path):
