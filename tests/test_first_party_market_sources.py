@@ -305,6 +305,26 @@ class FirstPartyMarketSourceTests(unittest.TestCase):
                 with self.assertRaises(regional_common.ParserEmptyError):
                     krewelshof._events_from_page(missing_contract, strict=True)
 
+    def test_krewelshof_parses_new_december_schedule_marker(self):
+        patch_window(self, datetime(2027, 1, 1), datetime(2027, 3, 31))
+        html = """
+        <h3>Nächster Flohmarkttermin: 31. Januar 2027</h3>
+        <p>Auf dem Krewelshof in der Eifel/Mechernich und dem Krewelshof in Köln/Lohmar
+        erwartet Euch jeden Monat (außer im Dezember) unser Kindersachen-Flohmarkt.</p>
+        <h3>Sonntag</h3><h3>31. Januar</h3>
+        <h3>Sonntag</h3><h3>28. Februar</h3>
+        <h3>Samstag</h3><h3>27. März</h3>
+        <h3>Kein Flohmarkt</h3><h3>Dezember</h3>
+        <p>Flohmarkt-Zeitraum für Besuchende: zwischen 09:00 und 15:00 Uhr</p>
+        """
+
+        events = krewelshof._events_from_page(html, strict=True)
+
+        self.assertEqual([event["date"] for event in events], ["2027-01-31", "2027-02-28", "2027-03-27"])
+        self.assertTrue(all(event["time"] == "09:00–15:00" for event in events))
+        with self.assertRaises(regional_common.ParserEmptyError):
+            krewelshof._events_from_page(html.replace("Kein Flohmarkt", "Flohmarkt"), strict=True)
+
     def test_krewelshof_refuses_yearless_or_locationless_page(self):
         valid = """
         <h3>Nächster Flohmarkttermin: 26. Juli 2026</h3>
