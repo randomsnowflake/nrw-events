@@ -124,6 +124,11 @@ class AgentToolsTests(unittest.TestCase):
         self.assertEqual(context['source']['id'], 'regional-html-calendars')
         self.assertIn('scripts/nrw_events/sources/regional_html.py', context['files'])
 
+    def test_context_accepts_a_source_id_without_the_source_keyword(self):
+        result = subprocess.run([sys.executable, str(ROOT / 'scripts/agent_tools.py'), 'context', 'bornheim-events'], check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['source']['id'], 'regional-html-calendars')
+
     def test_unknown_topic_suggests_topics_that_own_matching_files(self):
         result = subprocess.run([sys.executable, str(ROOT / 'scripts/agent_tools.py'), 'context', 'snapshot'], check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import shlex
 import sys
@@ -129,6 +130,9 @@ def main() -> int:
             else:
                 known = topics()
                 output = known.get(args.topic)
+                if output is None and args.source_id is None:
+                    with contextlib.suppress(ValueError):  # `context SOURCE_ID` is the common guess
+                        output = source_context(args.topic)
                 if output is None:
                     # Agents guess topics ("snapshot"); point at topics whose files mention the guess.
                     near = [name for name, topic in known.items() if args.topic.lower() in json.dumps(topic).lower()]
