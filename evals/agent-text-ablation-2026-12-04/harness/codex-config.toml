@@ -1,0 +1,19 @@
+model = "gpt-6-astra"
+model_reasoning_effort = "medium"
+approval_policy = "never"
+sandbox_mode = "workspace-write"
+web_search = "disabled"
+project_doc_max_bytes = 32768
+check_for_update_on_startup = false
+suppress_unstable_features_warning = true
+[sandbox_workspace_write]
+network_access = false
+exclude_slash_tmp = true
+[features]
+plugins = false
+apps = false
+hooks = false
+goals = false
+memories = false
+browser_use = false
+computer_use = false
