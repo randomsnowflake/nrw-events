@@ -1,4 +1,5 @@
 """Condition overlays: each changes ONLY agent-facing text in a snapshot tree."""
+import importlib.util
 import json
 import shutil
 from pathlib import Path
@@ -72,6 +73,14 @@ def apply(cond: str, root: Path):
     elif cond == "C":
         for rel in DOMAIN_DOCS:
             _rm(root, rel)
+        # scripts/check_env_docs.py (run by tests/test_lint_gates.py) requires every env name in these two
+        # files; C keeps only that tool input so the unchanged gate still passes.
+        spec = importlib.util.spec_from_file_location("check_env_docs", root / "scripts/check_env_docs.py")
+        checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checker)
+        names = sorted(set().union(*(checker.environment_variables(p) for p in (root / "scripts/nrw_events").rglob("*.py"))))
+        for rel in ("docs/reference.md", "docs/discovery.md"):
+            (root / rel).write_text("# Environment variables\n\nSee `.env.example`.\n\n" + "\n".join(f"- `{n}`" for n in names) + "\n")
         (root / "AGENTS.md").write_text(C_ROOT)
         (root / "README.md").write_text(C_README)
     else:
