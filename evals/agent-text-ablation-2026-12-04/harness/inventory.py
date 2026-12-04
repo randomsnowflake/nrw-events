@@ -5,7 +5,7 @@ from pathlib import Path
 A = Path(os.environ["TMPDIR"]) / "ablate-nrw"
 OUT = Path(os.environ["EVAL_DIR"])
 ACTION = {
-    "AGENTS.md": "rewritten 2,400 → 887 B (budget + path test); judgment lines only",
+    "AGENTS.md": "rewritten 2,400 → 888 B (budget + path test); judgment lines only",
     "README.md": "shrunk; stale `pip install -e '.[dev]'` and Actions lines removed",
     "SKILL.md": "kept (Hermes skill runtime, rule 4); module-inventory link removed",
     "docs/ARCHITECTURE.md": "kept (read in 12/12 A/B runs; its absence cost C 2.45 points on T1); generated-docs and migration-gate sections removed",

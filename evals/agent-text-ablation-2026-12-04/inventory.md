@@ -6,7 +6,7 @@ split each file into claims and checked them against the code; per-claim detail 
 
 | File | Bytes | R | E | X | J | H | S | Action in this PR |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| `AGENTS.md` | 2,400 | 7 | 8 | 1 | 12 | 0 | 2 | rewritten 2,400 → 887 B (budget + path test); judgment lines only |
+| `AGENTS.md` | 2,400 | 7 | 8 | 1 | 12 | 0 | 2 | rewritten 2,400 → 888 B (budget + path test); judgment lines only |
 | `README.md` | 1,757 | 9 | 1 | 1 | 3 | 0 | 2 | shrunk; stale `pip install -e '.[dev]'` and Actions lines removed |
 | `SKILL.md` | 1,246 | 4 | 1 | 2 | 4 | 0 | 0 | kept (Hermes skill runtime, rule 4); module-inventory link removed |
 | `docs/ARCHITECTURE.md` | 5,807 | 12 | 12 | 4 | 8 | 0 | 1 | kept (read in 12/12 A/B runs; its absence cost C 2.45 points on T1); generated-docs and migration-gate sections removed |
