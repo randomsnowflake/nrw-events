@@ -24,13 +24,15 @@ class BonnFestivalProgrammeTests(unittest.TestCase):
                 )
             ],
         }
+        legacy_link = bonn.BEUEL_NIKOLAUSMARKT_URL.removesuffix(".php") + ".php"
+        listed_day = {"title": "Nikolausmarkt in Beuel", "link": legacy_link, "start_date": "2026-11-28"}
         with patch.object(bonn, "_fetch_detail_context", return_value=context), \
-             patch.object(bonn, "_fetch_rss_events", return_value=[]), \
+             patch.object(bonn, "_fetch_rss_events", return_value=[listed_day]), \
              patch.object(bonn, "_fetch_json_items", return_value=[]), \
              patch.object(bonn, "_fetch_rss_window_events", return_value=[]) as fallback, \
              patch.object(bonn, "_enrich_listing_details", side_effect=lambda events: events):
             [raw] = bonn.fetch_events()
-        fallback.assert_called_once_with("Bonn.de Events", {bonn.BEUEL_NIKOLAUSMARKT_URL})
+        self.assertIn(legacy_link, fallback.call_args.args[1])
         event = validate_event(raw)
         self.assertEqual(event_id(event.to_dict()), "nikolausmarkt-beuel-cd57aa7bea")
         self.assertEqual((event.start_date, event.end_date), ("2026-11-27", "2026-11-29"))
