@@ -119,6 +119,16 @@ class AgentToolsTests(unittest.TestCase):
             self.assertGreater(summary['log_bytes'], 20000)
             self.assertIn('first failure evidence', (directory / 'tests.log').read_text())
 
+    def test_component_id_resolves_to_its_grouped_adapter(self):
+        context = source_context('bornheim-events')
+        self.assertEqual(context['source']['id'], 'regional-html-calendars')
+        self.assertIn('scripts/nrw_events/sources/regional_html.py', context['files'])
+
+    def test_unknown_topic_suggests_topics_that_own_matching_files(self):
+        result = subprocess.run([sys.executable, str(ROOT / 'scripts/agent_tools.py'), 'context', 'snapshot'], check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('try: archive', result.stderr)
+
     def test_cli_rejects_unknown_source(self):
         result = subprocess.run([sys.executable, str(ROOT / 'scripts/agent_tools.py'), 'context', 'source', 'does-not-exist'], check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)

@@ -479,8 +479,13 @@ END:VCALENDAR"""
         )
 
     def test_offline_suite_blocks_direct_socket_connections(self):
-        with socket.socket() as candidate, self.assertRaisesRegex(AssertionError, "offline test suite"):
-            candidate.connect(("127.0.0.1", 9))
+        # Unbound calls: sandboxed agents may not be allowed to create a socket at all.
+        for connect in (socket.socket.connect, socket.socket.connect_ex):
+            with self.assertRaisesRegex(AssertionError, "offline test suite"):
+                connect(None, ("127.0.0.1", 9))
+
+    def test_suite_never_writes_the_real_state_directory(self):
+        self.assertTrue(config.default_state_dir().is_relative_to(tempfile.gettempdir()))
 
 
 if __name__ == "__main__":

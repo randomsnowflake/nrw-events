@@ -98,9 +98,7 @@
       "tests/test_agent_tools.py",
       "tests/test_verify_gate.py"
     ],
-    "docs": [
-      "docs/agent-tools.md"
-    ],
+    "docs": [],
     "fixtures": [],
     "commands": [
       "bash scripts/test.sh --agent tests.test_agent_tools"

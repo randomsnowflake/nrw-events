@@ -9,6 +9,8 @@ import tempfile
 _TEST_CACHE_DIR = tempfile.mkdtemp(prefix="nrw-events-tests-")
 atexit.register(shutil.rmtree, _TEST_CACHE_DIR, ignore_errors=True)
 os.environ.setdefault("NRW_EVENTS_CACHE_DIR", _TEST_CACHE_DIR)
+# Default snapshot, highlight and series-ledger paths live under XDG state; never touch the real one.
+os.environ["XDG_STATE_HOME"] = os.path.join(_TEST_CACHE_DIR, "state")
 os.environ.setdefault("NRW_EVENTS_LOG_LEVEL", "CRITICAL")
 os.environ.setdefault("NRW_EVENTS_AI_ENRICHMENT", "0")
 os.environ.setdefault("NRW_EVENTS_GEOCODING", "0")

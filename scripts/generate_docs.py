@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate registry and module inventories embedded in project documentation."""
+"""Generate the source inventory (docs/sources.md) from the registry."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "scripts" / "nrw_events" / "sources" / "registry.json"
-DOCUMENTS = (ROOT / "docs/sources.md", ROOT / "docs/modules.md")
+DOCUMENTS = (ROOT / "docs/sources.md",)
 
 
 def source_inventory() -> str:
@@ -30,22 +30,8 @@ def source_inventory() -> str:
     return "\n".join(lines)
 
 
-def module_inventory() -> str:
-    package = ROOT / "scripts" / "nrw_events"
-    modules = sorted(path.name for path in package.glob("*.py"))
-    sources = sorted(path.name for path in (package / "sources").glob("*.py"))
-    lines = ["```text", "scripts/nrw_events/"]
-    lines.extend(f"  {name}" for name in modules)
-    lines.extend(("  sources/", "    registry.json"))
-    lines.extend(f"    {name}" for name in sources)
-    lines.append("```")
-    return "\n".join(lines)
-
-
 def generated_document(path: Path) -> str:
-    if path.name == "sources.md":
-        return "# Source inventory\n\nGenerated from `scripts/nrw_events/sources/registry.json`; do not edit by hand.\n\n" + source_inventory() + "\n"
-    return "# Module inventory\n\nGenerated from `scripts/nrw_events`; do not edit by hand.\n\n" + module_inventory() + "\n"
+    return "# Source inventory\n\nGenerated from `scripts/nrw_events/sources/registry.json`; do not edit by hand.\n\n" + source_inventory() + "\n"
 
 
 def main() -> int:
