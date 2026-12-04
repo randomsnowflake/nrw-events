@@ -833,12 +833,11 @@ def fetch_events() -> list:
     )
     # The citykey JSON (events-json.php) returns 404 since 2026-12-02. The
     # paginated RSS search window carries every record and reports truncation.
-    known_links: set[str] = set()
+    # The city removed the .php suffix, but an RSS item can still use the old URL.
+    market_links = {BEUEL_NIKOLAUSMARKT_URL, f"{BEUEL_NIKOLAUSMARKT_URL}.php"} if market else set()
+    events = _merge_fallback_events(events, _fetch_rss_window_events(source, market_links))
     if market:
-        known_links.add(BEUEL_NIKOLAUSMARKT_URL)
-    events = _merge_fallback_events(events, _fetch_rss_window_events(source, known_links))
-    if market:
-        events = [event for event in events if _canonical_link(event.get("link") or "") != BEUEL_NIKOLAUSMARKT_URL]
+        events = [event for event in events if _canonical_link(event.get("link") or "") not in market_links]
         events.append(market)
     return _drop_redundant_dated_title_variants(
         _enrich_listing_details([event for event in events if not _replaced_calendar_occurrence(event)]),
