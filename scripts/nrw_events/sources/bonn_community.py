@@ -223,24 +223,28 @@ def fetch_bitcircus() -> list:
 
 VHS_SOURCE = "VHS Bonn"
 VHS_SOURCE_ID = "vhs-bonn"
-_VHS_PLUGIN_URL = "//www.vhs-bonn.de/programm/politik-wissenschaft-und-internationales.html"
-# "Politik, Wissenschaft & Internationales": lectures, excursions and open
-# days. Multi-session courses are skipped below; they are not events.
-_VHS_CATEGORY = "484-CAT-KAT126"
-VHS_LIST_URL = "https://www.vhs-bonn.de/page_/VhsConnectSearch?action=ajaxSearch&" + urlencode({
-    "socketsId": "143",
-    "filters[params]": json.dumps({
-        "sort": ["startDate,asc"], "extraFields": ["title", "startDate"],
-        "hideEmptyCategories": True, "catId": _VHS_CATEGORY,
-    }),
-    "filters[page]": "1",
-    "filters[pageSize]": "200",
-    "course_url": f"{_VHS_PLUGIN_URL}?action%5B143%5D=course",
-    "plugin_url": _VHS_PLUGIN_URL,
-    "sockets_ID": "143",
-})
+# The monthly programme spans the thematic pages; the old category misses live courses.
+_VHS_PLUGIN_URL = "//www.vhs-bonn.de/suche/monat.html"
+_VHS_SEARCH_URL = "https://www.vhs-bonn.de/page_/VhsConnectSearch"
+_VHS_NO_RESULTS = 'data-uid="vhsconnect-courselist-noresult"'
+_VHS_MAX_PAGES = 30
 _VHS_ROW = re.compile(r"<tr data-href.*?</tr>", re.S)
 _VHS_ICAL = "https://www.vhs-bonn.de/page_/VhsConnect/serveIcal/courseId/{course_id}/f/kurs.ics"
+
+
+def _vhs_list_url(base_url: str, page: int) -> str:
+    window = runtime_window()
+    return base_url + "?" + urlencode({
+        "action": "ajaxSearch", "socketsId": "154",
+        "filters[params]": json.dumps({
+            "sort": ["startDate,asc"], "extraFields": ["title", "startDate"],
+            "startDate": {"fromDate": f"{window.start:%Y-%m-%d}T00:00:00",
+                          "toDate": f"{window.end:%Y-%m-%d}T23:59:59"},
+        }),
+        "filters[page]": str(page), "filters[pageSize]": "200",
+        "course_url": f"{_VHS_PLUGIN_URL}?action%5B154%5D=course",
+        "plugin_url": _VHS_PLUGIN_URL, "sockets_ID": "154",
+    })
 
 
 def _ical_local(raw: str, name: str) -> datetime | None:
@@ -308,6 +312,29 @@ def events_from_vhs(listing: str, read_calendar: Callable[[str], str]) -> list:
 
 
 def fetch_vhs() -> list:
+    page = 0
+    last_page = 0
+
+    def page_url(base_url: str, index: int) -> str:
+        nonlocal page
+        page = index
+        return _vhs_list_url(base_url, page)
+
+    def parse_page(document: str) -> list:
+        nonlocal last_page
+        if page == 1 and _VHS_NO_RESULTS in document:
+            last_page = 1
+            return []
+        active = re.search(r'<li class="active"><a data-page="(\d+)"', document)
+        total = re.search(r'<table class="table vhs events"[^>]+data-pages="(\d+)"', document)
+        if not active or not total or int(active.group(1)) != page:
+            raise rc.ParserEmptyError("unrecognized VHS course listing or page number")
+        pages = int(total.group(1))
+        if not page <= pages <= _VHS_MAX_PAGES or (page > 1 and pages != last_page):
+            raise rc.ParserEmptyError("inconsistent VHS listing page count")
+        last_page = pages
+        return events_from_vhs(document, read_calendar)
+
     def read_calendar(url: str) -> str:
         return fetch_detail_url(
             url, cache_namespace="vhs-bonn-course-ical-v1", timeout=20,
@@ -315,7 +342,9 @@ def fetch_vhs() -> list:
         ).replace("\r", "")
 
     return rc.fetch_html_events(
-        VHS_SOURCE, VHS_LIST_URL,
-        lambda listing: events_from_vhs(listing, read_calendar),
+        VHS_SOURCE, _VHS_SEARCH_URL, parse_page,
         timeout=45, source_id=VHS_SOURCE_ID,
+        page_urls=page_url, max_pages=_VHS_MAX_PAGES,
+        stop_when=lambda _html, index: index == last_page,
+        empty_is_healthy=lambda html: page == 1 and _VHS_NO_RESULTS in html,
     )

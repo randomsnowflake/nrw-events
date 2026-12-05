@@ -1,8 +1,12 @@
 """First-party replacements for events previously published only via Bonn.jetzt."""
 
+import json
 import unittest
 from datetime import datetime
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
+from nrw_events import common
 from nrw_events.bonn_jetzt_fallbacks import partition_bonn_jetzt_fallbacks
 from nrw_events.sources import SOURCES, bonn_community, regional_common
 from nrw_events.validation import canonicalize_event
@@ -122,6 +126,53 @@ class BonnJetztPrimarySourceTests(unittest.TestCase):
         self.assertNotEqual(calendar, _VHS_ICAL)
         [event] = bonn_community.events_from_vhs(_VHS_ROW.format(cid="N1538", state="Course_Bookable_OK"), lambda _url: calendar)
         self.assertEqual(event["venue"], "Haus der Bildung")
+
+    def test_vhs_searches_the_import_window_and_reads_both_pages(self):
+        patch_window(self, datetime(2026, 12, 5), datetime(2027, 1, 1))
+        requests = []
+
+        def listing(url, *, timeout):
+            query = parse_qs(urlsplit(url).query)
+            page = int(query["filters[page]"][0])
+            requests.append(page)
+            params = json.loads(query["filters[params]"][0])
+            self.assertNotIn("catId", params)
+            self.assertEqual(params["startDate"], {
+                "fromDate": "2026-12-05T00:00:00", "toDate": "2027-01-01T23:59:59",
+            })
+            course_id = {1: "N1519", 2: "N1320"}[page]
+            row = _VHS_ROW.format(cid=course_id, state="Course_Bookable_OK").replace("05.10.2026", "07.12.2026")
+            return f'''<table class="table vhs events" data-pages="2">{row}</table>
+<li class="active"><a data-page="{page}" href="#kursliste">{page}</a></li>'''
+
+        calendar = _VHS_ICAL.replace("20261005", "20261207")
+        with patch.object(common, "fetch_url", side_effect=listing), patch.object(
+            bonn_community, "fetch_detail_url", return_value=calendar,
+        ), patch.object(common, "log_source_error") as error:
+            events = bonn_community.fetch_vhs()
+        self.assertEqual(requests, [1, 2])
+        self.assertEqual([e["link"].rsplit("/", 1)[-1] for e in events], ["N1519", "N1320"])
+        error.assert_not_called()
+
+        # A stale cache can return page one when the client asks for page two.
+        first_page = listing(bonn_community._vhs_list_url(bonn_community._VHS_SEARCH_URL, 1), timeout=0)
+        with patch.object(common, "fetch_url", return_value=first_page) as fetch, patch.object(
+            bonn_community, "fetch_detail_url", return_value=calendar,
+        ) as detail, patch.object(common, "log_source_error") as error:
+            [event] = bonn_community.fetch_vhs()
+        self.assertTrue(event["link"].endswith("/N1519"))
+        self.assertEqual(fetch.call_count, 2)
+        detail.assert_called_once()
+        self.assertIsInstance(error.call_args.args[1], regional_common.ParserEmptyError)
+
+    def test_vhs_only_accepts_explicitly_empty_first_page(self):
+        empty = ('<div class="message notice" data-editable data-uid="vhsconnect-courselist-noresult">'
+                 'Es konnten keine zum Suchwort passenden Kurse gefunden werden.</div>')
+        for html, healthy in ((empty, True), ("<html>Unknown layout</html>", False)):
+            with self.subTest(healthy=healthy), patch.object(common, "fetch_url", return_value=html), \
+                 patch.object(common, "log_source_error") as error:
+                self.assertEqual(bonn_community.fetch_vhs(), [])
+                self.assertEqual(error.called, not healthy)
 
     def test_bitcircus_keeps_only_own_space(self):
         now = datetime.now()
