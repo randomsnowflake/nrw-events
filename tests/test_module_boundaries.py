@@ -17,8 +17,48 @@ from nrw_events.source_types import SourceFetcher, TextParser
 from nrw_events.sources import SOURCE_FETCHERS, SOURCE_IDS, SOURCE_SPECS, SOURCES, harmonie
 from nrw_events.validation import canonicalize_event
 
+PACKAGE = Path(__file__).resolve().parents[1] / "scripts/nrw_events"
+
+
+def imported_modules(path: Path) -> set[str]:
+    """Absolute names imported by one package file; relative imports resolve inside nrw_events."""
+    package = ".".join(path.relative_to(PACKAGE.parent).parent.parts)
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            base = ".".join(package.split(".")[: len(package.split(".")) - node.level + 1]) if node.level else ""
+            module = ".".join(part for part in (base, node.module) if part)
+            names |= {module} | {f"{module}.{alias.name}" for alias in node.names}
+    return names
+
 
 class ModuleBoundaryTests(unittest.TestCase):
+    def test_runtime_is_standard_library_only(self):
+        self.assertIn('dependencies = []', (PACKAGE.parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+        for path in PACKAGE.rglob("*.py"):
+            foreign = {n for n in imported_modules(path) if n.split(".")[0] not in sys.stdlib_module_names | {"nrw_events"}}
+            self.assertFalse(foreign, f"{path.relative_to(PACKAGE)} imports non-stdlib {sorted(foreign)}")
+
+    def test_sources_return_records_and_never_publish(self):
+        publication = {"snapshot_publication", "import_orchestration", "import_cli", "runner", "source_batch",
+                       "publication_selection", "publication_enrichment"}
+        for path in (PACKAGE / "sources").glob("*.py"):
+            found = {n for n in imported_modules(path) if n.removeprefix("nrw_events.") in publication}
+            self.assertFalse(found, f"{path.name} imports {sorted(found)}: sources return raw records, "
+                                    "orchestration publishes")
+
+    def test_detail_parsers_only_parse_supplied_html(self):
+        effects = {"urllib.request", "http.client", "socket", "sqlite3", "nrw_events.http", "nrw_events.detail_cache",
+                   "nrw_events.detail_enrichment"}
+        # Relative imports must resolve, or every assertion below passes vacuously.
+        self.assertIn("nrw_events.detail_parsing", imported_modules(PACKAGE / "detail_extractors/sites.py"))
+        for path in [PACKAGE / "detail_parsing.py", *(PACKAGE / "detail_extractors").glob("*.py")]:
+            found = imported_modules(path) & effects
+            self.assertFalse(found, f"{path.name} imports {sorted(found)}: networking, cache and field "
+                                    "application belong to detail_enrichment.py")
+
     def test_domain_modules_do_not_import_source_adapters(self):
         package = Path(__file__).resolve().parents[1] / "scripts/nrw_events"
         domain_modules = (

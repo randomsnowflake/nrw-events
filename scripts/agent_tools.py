@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import shlex
 import sys
@@ -38,7 +39,8 @@ def validate_map(root: Path = ROOT) -> list[str]:
 
 def source_context(source_id: str, root: Path = ROOT) -> dict:
     registry = read_json(root / 'scripts/nrw_events/sources/registry.json')['sources']
-    source = next((row for row in registry if row['id'] == source_id), None)
+    # Grouped adapters publish under component IDs; resolve those to the owning registry row.
+    source = next((row for row in registry if source_id in (row['id'], *row.get('component_ids', ()))), None)
     if source is None:
         raise ValueError(f'Unknown source ID: {source_id}; see docs/sources.md')
     owner = source.get('callable', '').split(':')[0]
@@ -53,7 +55,7 @@ def source_context(source_id: str, root: Path = ROOT) -> dict:
     if missing:
         raise ValueError(f'Stale source owner paths: {missing}')
     # References are discovery evidence, not a claim of complete test coverage.
-    needles = {source_id, source['display_name']}
+    needles = {source_id, source['id'], source['display_name']}
     if owner:
         needles.update((owner, 'sources.' + owner.rsplit('.', 1)[-1]))
     references = []
@@ -70,7 +72,7 @@ def source_context(source_id: str, root: Path = ROOT) -> dict:
             'coverage_note': 'Text references are candidates; shared pipeline tests may also apply. Inline fixtures live in these tests.',
             'fixtures': [{'url': f['url'], 'path': 'tests/fixtures/' + f['path']} for f in fixtures],
             'commands': ['bash scripts/test.sh --agent ' + ' '.join(map(shlex.quote, modules[:12]))] if modules else [],
-            'docs': ['docs/ARCHITECTURE.md', 'docs/performance.md']}
+            'docs': ['docs/ARCHITECTURE.md']}
 
 
 def query_key(query: str) -> str:
@@ -126,9 +128,15 @@ def main() -> int:
             elif args.topic is None:
                 output = {'topics': list(topics()), 'source': 'context source SOURCE_ID'}
             else:
-                output = topics().get(args.topic)
+                known = topics()
+                output = known.get(args.topic)
+                if output is None and args.source_id is None:
+                    with contextlib.suppress(ValueError):  # `context SOURCE_ID` is the common guess
+                        output = source_context(args.topic)
                 if output is None:
-                    raise ValueError(f'Unknown topic: {args.topic}')
+                    # Agents guess topics ("snapshot"); point at topics whose files mention the guess.
+                    near = [name for name, topic in known.items() if args.topic.lower() in json.dumps(topic).lower()]
+                    raise ValueError(f'Unknown topic: {args.topic}; try: {", ".join(near or known)}')
         else:
             if not 1 <= args.limit <= 100:
                 raise ValueError('--limit must be between 1 and 100')

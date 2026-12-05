@@ -24,9 +24,9 @@ Read [the discovery workflow](docs/discovery.md) before running an event search;
 it contains the commands, coverage, source policy and presentation requirements.
 For a requested shortlist, respect the user's requested scope and count.
 
-Load [CLI/configuration reference](docs/reference.md) only for configuration or
-output-contract questions. The complete [source inventory](docs/sources.md) and
-[module inventory](docs/modules.md) are separate generated references.
+Load [the usage reference](docs/reference.md) only for configuration or
+output-contract questions; settings are listed in `.env.example`. The complete
+[source inventory](docs/sources.md) is generated from the registry.
 
 For code changes start with [AGENTS.md](AGENTS.md), not the discovery workflow.
 Use `python3 scripts/agent_tools.py context source SOURCE_ID` for focused ownership,
