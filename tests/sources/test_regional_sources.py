@@ -76,6 +76,27 @@ class RheinbachParserTests(unittest.TestCase):
         self.assertTrue(event["description"].endswith("."))
         self.assertNotIn("14 | 07 Aktiv", event["description"])
 
+    def test_rheinbach_uses_first_paragraph_of_paragraph_title_card(self):
+        listing = """
+<div class="row event-item mb-4">
+  <a href="/veranstaltungen/veranstaltung/mitmachen-mitfiebern-und-gutes-bewirken-der-internationale-tag-des-ehrenamtes-1081">
+    <p class="date">Samstag, 05.12.2026</p>
+    <p class="title">Mitmachen, mitfiebern und Gutes bewirken!
+\x20
+Der Internationale Tag des Ehrenamtes fällt auf den Vorabend des Nikolaustages – für das Freiwilligenzentrum BLICKWECHSEL ein schöner Anlass, beides miteinander zu verbinden. Mit einer Glücksrad-Aktion und viele</p>
+  </a>
+  <div class="time"><span>10:00 - 14:00 Uhr</span></div>
+  <p class="location">Raiffeisen Passage Rheinbach</p>
+</div>
+<button class="event-more-button">mehr</button>
+"""
+        [event] = regional_venues._events_from_rheinbach(listing)
+        self.assertEqual(event["title"], "Mitmachen, mitfiebern und Gutes bewirken!")
+        self.assertEqual(event["date"], "2026-12-05")
+        self.assertEqual(event["time"], "10:00–14:00")
+        self.assertEqual(event["venue"], "Raiffeisen Passage Rheinbach")
+        self.assertTrue(event["link"].endswith("ehrenamtes-1081"))
+
     def test_rheinbach_builds_a_complete_fallback_description(self):
         listing_html = """
 <div class="row event-item mb-4">
