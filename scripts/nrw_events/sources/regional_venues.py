@@ -94,6 +94,13 @@ def _events_from_rheinbach(html: str, detail_fetcher: Callable[[str], str] | Non
             block,
             re.S | re.I,
         )
+        if not title_match:
+            # Paragraph cards can put the headline and teaser in one field, separated by a blank line.
+            title_match = re.search(
+                r'<p[^>]*class="[^"]*\btitle\b[^"]*"[^>]*>((?:(?!</p>).)+?)\n[ \t\r]*\n',
+                block,
+                re.S | re.I,
+            )
         title = rc.clean(title_match.group(1)) if title_match else rc.title_from_href(href.group(1) if href else "")
         if not (date_text and title):
             continue
