@@ -2,11 +2,13 @@ import unittest
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import patch
 
 from nrw_events import common, detail_enrichment, http, report, runner
 from nrw_events.identity import event_id
-from nrw_events.source_specs import adapter_for
+from nrw_events.source_execution import _run_source
+from nrw_events.source_specs import typed_adapter_for
 from nrw_events.sources import (
     SOURCE_SPECS,
     bonn_venues,
@@ -43,30 +45,39 @@ class RegionalDescriptionQualityTests(unittest.TestCase):
         self.assertEqual(scheduled["status"], "scheduled")
         self.assertEqual(event_id(cancelled), event_id({**cancelled, "status": "scheduled"}))
 
-    def test_plittersdorfer_winterzauber_uses_the_registered_jsonld_adapter(self):
-        patch_window(self, datetime(2026, 11, 23), datetime(2026, 12, 20))
-        html = """
-<script type="application/ld+json">[{
-  "@type": ["Event", "WebPage"],
-  "name": "Weihnachtsmarkt: Plittersdorfer Winterzauber",
-  "url": "https://www.meet-bonn-region.de/event/weihnachtsmarkt-plittersdorfer-winterzauber",
-  "startDate": "2026-11-28T13:00:00+01:00",
-  "endDate": "2026-11-28T18:00:00+01:00",
-  "isAccessibleForFree": true,
-  "location": [{"@type": "Place", "name": " Dorfplatz Plittersdorf", "address": {
-    "addressLocality": "Bonn", "streetAddress": "Plittersdorfer Straße / Ecke Steinstraße"
-  }}]
-}]</script>
-"""
+    def test_plittersdorfer_winterzauber_reads_the_organizers_dated_card(self):
+        html = (Path(__file__).parent / "fixtures" / "plittersdorfer-winterzauber.html").read_text(encoding="utf-8")
         spec = next(spec for spec in SOURCE_SPECS if spec.id == "bonn-information-plittersdorfer-winterzauber")
-        with patch.object(common, "fetch_url", return_value=html):
-            [event] = adapter_for(spec)()
+        fetch = typed_adapter_for(spec)
+        with (
+            patch.object(common, "fetch_url", return_value=html) as response,
+            patch.object(detail_enrichment, "enrich_events", side_effect=lambda events, **kwargs: events),
+        ):
+            patch_window(self, datetime(2026, 12, 6), datetime(2027, 1, 2))
+            result, events = _run_source(spec.display_name, fetch)
+            self.assertEqual(events, [])
+            self.assertEqual(len(result.announced_events), 1)
+            url = "https://plittersdorf.net/Termine"
+            self.assertEqual(result.endpoints[url]["out_of_window_count"], 1)
+            self.assertFalse(result.endpoints[url]["parser_empty"])
+            patch_window(self, datetime(2027, 9, 1), datetime(2027, 12, 1))
+            _, [event] = _run_source(spec.display_name, fetch)
+            self.assertEqual(response.call_args.args[0], url)
+            response.return_value = html.replace("27.11.2027", "27.11.")
+            result, events = _run_source(spec.display_name, fetch)
+            self.assertEqual(events, [])
+            self.assertTrue(result.endpoints[url]["parser_empty"])
+        self.assertEqual(event["title"], "Winterzauber")
+        self.assertIn("christmas-market", event["event_types"])
         self.assertEqual(event["source_id"], spec.id)
-        self.assertEqual(event["venue"], "Dorfplatz Plittersdorf")
+        self.assertEqual(event["source"], "Ortsausschuss Plittersdorf: Winterzauber")
+        self.assertEqual(event["venue"], "Plittersdorfer Dorfplatz")
         self.assertEqual(event["city"], "Bonn-Plittersdorf")
-        self.assertEqual(event["start_at"], "2026-11-28T13:00+01:00")
-        self.assertEqual(event["end_at"], "2026-11-28T18:00+01:00")
-        self.assertEqual(event["price"], "kostenlos")
+        self.assertEqual(event["start_at"], "2027-11-27T13:00+01:00")
+        self.assertEqual(event["end_at"], "")
+        self.assertEqual(event["price"], "")
+        self.assertTrue(event["link"].startswith("https://plittersdorf.net/Termine;focus="))
+        self.assertIn("&a=20261201211604-9596&", event["link"])
 
     def test_rheinbach_market_excludes_the_midnight_after_its_last_day(self):
         patch_window(self, datetime(2026, 11, 23), datetime(2026, 12, 20))

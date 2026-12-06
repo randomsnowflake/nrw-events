@@ -44,15 +44,24 @@
     },
     {
       "id": "bonn-information-plittersdorfer-winterzauber",
-      "display_name": "Bonn-Information: Plittersdorfer Winterzauber",
+      "display_name": "Ortsausschuss Plittersdorf: Winterzauber",
       "region": "bonn-region",
-      "adapter": "json_ld",
+      "adapter": "html",
       "urls": [
-        "https://www.visit-bonn-region.de/event/weihnachtsmarkt-plittersdorfer-winterzauber"
+        "https://plittersdorf.net/Termine"
       ],
       "city": "Bonn-Plittersdorf",
       "category_hint": "weihnachtsmarkt",
-      "trust": 0.95
+      "trust": 0.95,
+      "selectors": [
+        ["item", "(<div[^>]*>\\s*\\d{1,2}\\.\\d{1,2}\\.20\\d{2}\\s*</div>\\s*<div[^>]*>\\s*<b>Winterzauber</b>\\s*<br\\s*/?>[^<]*<a href=\"/Termine;focus=TKOMSI_cm4all_com_widgets_EventCalendar_[^\"]+\"[^>]*>mehr</a>\\s*</div>)"],
+        ["date", "<div[^>]*>\\s*(\\d{1,2}\\.\\d{1,2}\\.20\\d{2})"],
+        ["title", "<b>(Winterzauber)</b>"],
+        ["venue", "(Plittersdorfer Dorfplatz)"],
+        ["time", "Dorfplatz\\s+(ab\\s+\\d{1,2}:\\d{2}\\s+Uhr)"],
+        ["description", "<b>Winterzauber</b>\\s*<br\\s*/?>\\s*([^<]+?(?<!\\d)\\.)"],
+        ["link", "<a href=\"(/Termine;focus=TKOMSI_cm4all_com_widgets_EventCalendar_[^\"]+)\""]
+      ]
     },
     {
       "id": "lupe-events",

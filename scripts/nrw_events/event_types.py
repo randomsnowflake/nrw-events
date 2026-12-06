@@ -141,7 +141,10 @@ def classify_event_types(event: Mapping[str, Any]) -> list[str]:
     category_key = event.get("category_key")
     if (
         category_key in _CHRISTMAS_MARKET_CATEGORIES and _CHRISTMAS_MARKET_TITLE.search(title)
-    ) or (category_key == "market" and _ADVENT_MARKET_TITLE.search(title)):
+    ) or (category_key == "market" and _ADVENT_MARKET_TITLE.search(title)) or (
+        # The organizer labels this Christmas market simply "Winterzauber".
+        source_id == "bonn-information-plittersdorfer-winterzauber" and title == "winterzauber"
+    ):
         event_types.add("christmas-market")
     if _HALLOWEEN_TITLE.search(title) or _description_is_halloween_programme(event):
         event_types.add("halloween")

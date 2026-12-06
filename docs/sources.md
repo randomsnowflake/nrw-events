@@ -16,7 +16,6 @@ Generated from `scripts/nrw_events/sources/registry.json`; do not edit by hand.
 | bonn-region | Bonn district festivals | `bonn-district-festivals` | `python` |
 | bonn-region | Bonn festival programmes | `bonn-festival-programmes` | `python` |
 | bonn-region | Bonn venue calendars | `bonn-venue-calendars` | `python` |
-| bonn-region | Bonn-Information: Plittersdorfer Winterzauber | `bonn-information-plittersdorfer-winterzauber` | `json_ld` |
 | bonn-region | Bonn.de Events | `bonn-de-events` | `python` |
 | bonn-region | Bonn.de Martinszüge | `bonn-martinszuege` | `python` |
 | bonn-region | Bonn.de Sports | `bonn-de-sports` | `python` |
@@ -88,6 +87,7 @@ Generated from `scripts/nrw_events/sources/registry.json`; do not edit by hand.
 | bonn-region | Ortsausschuss Friesdorf 1929 | `ortsausschuss-friesdorf` | `python` |
 | bonn-region | Ortsausschuss Lannesdorf | `ortsausschuss-lannesdorf` | `python` |
 | bonn-region | Ortsausschuss Mehlem | `ortsausschuss-mehlem` | `python` |
+| bonn-region | Ortsausschuss Plittersdorf: Winterzauber | `bonn-information-plittersdorfer-winterzauber` | `html` |
 | bonn-region | Parkbuchhandlung | `parkbuchhandlung` | `python` |
 | bonn-region | Radio Bonn/Rhein-Sieg | `radio-bonn-rhein-sieg` | `python` |
 | bonn-region | Redüttchen | `red-ttchen` | `python` |
