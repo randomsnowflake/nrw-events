@@ -51,6 +51,14 @@ class BeethovenHausSourceTests(unittest.TestCase):
         )
         self.assertEqual(context["venue"], "Kammermusiksaal Beethoven-Haus")
 
+    def test_ticket_block_names_the_beethovenhalle_as_the_venue(self):
+        context = beethoven_haus._parse_detail(
+            '<div class="termin-descr"><p>Ein Weihnachtskonzert mit Daniel Hope.</p></div>'
+            '<div class="termin-descr"><p>Beethovenhalle, Großer Saal<br>Karten ab 40 Euro.</p></div>'
+        )
+
+        self.assertEqual(context["venue"], "Beethovenhalle, Großer Saal")
+
     def test_source_is_registered_with_stable_id(self):
         self.assertIs(SOURCES["Beethoven-Haus Bonn"], beethoven_haus.fetch)
         self.assertEqual(SOURCE_IDS["Beethoven-Haus Bonn"], "beethoven-haus-bonn")

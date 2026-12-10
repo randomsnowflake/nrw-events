@@ -1,7 +1,8 @@
 """Museum Koenig Bonn — official LIB event calendar."""
 
 import re
-from datetime import datetime
+from collections.abc import Callable
+from datetime import datetime, timedelta
 
 from .. import common
 from . import regional_common as rc
@@ -23,7 +24,8 @@ def _card_blocks(html: str) -> list[str]:
 
 def _detail_description(html: str, _event: dict) -> dict:
     main = re.search(r"<main\b[^>]*>(.*?)</main>", html or "", re.S | re.I)
-    text = rc.clean(main.group(1) if main else "")
+    content = main.group(1) if main else ""
+    text = rc.clean(content)
     limited_free_offer = bool(re.search(r"kostenlos\s+zzgl\.?\s+Eintritt\s+in\s+das\s+Museum", text, re.I))
     description = common.concise_description(text, max_chars=300 if limited_free_offer else 360)
     if limited_free_offer:
@@ -43,7 +45,14 @@ def _detail_description(html: str, _event: dict) -> dict:
         html or "",
         re.S | re.I,
     )
+    duration = re.search(
+        r'<p>\s*Dauer\s*</p>\s*</span>\s*</div>\s*<div class="e-list__item-text">\s*'
+        r'<span[^>]*>\s*<p>\s*([1-9]\d{0,2})\s+Minuten\s*</p>',
+        content,
+        re.I,
+    )
     return {
+        "duration_minutes": int(duration.group(1)) if duration else 0,
         "description": description,
         "venue": rc.clean(meeting_point.group(1) if meeting_point else ""),
     }
@@ -55,10 +64,16 @@ def _merge_detail(event: dict, context: dict) -> dict:
         and context.get("venue")
     ):
         event["venue"] = context["venue"]
+    if context.get("duration_minutes") and event.get("start_at") and not event.get("end_at"):
+        start = datetime.fromisoformat(event["start_at"])
+        end = start + timedelta(minutes=context["duration_minutes"])
+        event["end_at"] = end.isoformat(timespec="minutes")
+        event["end_date"] = end.date().isoformat()
+        event["time"] = f"{start:%H:%M}–{end:%H:%M}"
     return event
 
 
-def events_from_html(html: str, detail_fetcher=None) -> list:
+def events_from_html(html: str, detail_fetcher: Callable[[str], str] | None = None) -> list:
     events = []
     for card in _card_blocks(html):
         date_match = re.search(r'data-publication-date="(20\d{2}-\d{2}-\d{2})\s+(\d{2}):(\d{2}):\d{2}"', card, re.I)

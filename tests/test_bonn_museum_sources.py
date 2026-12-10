@@ -148,6 +148,33 @@ class BonnMuseumSourceTests(unittest.TestCase):
         self.assertEqual(events[0]["link"], "https://bonn.leibniz-lib.de/de/veranstaltungen/wir-lesen-vor.html")
         self.assertTrue(all(event["score"] >= 0.4 for event in events))
 
+    def test_museum_koenig_uses_the_detail_duration_for_each_listed_start(self):
+        listing = "".join(f"""
+        <li class="e-lib-event-calendar__list-item" data-publication-date="2026-08-08 {start}:00">
+          <h2 class="e-lib-event-calendar__list-item-title"><a href="/de/veranstaltungen/nachts.html">Nachts im Museum</a></h2>
+        </li>
+        """ for start in ("18:30", "20:00"))
+        detail = """
+        <main>
+        <li class="e-list__item e-list__item--keyword">
+          <div class="e-list__item-keyword"><span><p>Dauer</p></span></div>
+          <div class="e-list__item-text"><span><p>75 Minuten</p></span></div>
+        </li>
+        </main>
+        """
+        baseline = museum_koenig.events_from_html(listing)
+        events = museum_koenig.events_from_html(listing, detail_fetcher=lambda _url: detail)
+
+        self.assertEqual([event_id(event) for event in events], [event_id(event) for event in baseline])
+        self.assertEqual([event["time"] for event in events], ["18:30–19:45", "20:00–21:15"])
+        self.assertEqual(
+            [event["end_at"] for event in events],
+            ["2026-08-08T19:45+02:00", "2026-08-08T21:15+02:00"],
+        )
+        incomplete_detail = detail.replace("<p>75 Minuten</p>", "").replace("</main>", "<p>60 Minuten</p></main>")
+        without_duration = museum_koenig.events_from_html(listing, detail_fetcher=lambda _url: incomplete_detail)
+        self.assertTrue(all(not event["end_at"] for event in without_duration))
+
     def test_museum_koenig_does_not_mislabel_free_tour_plus_paid_entry(self):
         detail = """
         <main><p>Jeden Sonntag zeigen wir Lieblingsorte im Museum.</p>

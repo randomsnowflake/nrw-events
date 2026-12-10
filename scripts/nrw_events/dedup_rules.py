@@ -130,6 +130,7 @@ _REVIEWED_OCCURRENCE_SOURCE_TITLE_ALIASES = {
 _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "theater-bonn-werther": "theater-bonn",
     "bonn-operngala-aids-stiftung-2026": "bonn-de-events",
+    "bonn-daniel-hope-tauftagskonzert-2026": "bonn-de-events",
     "lannesdorf-fahrrad-selbsthilfe-werkstatt": "repair-cafes-bonn",
 }
 

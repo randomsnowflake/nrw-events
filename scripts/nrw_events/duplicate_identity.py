@@ -187,6 +187,23 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
         and str(event.get("start_date") or event.get("date")) in {"2026-10-03", "2026-10-04"}
     ):
         return "bonn-telekom-dome-maedelsflohmarkt-2026"
+    # The two detail pages link to the same ticket (403) for this Tauftag concert.
+    if (
+        source_id in {"beethoven-haus-bonn", "bonn-de-events"}
+        and _date_bounds(event) == (date(2026, 12, 17), date(2026, 12, 17))
+        and _same_explicit_start(str(event.get("start_at") or ""), "2026-12-17T20:00+01:00")
+    ):
+        link = _normalized_link_key(event.get("link", ""))
+        if (
+            source_id == "beethoven-haus-bonn"
+            and link.startswith("https://www.beethoven.de/de/termine/view/5132196155228160/")
+        ) or (
+            source_id == "bonn-de-events"
+            and venue.startswith("beethovenhalle")
+            and link == ("https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                         "extern/Internationale-Stars-am-Rhein-Klassik-fuer-Bonn")
+        ):
+            return "bonn-daniel-hope-tauftagskonzert-2026"
     # The city and the theatre use different names for the 13th AIDS gala.
     if (
         (source_id, title) in {

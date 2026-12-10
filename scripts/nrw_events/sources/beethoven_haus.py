@@ -19,6 +19,7 @@ _CATEGORY = "konzert klassik kammermusik museum"
 _TRUST = 1.0
 _VENUE = "Beethoven-Haus Bonn"
 _HALL = "Kammermusiksaal Beethoven-Haus"
+_BEETHOVENHALLE = "Beethovenhalle, Großer Saal"
 _ITEM = re.compile(
     r'<div class="js-event-item[^"]*\bevent-item-(?P<day>\d{8})\b[^"]*"[^>]*>'
     r'\s*<a href="(?P<href>/de/termine/view/[^"]+)"[^>]*>(?P<body>.*?)</a>',
@@ -69,11 +70,12 @@ def _parse_detail(html: str, _event: dict | None = None) -> dict:
     descriptions = [block for block in blocks if block and not _PRICE.match(block)]
     price = next((block for block in blocks if _PRICE.match(block)), "")
     description = text.concise_description(descriptions[0]) if descriptions else ""
-    return {
-        "description": description,
-        "price": price,
-        "venue": _HALL if re.search(r"\bKammermusiksaal\b", description) else "",
-    }
+    venue = ""
+    if any(block.startswith(_BEETHOVENHALLE) for block in blocks):
+        venue = _BEETHOVENHALLE
+    elif re.search(r"\bKammermusiksaal\b", description):
+        venue = _HALL
+    return {"description": description, "price": price, "venue": venue}
 
 
 def _merge_detail(event: dict, context: dict) -> dict:

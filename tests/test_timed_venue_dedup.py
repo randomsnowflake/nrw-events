@@ -62,6 +62,40 @@ class TimedVenueDedupTests(unittest.TestCase):
         self.assertEqual(set(merged.source_links), {theatre["link"], civic["link"]})
         self.assertEqual((merged.time, merged.price), ("19:00–21:30", "49–159 €"))
 
+    def test_daniel_hope_concert_keeps_the_civic_timing_and_both_source_links(self):
+        from nrw_events.deduplication import deduplicate
+        from nrw_events.identity import event_id
+        from nrw_events.validation import validate_event
+
+        start = "2026-12-17T20:00+01:00"
+        organiser = _event(
+            "Weihnachten mit Daniel Hope", "Beethovenhalle, Großer Saal", "Bonn",
+            "Beethoven-Haus Bonn", start, source_id="beethoven-haus-bonn", category_key="concert",
+            link="https://www.beethoven.de/de/termine/view/5132196155228160/Weihnachten%20mit%20Daniel%20Hope",
+        )
+        civic = _event(
+            "Internationale Stars am Rhein: Klassik für Bonn", "Beethovenhalle, Großer Saal",
+            "Bonn", "Bonn.de Events", start, source_id="bonn-de-events", category_key="concert",
+            link=("https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                  "extern/Internationale-Stars-am-Rhein-Klassik-fuer-Bonn.php"),
+            time="20:00–22:00", end_at="2026-12-17T22:00+01:00",
+        )
+
+        self.assertDuplicate(organiser, civic)
+        for change in (
+            {"link": organiser["link"].replace("5132196155228160", "123")},
+            {"start_at": "2026-12-17T21:00+01:00", "time": "21:00"},
+        ):
+            self.assertFalse(events_are_duplicates(civic, {**organiser, **change}))
+
+        first, second = validate_event(organiser), validate_event(civic)
+        for pair in ([first, second], [second, first]):
+            [merged] = deduplicate(pair)
+            self.assertEqual(event_id(merged), event_id(second))
+            self.assertIn(event_id(first), merged.previous_event_ids)
+            self.assertEqual(set(merged.source_links), {organiser["link"], civic["link"]})
+            self.assertEqual((merged.time, merged.end_at), ("20:00–22:00", civic["end_at"]))
+
     def test_ampersand_and_und_name_one_performance_when_only_one_listing_has_a_clock(self):
         self.assertDuplicate(
             _event(
