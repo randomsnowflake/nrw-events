@@ -272,6 +272,31 @@ class BonnFoodSourceTests(unittest.TestCase):
         self.assertEqual(events[1]["price"], "54 EUR")
         self.assertEqual(events[0]["city"], "Bonn")
 
+    def test_biertasting_reads_july_programme_heading(self):
+        html = """
+        <p>Terminliste Tastings bis Juli 2027</p>
+        <div>Ort: Atelier Zwei Zwei Drei, Mainzer Str. 223, Bonn-Mehlem</div>
+        <div>Preis: 39€ p.P.</div>
+        <div>Freitag, 22. Januar                                 8 Biere &#8211; 8 Stile (39€)</div>
+        <h2>Informationen &amp; Links</h2>
+        """
+        events = bonn_food.events_from_biertasting(html)
+        self.assert_food_events(events, 1)
+        self.assertEqual(events[0]["start_date"], "2027-01-22")
+        # A July programme starts the previous autumn; a row whose weekday contradicts its date is dropped.
+        season = bonn_food.events_from_biertasting(html.replace(
+            "<div>Freitag, 22. Januar",
+            "<div>Freitag, 18. Dezember Winterbiere (39€)</div>"
+            "<div>Samstag, 22. Januar Falscher Wochentag (39€)</div>"
+            "<div>Freitag, 22. Januar",
+        ))
+        self.assertEqual(sorted(e["start_date"] for e in season), ["2026-12-18", "2027-01-22"])
+        self.assertEqual(events[0]["time"], "20:00–23:00")
+        self.assertEqual(events[0]["price"], "39 EUR")
+        self.assertEqual(events[0]["venue"], "Atelier Zwei Zwei Drei")
+        self.assertEqual(events[0]["venue_address"], "Mainzer Str. 223, Bonn-Mehlem")
+        self.assertEqual(bonn_food.events_from_biertasting(html.replace("Juli 2027", "Winter 2027")), [])
+
     def test_ludwigs_uses_detail_time_and_description(self):
         listing = """
         <div class="card no-r"><div class="card-media"><a href="/veranstaltungen/termin/2026/09/wine-dine"></a></div>
