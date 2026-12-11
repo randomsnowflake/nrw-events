@@ -362,7 +362,7 @@ def events_from_vomfass(html: str, detail_fetcher: Callable[[str], str] | None =
 def events_from_biertasting(html: str) -> list:
     text = rc.clean(html)
     section = _between(text, "Terminliste Tastings", "Informationen & Links")
-    year_match = re.search(r"bis\s+Dezember\s+(20\d{2})", section, re.I)
+    year_match = re.search(r"^\s*bis\s+(?:Dezember|Juli)\s+(20\d{2})\b", section, re.I)
     if not year_match:
         return []
     year = int(year_match.group(1))
