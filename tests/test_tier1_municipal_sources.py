@@ -1,9 +1,11 @@
+import json
 import unittest
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
 from nrw_events import common, config
+from nrw_events.identity import event_id
 from nrw_events.sources import SOURCE_SPECS, regional_ionas4, regional_sitekit
 
 from tests.helpers import patch_window
@@ -411,6 +413,71 @@ class SitekitPaginationTests(unittest.TestCase):
 
         self.assertEqual(event["time"], "")
         self.assertTrue(event["all_day"])
+
+    def test_wesseling_adds_only_linked_detail_occurrences_missing_from_the_listing(self):
+        patch_window(self, datetime(2026, 12, 11), datetime(2027, 1, 7))
+        page = "https://www.wesseling.de/veranstaltungskalender/polarexpress.php"
+        saturday = f"{page}?sp%3AstartDateKey=2026-12-12"
+        sunday = f"{page}?sp%3AstartDateKey=2026-12-13"
+
+        def teaser(link, day, start):
+            return (
+                f'<article class="SP-Teaser"><a class="SP-Teaser__inner" href="{link}">'
+                '<h4 class="SP-Teaser__headline">Sonderfahrten mit dem Polarexpress</h4>'
+                '<span class="SP-Scheduling__begin">'
+                f'<span class="SP-Scheduling__date">{day}.12.2026</span>'
+                f'<span class="SP-Scheduling__time">{start}</span>'
+                '<span class="SP-Scheduling__dash">–</span>'
+                '<span class="SP-Scheduling__time">18:00</span></span>'
+                '<div class="SP-Teaser__abstract">KBEF Weihnachtsmarkt</div></a></article>'
+            )
+
+        weekend = {
+            "@type": "Event", "url": page, "name": "Sonderfahrten mit dem Polarexpress der KBEF mit Weihnachtsmarkt",
+            "eventStatus": "https://schema.org/EventScheduled",
+            "eventSchedule": [
+                {"@type": "Schedule", "repeatCount": 1, "startDate": day, "endDate": day,
+                 "startTime": "12:00", "endTime": "18:00"}
+                for day in ("2026-12-12", "2026-12-13", "2026-12-14")
+            ],
+        }
+        suffix = (
+            '<div class="SP-Paragraph"><p>Am Samstag und Sonntag gibt es Sonderfahrten und einen Weihnachtsmarkt.</p></div>'
+            f'<script type="application/ld+json">{json.dumps(weekend)}</script>'
+        )
+        detail = (
+            '<ul class="SP-EventInformation__moreDates__list">'
+            f'<li class="SP-EventInformation__moreDates__item"><a href="{sunday}">13.12.26</a></li></ul>'
+            + suffix
+        )
+        listing = teaser(saturday, 12, "12:00")
+        calendars = [("Wesseling", "sitekit-wesseling", "https://www.wesseling.de/events", 0.86)]
+
+        for rows, source, expected_clock in (
+            (listing, detail, "12:00"),
+            (listing + teaser(sunday, 13, "13:00"), detail, "13:00"),
+            (listing, suffix, None),
+            (listing, detail.replace('"startTime": "12:00"', '"startTime": "11:00"', 1), None),
+        ):
+            with self.subTest(expected_clock=expected_clock, rows=len(rows), has_link=source != suffix):
+                with mock.patch.object(regional_sitekit, "_CALENDARS", calendars), mock.patch.object(
+                    common, "fetch_url", return_value=rows,
+                ), mock.patch.object(common, "fetch_detail_url", return_value=source):
+                    events = regional_sitekit.fetch()
+
+                original = events[0]
+                self.assertEqual(original["link"], saturday)
+                self.assertEqual(original["start_at"], "2026-12-12T12:00+01:00")
+                self.assertEqual(original["end_at"], "2026-12-12T18:00+01:00")
+                if expected_clock is None:
+                    self.assertEqual(len(events), 1)
+                    continue
+                self.assertEqual(len(events), 2)
+                extra = events[1]
+                self.assertEqual(extra["link"], sunday)
+                self.assertEqual(extra["start_at"], f"2026-12-13T{expected_clock}+01:00")
+                self.assertEqual(extra["end_at"], "2026-12-13T18:00+01:00")
+                self.assertNotEqual(event_id(extra), event_id(original))
 
     def test_sitekit_enriches_ambiguous_teasers_from_visible_detail_copy(self):
         listing = (

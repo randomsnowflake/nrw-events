@@ -4,9 +4,11 @@ import os
 import re
 import time
 import urllib.parse
+from datetime import datetime
 from functools import partial
 
 from .. import common, components, richtext
+from ..jsonld import jsonld_event_status
 from . import regional_common as rc
 
 _SOURCE = "SiteKit regional"
@@ -113,7 +115,10 @@ def fetch() -> list:
             for host, rows in groups.items()
         ])
         for index, event in enriched:
-            events[index] = event
+            if index is None:
+                events.append(event)
+            else:
+                events[index] = event
     else:
         events = _enrich_details(events)
     for event in events:
@@ -137,22 +142,30 @@ def fetch() -> list:
 
 def _enrich_group(indexed_events: list, deadline: float) -> list:
     rows = _enrich_details([event for _index, event in indexed_events], batch_timeout=deadline - time.monotonic())
-    return [(indexed[0], row) for indexed, row in zip(indexed_events, rows, strict=True)]
+    count = len(indexed_events)
+    originals = [(indexed[0], row) for indexed, row in zip(indexed_events, rows[:count], strict=True)]
+    return originals + [(None, row) for row in rows[count:]]
 
 
 def _enrich_details(events: list, *, batch_timeout: float = 120) -> list:
-    return rc.enrich_descriptions(
+    linked_schedules = {}
+
+    def extract_context(html: str, event: dict) -> dict:
+        if _has_dated_wesseling_teaser(event):
+            linked_schedules[event["link"]] = _linked_occurrence_times(html, event)
+        return _detail_context(html, event.get("city", ""), event.get("title", ""))
+
+    events = rc.enrich_descriptions(
         events,
         source=_SOURCE,
         cache_namespace="regional-sitekit-detail",
-        extract_context=lambda html, event: _detail_context(
-            html, event.get("city", ""), event.get("title", ""),
-        ),
+        extract_context=extract_context,
         fallback=lambda event: event.get("description", ""),
         needs_enrichment=lambda event: (
             event.get("description_source") == "generated"
             or not event.get("venue")
             or event.get("category_key") == "other"
+            or _has_dated_wesseling_teaser(event)
         ),
         detail_fetcher=lambda url: common.fetch_detail_url(
             url,
@@ -166,6 +179,126 @@ def _enrich_details(events: list, *, batch_timeout: float = 120) -> list:
         # Brühl and starves every later municipality of structured venues.
         batch_timeout=batch_timeout,
     )
+    # Keep separately listed teasers, even if the detail reports another clock.
+    listed = {
+        (_page_url_without_query(event["link"]), event["start_date"])
+        for event in events if _has_dated_wesseling_teaser(event)
+    }
+    additional = []
+    for event in events:
+        for link, start, end in linked_schedules.get(event.get("link"), []):
+            key = (_page_url_without_query(link), start.date().isoformat())
+            if key not in listed:
+                additional.append(_additional_occurrence(event, link, start, end))
+                listed.add(key)
+    return [*events, *additional]
+
+
+def _page_url_without_query(link: str) -> str:
+    parts = urllib.parse.urlsplit(link)
+    return parts._replace(query="", fragment="").geturl()
+
+
+def _date_key(link: str) -> str:
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)
+    dates = query.get("sp:startDateKey", [])
+    return dates[0] if len(dates) == 1 else ""
+
+
+def _has_dated_wesseling_teaser(event: dict) -> bool:
+    if event.get("source_id") != "sitekit-wesseling" or not event.get("start_date"):
+        return False
+    return _date_key(event.get("link", "")) == event["start_date"]
+
+
+def _same_detail_url(page: str, href: object) -> str:
+    if not isinstance(href, str) or not href.strip():
+        return ""
+    try:
+        link = rc.abs_url(page, href)
+        return link if _page_url_without_query(link) == page else ""
+    except ValueError:
+        return ""
+
+
+def _linked_occurrence_times(html: str, event: dict) -> list[tuple[str, datetime, datetime]]:
+    page = _page_url_without_query(event["link"])
+    items = [
+        item for item in common.jsonld_event_items(html, optional=True)
+        if _same_detail_url(page, item.get("url"))
+    ]
+    if len(items) != 1 or jsonld_event_status(items[0].get("eventStatus")) or event.get("status") != "scheduled":
+        return []
+
+    links = {}
+    for entry in rc.class_tag_blocks(html, "li", "SP-EventInformation__moreDates__item"):
+        anchor = re.search(r"<a\b[^>]*>", entry, re.I)
+        if not anchor:
+            continue
+        link = _same_detail_url(page, rc.html_attribute(anchor[0], "href"))
+        if link and (day := _date_key(link)):
+            links[day] = link
+
+    schedules = items[0].get("eventSchedule")
+    if not links or not isinstance(schedules, list):
+        return []
+    times = {}
+    for schedule in schedules:
+        if not isinstance(schedule, dict) or schedule.get("repeatCount", 1) != 1 or schedule.get("repeatFrequency"):
+            continue
+        day = schedule.get("startDate")
+        if not isinstance(day, str) or day != schedule.get("endDate"):
+            continue
+        start = _schedule_time(day, schedule.get("startTime"))
+        end = _schedule_time(day, schedule.get("endTime"))
+        if start and end and start < end:
+            times.setdefault(day, set()).add((start, end))
+
+    # Require the detail schedule to corroborate the teaser's existing clock.
+    start = common.parse_iso_date(event.get("start_at", ""))
+    end = common.parse_iso_date(event.get("end_at", ""))
+    if times.get(event["start_date"]) != {(start, end)}:
+        return []
+    return [
+        (links[day], start, end)
+        for day, slots in times.items()
+        if day in links and day != event["start_date"] and len(slots) == 1
+        for start, end in slots
+        if common.window_contains(start, end)
+    ]
+
+
+def _schedule_time(day: str, clock: object) -> datetime | None:
+    if not isinstance(clock, str) or not re.fullmatch(r"\d{2}:\d{2}", clock) or clock == "00:00":
+        return None
+    try:
+        return datetime.fromisoformat(f"{day}T{clock}")
+    except ValueError:
+        return None
+
+
+def _additional_occurrence(event: dict, link: str, start: datetime, end: datetime) -> dict:
+    day = start.date().isoformat()
+    time_text = f"{start:%H:%M}–{end:%H:%M}"
+    additional = {
+        **event,
+        "link": link,
+        "date": day,
+        "start_date": day,
+        "end_date": day,
+        "start_at": start.replace(tzinfo=common.LOCAL_TIMEZONE).isoformat(timespec="minutes"),
+        "end_at": end.replace(tzinfo=common.LOCAL_TIMEZONE).isoformat(timespec="minutes"),
+        "time": time_text,
+        "all_day": False,
+        "ongoing": False,
+    }
+    if additional.get("description_source") == "generated":
+        description = common.factual_event_description(
+            event["title"], date_value=start, time_text=time_text,
+            venue=event.get("venue", ""), city=event["city"],
+        )
+        additional.update(description=description, description_html=richtext.from_plain_text(description))
+    return additional
 
 
 def _correct_categories(events: list) -> list:
