@@ -283,6 +283,14 @@ class BonnFoodSourceTests(unittest.TestCase):
         events = bonn_food.events_from_biertasting(html)
         self.assert_food_events(events, 1)
         self.assertEqual(events[0]["start_date"], "2027-01-22")
+        # A July programme starts the previous autumn; a row whose weekday contradicts its date is dropped.
+        season = bonn_food.events_from_biertasting(html.replace(
+            "<div>Freitag, 22. Januar",
+            "<div>Freitag, 18. Dezember Winterbiere (39€)</div>"
+            "<div>Samstag, 22. Januar Falscher Wochentag (39€)</div>"
+            "<div>Freitag, 22. Januar",
+        ))
+        self.assertEqual(sorted(e["start_date"] for e in season), ["2026-12-18", "2027-01-22"])
         self.assertEqual(events[0]["time"], "20:00–23:00")
         self.assertEqual(events[0]["price"], "39 EUR")
         self.assertEqual(events[0]["venue"], "Atelier Zwei Zwei Drei")
