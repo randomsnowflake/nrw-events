@@ -10,6 +10,26 @@ from nrw_events.validation import canonicalize_event
 
 
 class DetailEnrichmentTests(unittest.TestCase):
+    def test_harmonie_keeps_pickup_price_conditions_from_exact_event(self):
+        raw = self.event(
+            title="Luis’ Lullaby + The Ladies - „Christmas Special“",
+            link="https://www.harmonie-bonn.de/veranstaltung/luis-lullaby-the-ladies-christmas-special/",
+            source_id="harmonie-bonn", score=0.9,
+        )
+        html = """
+        <h1>LUIS’ LULLABY + THE LADIES &#8211; „Christmas Special“</h1>
+        <p>*Exkl. Harmonie Abholpreis:</p><h3>30,00 €</h3>
+        <a class="ticketbutton">Online-Tickets zzgl. Gebühren</a>
+        <p>*Exklusiver Abholpreis in der Harmonie bis 1 Tag vor Veranstaltungsbeginn.</p>
+        """
+        context = detail_enrichment.extract_detail_context(html, raw)
+        event = canonicalize_event(detail_enrichment.apply_detail_context(raw, context))
+        self.assertEqual(event.admission["amount"], 30)
+        self.assertEqual(event.admission["note"], context["price"])
+        self.assertIn("bis einen Tag vor dem Konzert", event.admission["note"])
+        self.assertIn("Online-Tickets zzgl. Gebühren", event.admission["note"])
+        self.assertEqual(detail_enrichment.extract_detail_context(html, {**raw, "title": "Anderes Konzert"})["price"], "")
+
     def test_kult41_detail_uses_only_matching_event_admission_and_concert_tag(self):
         raw = self.event(
             title="Band und DJ", link="https://kult41.de/events/band-und-dj", source_id="kult41",

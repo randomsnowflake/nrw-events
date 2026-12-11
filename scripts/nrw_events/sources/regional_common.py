@@ -313,6 +313,10 @@ def enrich_descriptions(
             continue
         link = (event.get("link") or "").strip()
         remaining = deadline - time.monotonic()
+        if link and link not in html_by_link and link not in failed_links and remaining < 3.0:
+            result = getattr(common._SOURCE_CONTEXT, "result", None)
+            if result is not None:
+                result.detail_deadline_skipped_event_count += 1
         if link and link not in html_by_link and link not in failed_links and remaining >= 3.0:
             try:
                 request_timeout = (

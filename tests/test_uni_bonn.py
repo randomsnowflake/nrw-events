@@ -128,6 +128,8 @@ class UniBonnSourceTests(unittest.TestCase):
         self.assertTrue(fetch.call_args.kwargs["brightdata_fallback"])
         self.assertEqual(fetch.call_args.kwargs["allowed_hosts"], ("www.uni-bonn.de",))
         self.assertIn(403, fetch.call_args.kwargs["fallback_statuses"])
+        self.assertEqual(fetch.call_args.kwargs["retry_attempts"], 1)
+        self.assertLess(fetch.call_args.kwargs["timeout"], 15)
 
     def test_detail_failure_keeps_complete_ical_record(self):
         with patch.object(common, "log_source_error"):

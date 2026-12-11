@@ -116,6 +116,26 @@ def _springmaus_visitor_facts(document: str, event: RawEvent) -> DetailContext |
     return context
 
 
+def _harmonie_pickup_price(document: str, event: RawEvent) -> str:
+    """Read the advertised local pickup price and its purchase conditions."""
+    title = re.search(r"<h1\b[^>]*>(.*?)</h1>", document, re.I | re.S)
+    if not title or comparison_text(common.clean_html(title[1])) != comparison_text(event.get("title", "")):
+        return ""
+    amount = re.search(
+        r"<p>\s*\*?Exkl\. Harmonie Abholpreis:\s*</p>\s*"
+        r"<h3>\s*(\d+(?:[,.]\d{2})?)\s*(?:€|&euro;)\s*</h3>",
+        document, re.I,
+    )
+    if not amount:
+        return ""
+    price = f"{amount[1]} € Abholpreis in der Harmonie"
+    if re.search(r"Abholpreis in der Harmonie bis 1 Tag vor Veranstaltungsbeginn", document, re.I):
+        price += " bis einen Tag vor dem Konzert"
+    if re.search(r"Online-Tickets zzgl\. Gebühren", document, re.I):
+        price += ". Online-Tickets zzgl. Gebühren"
+    return price + "."
+
+
 def _arp_museum_subline_price(document: str, event: RawEvent) -> str:
     """Prefer Arp Museum's exact event-headline admission over plugin metadata."""
     if str(event.get("source_id") or "").casefold() != "arp-museum":

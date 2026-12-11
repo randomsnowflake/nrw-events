@@ -38,6 +38,7 @@ SPECS = (
     DetailSpec("theater-marabu.de", repeated=True),
     DetailSpec("kult41.de", supplement=sites._kult41_event_facts),
     DetailSpec("arpmuseum.org", price=sites._arp_museum_subline_price),
+    DetailSpec("harmonie-bonn.de", price=sites._harmonie_pickup_price),
     DetailSpec("springmaus-theater.de", supplement=sites._springmaus_visitor_facts),
     DetailSpec("bornheim.de", supplement=sites._bornheim_event_facts),
     DetailSpec("events.click-around.systems", sites._clickaround_detail_context, block_generic=True),

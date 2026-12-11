@@ -126,13 +126,13 @@ def extract_detail_context(document: str, event: RawEvent) -> DetailContext:
     )
     exact_description, exact_description_html = _exact_jsonld_description(document, event)
     tribe_price = _tribe_price(document)
-    arp_subline_price = source_price(document, event)
+    source_detail_price = source_price(document, event)
     context: DetailContext = {
         "description": description,
         "description_html": description_html,
         "exact_description": exact_description,
         "exact_description_html": exact_description_html,
-        "price": arp_subline_price or _product_meta_price(parser) or _first(parser.item_values, "price") or _visible_labeled_value(
+        "price": source_detail_price or _product_meta_price(parser) or _first(parser.item_values, "price") or _visible_labeled_value(
             document, "Preis", "Preise", "Kosten", "Eintritt",
         ) or template_price(document),
         # A bare itemprop=name may be the event title, organizer or venue.  It
@@ -153,7 +153,7 @@ def extract_detail_context(document: str, event: RawEvent) -> DetailContext:
         # A calendar's visitor-facing event cost is stronger evidence than its
         # generated JSON-LD. Plugins can retain a default currency there even
         # while rendering the organizer's complete price correctly.
-        if structured_price is not None and not tribe_price and not arp_subline_price:
+        if structured_price is not None and not tribe_price and not source_detail_price:
             context["price"] = structured_price
         location = item.get("location")
         if isinstance(location, list):

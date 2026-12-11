@@ -1,6 +1,8 @@
 import unittest
+from itertools import permutations
 
 from nrw_events import report
+from nrw_events.identity import event_id
 
 
 def _event(**updates):
@@ -215,6 +217,51 @@ class ReviewedSourceConflictDedupTests(unittest.TestCase):
     def test_other_bonn_fotowalk_at_another_time_stays_apart(self):
         other = _bonn_fotowalk(start_at="2026-10-30T10:00+01:00", end_at="", time="10:00")
         self.assertEqual(len(report.deduplicate([_institut_fotowalk(), other])), 2)
+
+    def test_january_walk_keeps_organizer_meeting_point_and_both_aliases(self):
+        city_calendar = "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+        confirmed = _day(
+            "2027-01-07", "2027-01-07T17:30+01:00", "2027-01-07T19:00+01:00",
+            title="Medizinverbrechen und NS-Krankenmorde in Bonn",
+            source="Bonn.de Events", source_id="bonn-de-events", category_key="outdoor",
+            venue="Treffpunkt: Café im Park", venue_address="Kaiser-Karl-Ring 20, Bonn",
+            link=city_calendar + "gedenkstaette/medizinverbrechen-und-ns-krankenmorde-in-bonn",
+        )
+        city_copy = confirmed | {
+            "title": "kostenloser Stadtrundgang", "venue": "Bundeskunsthalle",
+            "end_at": "2027-01-07T19:15+01:00", "link": city_calendar + "extern/kostenloser-Stadtrundgang-",
+        }
+        museum_copy = city_copy | {
+            "title": "Historischer Stadtrundgang I", "source": "Bundeskunsthalle", "source_id": "bundeskunsthalle",
+            "link": "https://www.bundeskunsthalle.de/veranstaltungen/detail/10504",
+        }
+        for order in permutations([confirmed, city_copy, museum_copy]):
+            [event] = report.deduplicate(list(order))
+            self.assertEqual(event_id(event), event_id(confirmed))
+            self.assertEqual(event["end_at"], confirmed["end_at"])
+            self.assertEqual(event["venue_address"], confirmed["venue_address"])
+            self.assertEqual(set(event["previous_event_ids"]), {event_id(city_copy), event_id(museum_copy)})
+        other = city_copy | {"start_at": "2027-01-07T15:00+01:00", "time": "15:00"}
+        self.assertEqual(len(report.deduplicate([confirmed, other])), 2)
+
+    def test_all_day_installation_absorbs_city_mirror_but_not_a_timed_visit(self):
+        run = _event(
+            date="2026-12-06", start_date="2026-12-06", end_date="2027-01-24",
+            title="Ei Arakawa-Nash Mega Please Draw Freely", all_day=True,
+            source="Bundeskunsthalle", source_id="bundeskunsthalle", category_key="exhibition",
+            venue="Bundeskunsthalle", venue_id="bundeskunsthalle",
+            link="https://www.bundeskunsthalle.de/en/ei-arakawa-nash",
+        )
+        mirror = run | {
+            "date": "2026-12-11", "start_date": "2026-12-11", "end_date": "2026-12-11",
+            "title": "Mega Please Draw Freely von und mit Ei Arakawa-Nash", "source": "Bonn.de Events",
+            "source_id": "bonn-de-events",
+            "link": "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                    "extern/Mega-Please-Draw-Freely-von-und-mit-Ei-Arakawa-Nash-",
+        }
+        self.assert_folds_into(run, mirror, end_date="2027-01-24", previous_event_ids=[event_id(mirror)])
+        timed = mirror | {"all_day": False, "start_at": "2026-12-11T13:00+01:00", "time": "13:00"}
+        self.assertEqual(len(report.deduplicate([run, timed])), 2)
 
 
 if __name__ == "__main__":

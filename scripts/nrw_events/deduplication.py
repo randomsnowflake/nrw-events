@@ -156,6 +156,8 @@ def deduplicate(
     link_identity_counts = _impl_dedup_index._link_identity_counts(events)
 
     def merge_preferred(current: CanonicalEvent, candidate: CanonicalEvent) -> CanonicalEvent:
+        current_walk_priority = _impl_duplicate_identity._medical_history_walk_priority(current)
+        candidate_walk_priority = _impl_duplicate_identity._medical_history_walk_priority(candidate)
         reviewed_owner_pair = (
             _impl_duplicate_identity._reviewed_occurrence_alias_matches(current, candidate)
             and {current.get("source"), candidate.get("source")}
@@ -164,7 +166,11 @@ def deduplicate(
         confirmed_source = _impl_dedup_rules._REVIEWED_SOURCE_CONFLICT_FAMILIES.get(
             _impl_duplicate_identity._reviewed_occurrence_alias_family(current), ""
         )
-        if reviewed_owner_pair:
+        if current_walk_priority and candidate_walk_priority:
+            winner, duplicate = (
+                (candidate, current) if candidate_walk_priority > current_walk_priority else (current, candidate)
+            )
+        elif reviewed_owner_pair:
             winner, duplicate = (
                 (current, candidate)
                 if current.get("source") == "Bonn.de Events"
@@ -222,7 +228,7 @@ def deduplicate(
                 (candidate, current)
                 if candidate_wins else (current, candidate)
             )
-        protect_authoritative_schedule = (
+        protect_authoritative_schedule = bool(current_walk_priority and candidate_walk_priority) or (
             _impl_duplicate_identity._secondary_calendar_schedule_matches(winner, duplicate)
         ) or (
             _impl_duplicate_identity._reviewed_telekom_market_occurrence_matches(winner, duplicate)

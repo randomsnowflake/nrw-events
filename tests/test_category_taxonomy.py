@@ -20,6 +20,12 @@ from nrw_events.validation import validate_event
 
 
 class CategoryTaxonomyTests(unittest.TestCase):
+    def test_staged_farce_outranks_wordplay_about_wine(self):
+        description = "Eva Eiselt zeigt eine tragikomische Weihnachtsfarce in ihrer Paraderolle als Udo Fröhliche."
+        self.assertEqual(categorize_event("", 'Eva Eiselt: "Wein achten"', description)["key"], "stage")
+        self.assertEqual(categorize_event("", "Weinprobe im Kulturstall", description)["key"], "food")
+        self.assertEqual(categorize_event("", "Wein ins Wochenende", "Eine kleine Farce im Weingut.")["key"], "food")
+
     def test_explicit_roleplaying_round_beats_cinema_metaphor(self):
         description = "Pen & Paper ist Kino im Kopf. Wir spielen ein gemeinsames Abenteuer."
         self.assertEqual(categorize_event("", "Pen & Paper-Rollenspielrunde: Mausritter", description)["key"], "activities")

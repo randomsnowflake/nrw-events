@@ -135,6 +135,25 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
 }
 
 
+# The listings name the same 7 January tour and registration contact.
+# The Gedenkstätte's own listing supplies the meeting point and schedule.
+_BONN_MEDICAL_HISTORY_WALK_PUBLISHERS = {
+    ("bonn-de-events", "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+     "extern/kostenloser-Stadtrundgang-"): 1,
+    ("bundeskunsthalle", "https://www.bundeskunsthalle.de/veranstaltungen/detail/10504"): 2,
+    ("bonn-de-events", "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+     "gedenkstaette/medizinverbrechen-und-ns-krankenmorde-in-bonn"): 3,
+}
+
+_ARAKAWA_INSTALLATION_PUBLISHERS = {
+    ("bundeskunsthalle", "eiarakawanashmegapleasedrawfreely"):
+        "https://www.bundeskunsthalle.de/en/ei-arakawa-nash",
+    ("bonn-de-events", "megapleasedrawfreelyvonundmiteiarakawanash"):
+        "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+        "extern/Mega-Please-Draw-Freely-von-und-mit-Ei-Arakawa-Nash-",
+}
+
+
 #: Organisers publishing their own complete programme across several stages or
 #: rooms (single-venue organisers are recognised by venue ID = source ID).
 #: Reviewed 2026-11-07 from the feed's sources with two to eight venues.

@@ -109,7 +109,10 @@ def _merge_duplicate_metadata(
     )
     duplicate_alias = (
         event_id(duplicate)
-        if winner.get("source") != duplicate.get("source")
+        if (
+            winner.get("source") != duplicate.get("source")
+            or _impl_duplicate_identity._reviewed_source_conflict_matches(winner, duplicate)
+        )
         and event_id(duplicate) != event_id(winner)
         and redirectable
         else ""

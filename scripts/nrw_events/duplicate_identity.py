@@ -165,6 +165,17 @@ def _performer_appearance_matches(left: Mapping[str, Any], right: Mapping[str, A
     return False
 
 
+def _medical_history_walk_priority(event: Mapping[str, Any]) -> int:
+    if (
+        str(event.get("start_date") or event.get("date") or "")[:10] != "2027-01-07"
+        or _date_bounds(event) != (date(2027, 1, 7), date(2027, 1, 7))
+        or not _same_explicit_start(str(event.get("start_at") or ""), "2027-01-07T17:30+01:00")
+    ):
+        return 0
+    key = (str(event.get("source_id") or ""), _normalized_link_key(event.get("link", "")))
+    return _impl_dedup_rules._BONN_MEDICAL_HISTORY_WALK_PUBLISHERS.get(key, 0)
+
+
 def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     """Return a source-backed identity for a reviewed civic calendar mismatch."""
     if _normalized_city(event.get("city", "")) != "bonn":
@@ -173,6 +184,18 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     source_id = str(event.get("source_id") or "").strip()
     title = normalize_title(event.get("title", ""))
     venue = _venue_comparison_text(event)
+    if _medical_history_walk_priority(event):
+        return "bonn-medical-history-walk-2027-01-07"
+    installation_link = _impl_dedup_rules._ARAKAWA_INSTALLATION_PUBLISHERS.get((source_id, title))
+    if (
+        installation_link
+        and _normalized_link_key(event.get("link", "")) == installation_link
+        and event.get("venue_id") == "bundeskunsthalle"
+        and event.get("category_key") == "exhibition"
+        and event.get("all_day") is True
+        and not (event.get("start_at") or event.get("time") or event.get("dated_sessions"))
+    ):
+        return "bonn-arakawa-installation"
     place_copy = comparison_text(
         f"{event.get('venue', '')} {event.get('description', '')}"
     )
@@ -269,6 +292,11 @@ def _reviewed_occurrence_alias_matches(left: Mapping[str, Any], right: Mapping[s
 def _reviewed_source_conflict_matches(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
     """Fold a reviewed family across one publisher's wrong clock or house number."""
     family = _reviewed_occurrence_alias_family(left)
+    if family == "bonn-medical-history-walk-2027-01-07":
+        return bool(
+            family == _reviewed_occurrence_alias_family(right)
+            and _medical_history_walk_priority(left) != _medical_history_walk_priority(right)
+        )
     return bool(
         family in _impl_dedup_rules._REVIEWED_SOURCE_CONFLICT_FAMILIES
         and family == _reviewed_occurrence_alias_family(right)

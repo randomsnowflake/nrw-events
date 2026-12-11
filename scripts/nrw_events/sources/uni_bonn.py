@@ -59,7 +59,9 @@ def _fetch_detail(url: str) -> str:
     return common.fetch_detail_url(
         url,
         cache_namespace=_CACHE_NAMESPACE,
-        timeout=15,
+        # A slow optional page must leave time for later occurrences.
+        timeout=6,
+        retry_attempts=1,
         brightdata_fallback=True,
         allowed_hosts=_ALLOWED_HOSTS,
         fallback_statuses=_RECOVERABLE_HTTP_STATUSES,

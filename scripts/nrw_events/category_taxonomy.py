@@ -1006,6 +1006,19 @@ def categorize_event(
     best_hint_matches = evidence.hint_matches
 
     if (
+        best_key == "food"
+        and re.search(r"\b(?:weihnachts|theater)?farce\b", description_comparison)
+        and re.search(r"\b(?:paraderolle|buehnenprogramm|auffuehrung|vorstellung)\b", description_comparison)
+        and not re.search(r"\b(?:weinprobe|weinverkostung|weintasting|menue|dinner|degustation)\b", title_comparison)
+    ):
+        return {
+            "key": "stage",
+            "label": CATEGORY_BY_KEY["stage"]["label"],
+            "confidence": 0.95,
+            "reason": "format:staged-farce",
+        }
+
+    if (
         best_key == "festival"
         and not best_title_matches
         and set(best_description_matches) == {"fest"}
