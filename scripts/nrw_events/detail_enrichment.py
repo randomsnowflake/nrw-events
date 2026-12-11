@@ -43,6 +43,7 @@ from .detail_parsing import (
     _visible_labeled_value,
 )
 from .detail_types import DetailContext
+from .location import city_from_address_postcode
 from .models import RawEvent
 from .normalization import resolve_venue, source_address_wins
 from .venue_quality import invalid_venue_reason
@@ -296,7 +297,10 @@ def apply_detail_context(event: RawEvent, context: DetailContext) -> RawEvent:
         enriched, str(context.get("venue_address") or "")
     )
     detail_venue = str(context.get("venue") or "").strip()
-    known = resolve_venue(detail_venue, str(enriched.get("city") or "")) if moved and detail_venue else None
+    # Look the venue up in the town of its address: a listing stamps every show
+    # "Bonn", but the Rhein Sieg Forum is only known in Siegburg.
+    venue_city = city_from_address_postcode(str(enriched.get("city") or ""), str(context.get("venue_address") or ""))
+    known = resolve_venue(detail_venue, venue_city) if moved and detail_venue else None
     relocated = bool(known and (known.venue_id or known.venue_latitude is not None)
                      and known.venue_id != str(enriched.get("venue_id") or ""))
     if relocated:
