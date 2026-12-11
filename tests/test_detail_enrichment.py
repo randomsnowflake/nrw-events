@@ -313,6 +313,10 @@ class DetailEnrichmentTests(unittest.TestCase):
 
         self.assertEqual((enriched["venue"], enriched["venue_address"]), ("Post Tower", "Charles-de-Gaulle-Str. 20 53113 Bonn"))
         self.assertNotIn("venue_id", enriched)
+        # Springmaus Silvesterspecial (31.12.2026) plays in Siegburg; the listing still says "Bonn".
+        siegburg = detail_enrichment.apply_detail_context({**house, "city": "Bonn"}, {"venue": "Rhein Sieg Forum", "venue_address": "Bachstraße 1 53721 Siegburg"})
+        self.assertEqual((siegburg["venue"], siegburg["venue_address"]), ("Rhein Sieg Forum", "Bachstraße 1 53721 Siegburg"))
+        self.assertNotIn("venue_id", siegburg)
         # The same house on its own page keeps the registry identity.
         same = detail_enrichment.apply_detail_context(house, {"venue": "Springmaus", "venue_address": "Frongasse 8-10 53121 Bonn"})
         self.assertEqual((same["venue"], same["venue_id"]), ("Haus der Springmaus", "haus-der-springmaus"))
