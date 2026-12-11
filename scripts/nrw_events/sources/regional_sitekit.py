@@ -242,17 +242,17 @@ def _linked_occurrence_times(html: str, event: dict) -> list[tuple[str, datetime
     schedules = items[0].get("eventSchedule")
     if not links or not isinstance(schedules, list):
         return []
-    times = {}
+    times: dict[str, set[tuple[datetime, datetime]]] = {}
     for schedule in schedules:
         if not isinstance(schedule, dict) or schedule.get("repeatCount", 1) != 1 or schedule.get("repeatFrequency"):
             continue
-        day = schedule.get("startDate")
-        if not isinstance(day, str) or day != schedule.get("endDate"):
+        schedule_day = schedule.get("startDate")
+        if not isinstance(schedule_day, str) or schedule_day != schedule.get("endDate"):
             continue
-        start = _schedule_time(day, schedule.get("startTime"))
-        end = _schedule_time(day, schedule.get("endTime"))
+        start = _schedule_time(schedule_day, schedule.get("startTime"))
+        end = _schedule_time(schedule_day, schedule.get("endTime"))
         if start and end and start < end:
-            times.setdefault(day, set()).add((start, end))
+            times.setdefault(schedule_day, set()).add((start, end))
 
     # Require the detail schedule to corroborate the teaser's existing clock.
     start = common.parse_iso_date(event.get("start_at", ""))
