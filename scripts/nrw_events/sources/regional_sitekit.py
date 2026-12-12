@@ -179,10 +179,11 @@ def _enrich_details(events: list, *, batch_timeout: float = 120) -> list:
         # Brühl and starves every later municipality of structured venues.
         batch_timeout=batch_timeout,
     )
-    # Keep separately listed teasers, even if the detail reports another clock.
+    # Keep separately listed teasers, even without a date key in their links.
     listed = {
         (_page_url_without_query(event["link"]), event["start_date"])
-        for event in events if _has_dated_wesseling_teaser(event)
+        for event in events if event.get("source_id") == "sitekit-wesseling"
+        and event.get("link") and event.get("start_date")
     }
     additional = []
     for event in events:
