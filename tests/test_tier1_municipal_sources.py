@@ -453,11 +453,12 @@ class SitekitPaginationTests(unittest.TestCase):
         listing = teaser(saturday, 12, "12:00")
         calendars = [("Wesseling", "sitekit-wesseling", "https://www.wesseling.de/events", 0.86)]
 
-        for rows, source, expected_clock in (
-            (listing, detail, "12:00"),
-            (listing + teaser(sunday, 13, "13:00"), detail, "13:00"),
-            (listing, suffix, None),
-            (listing, detail.replace('"startTime": "12:00"', '"startTime": "11:00"', 1), None),
+        for rows, source, expected_clock, expected_link in (
+            (listing, detail, "12:00", sunday),
+            (listing + teaser(sunday, 13, "13:00"), detail, "13:00", sunday),
+            (listing + teaser(page, 13, "13:00"), detail, "13:00", page),
+            (listing, suffix, None, None),
+            (listing, detail.replace('"startTime": "12:00"', '"startTime": "11:00"', 1), None, None),
         ):
             with self.subTest(expected_clock=expected_clock, rows=len(rows), has_link=source != suffix):
                 with mock.patch.object(regional_sitekit, "_CALENDARS", calendars), mock.patch.object(
@@ -474,7 +475,7 @@ class SitekitPaginationTests(unittest.TestCase):
                     continue
                 self.assertEqual(len(events), 2)
                 extra = events[1]
-                self.assertEqual(extra["link"], sunday)
+                self.assertEqual(extra["link"], expected_link)
                 self.assertEqual(extra["start_at"], f"2026-12-13T{expected_clock}+01:00")
                 self.assertEqual(extra["end_at"], "2026-12-13T18:00+01:00")
                 self.assertNotEqual(event_id(extra), event_id(original))
