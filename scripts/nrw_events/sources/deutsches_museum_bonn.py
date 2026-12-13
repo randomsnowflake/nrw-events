@@ -124,11 +124,17 @@ def fetch() -> list:
         if not endpoint:
             raise rc.ParserEmptyError("Deutsches Museum Bonn AJAX endpoint not found")
         cards = common.fetch_url(endpoint, timeout=25)
-        if not _article_blocks(cards):
+        has_cards = bool(_article_blocks(cards))
+        if not has_cards and not re.search(
+            r'<div class="events-teaser__wrapper grid" data-ajax-indices>\s*'
+            r'<div class="events-teaser__contents">\s*<p class="text-center">\s*'
+            r'Keine Veranstaltungen verfügbar\.\s*</p>\s*</div>\s*</div>',
+            cards,
+        ):
             raise rc.ParserEmptyError("Deutsches Museum Bonn program cards not found")
         with common.capture_parser_metrics() as metrics:
             events = events_from_html(cards)
-        parser_empty = not events and metrics["out_of_window_count"] == 0
+        parser_empty = has_cards and not events and metrics["out_of_window_count"] == 0
         common._record_endpoint(
             endpoint,
             parser_type="html",
