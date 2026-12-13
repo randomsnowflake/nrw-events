@@ -3,7 +3,9 @@ from datetime import datetime
 from unittest.mock import patch
 
 from nrw_events import common, report
+from nrw_events.health import SourceStatus
 from nrw_events.identity import event_id
+from nrw_events.source_execution import _run_source
 from nrw_events.sources import (
     SOURCES,
     bonn,
@@ -266,6 +268,28 @@ class BonnMuseumSourceTests(unittest.TestCase):
 
         self.assertEqual(len(events), 1)
         self.assertEqual(fetch.call_args_list[1].args[0], "https://www.deutsches-museum.de/bonn/programm/ems/indices.html?x=1&y=2")
+
+    def test_deutsches_museum_only_accepts_complete_empty_program(self):
+        page = '<div data-ajaxUri="/bonn/programm/ems/indices.html?x=1" data-ajax-indices></div>'
+        cards = """
+        <div class="events-teaser__wrapper grid" data-ajax-indices>
+            <div class="events-teaser__contents">
+                <p class="text-center">
+                    Keine Veranstaltungen verfügbar.
+                </p>
+            </div>
+        </div>
+        """
+        name = "Deutsches Museum Bonn"
+        with patch("nrw_events.common.fetch_url", side_effect=[page, cards]):
+            result, events = _run_source(name, SOURCES[name])
+        self.assertEqual(result.status, SourceStatus.HEALTHY_EMPTY)
+        self.assertEqual(events, [])
+        self.assertFalse(result.endpoints[deutsches_museum_bonn._ajax_url(page)]["parser_empty"])
+
+        with patch("nrw_events.common.fetch_url", side_effect=[page, cards.split("</div>")[0]]):
+            result, _ = _run_source(name, SOURCES[name])
+        self.assertEqual(result.warnings[0]["error"], "Deutsches Museum Bonn program cards not found")
 
     def test_deutsches_museum_fetch_reports_structural_parser_drift(self):
         page = '<div data-ajaxUri="/bonn/programm/ems/indices.html?x=1" data-ajax-indices></div>'
