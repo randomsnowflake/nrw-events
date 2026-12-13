@@ -73,6 +73,13 @@ def fetch() -> list:
                     _RHEIN_IN_FLAMMEN_URL,
                     events_from_rhein_in_flammen,
                     source_id="rhein-in-flammen-bonn",
+                    empty_is_healthy=lambda html: (
+                        common.runtime_window().end.year < 2028
+                        and '<a href="/bonn/bonn.html">Bonn<small> - 2028</small></a>' in html
+                        and "2027 in Bonn:" in html
+                        and "Rhein in Flammen in der Bundesstadt eine einjährige Pause ein. Ab 2028" in html
+                        and html.rstrip().endswith("</html>")
+                    ),
                 ),
             ),
         ]

@@ -412,6 +412,36 @@ class SourceParserTests(unittest.TestCase):
         )
         self.assertTrue(events[0]["description"])
 
+    def test_rhein_in_flammen_bonn_requires_explicit_pause_for_healthy_empty(self):
+        # Trimmed from the festival homepage: 2028 is not an event date.
+        link = '<a href="/bonn/bonn.html">Bonn<small> - 2028</small></a>'
+        notice = (
+            'Eine Veränderung gibt es 2027 in Bonn: Nach dem 40-jährigen Jubiläum im Mai 2026 '
+            'legt Rhein in Flammen in der Bundesstadt eine einjährige Pause ein. '
+            'Ab 2028 soll die Veranstaltung mit einem neuen Konzept zurückkehren.'
+        )
+        html = link + notice + '</html>'
+
+        def bonn_job(jobs):
+            return next(job for job in jobs if job.url == bonn_venues._RHEIN_IN_FLAMMEN_URL).fetch()
+
+        for body, year, failed in (
+            (html, 2027, False),
+            (link + '</html>', 2027, True),
+            (notice + '</html>', 2027, True),
+            (link + notice, 2027, True),
+            (html, 2028, True),
+        ):
+            with self.subTest(body=body, year=year), \
+                 patch.object(bonn_venues.components, 'run', side_effect=bonn_job), \
+                 patch.object(common, 'fetch_url', return_value=body), \
+                 patch.object(common, '_record_endpoint') as record, \
+                 patch.object(common, 'log_source_error') as error:
+                patch_window(self, datetime(year, 1, 1), datetime(year, 1, 9))
+                self.assertEqual(bonn_venues.fetch(), [])
+                self.assertEqual(record.call_args.kwargs['parser_empty'], failed)
+                self.assertEqual(error.called, failed)
+
     def test_rhein_in_flammen_ignores_navigation_without_a_date(self):
         patch_window(self, datetime(2026, 4, 1), datetime(2026, 12, 31))
         html = '<li><a href="/bonn/bonn.html">Bonn<small> - Termin folgt</small></a></li>'
