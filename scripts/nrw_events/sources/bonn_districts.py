@@ -1003,5 +1003,23 @@ def events_from_holzlar_html(html: str) -> list:
     return regional_common.dedupe(events)
 
 
+def _holzlar_empty_grid(html: str) -> bool:
+    return (
+        f'<link rel="canonical" href="{HOLZLAR_URL}/"' in html
+        and html.rstrip().endswith("</html>")
+        and html.count('data-widget_type="loop-grid.post"') == 1
+        and "e-loop-item" not in html
+        and "type-veranstaltung" not in html
+        and "/veranstaltung/" not in html
+        and re.search(
+            r'data-widget_type="loop-grid\.post">\s*<div class="elementor-widget-container">\s*'
+            r'<div class="e-loop-nothing-found-message">\s*</div>\s*</div>\s*</div>', html,
+        ) is not None
+    )
+
+
 def fetch_holzlar() -> list:
-    return regional_common.fetch_html_events("BV Holzlar", HOLZLAR_URL, events_from_holzlar_html, source_id="bv-holzlar")
+    return regional_common.fetch_html_events(
+        "BV Holzlar", HOLZLAR_URL, events_from_holzlar_html,
+        source_id="bv-holzlar", empty_is_healthy=_holzlar_empty_grid,
+    )

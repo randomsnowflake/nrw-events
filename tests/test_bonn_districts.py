@@ -6,6 +6,8 @@ from email.message import Message
 from unittest.mock import Mock, patch
 
 from nrw_events import common, validation
+from nrw_events.health import SourceStatus
+from nrw_events.source_execution import _run_source
 from nrw_events.sources import SOURCES, bonn, bonn_districts, regional_common
 
 BEUEL_HTML = """
@@ -561,6 +563,34 @@ class BonnDistrictSourceTests(unittest.TestCase):
         self.assertIn("Bonn-Roleber", events[0]["description"])
         self.assertEqual(events[0]["score"], 0.45)
 
+
+    def test_holzlar_only_accepts_a_complete_empty_event_grid(self):
+        page = """
+        <link rel="canonical" href="https://bv-holzlar.de/veranstaltungen/" />
+        <div data-widget_type="loop-grid.post">
+            <div class="elementor-widget-container">
+                <div class="e-loop-nothing-found-message">
+                </div>
+            </div>
+        </div>
+        </body></html>
+        """
+        for html, expected in (
+            (page, SourceStatus.HEALTHY_EMPTY),
+            (page.split("</body>")[0], SourceStatus.PARSER_EMPTY),
+            (page.replace("/veranstaltungen/", "/"), SourceStatus.PARSER_EMPTY),
+            (page.replace("e-loop-nothing-found-message", "unknown"), SourceStatus.PARSER_EMPTY),
+            (page.replace("</body>", '<div data-widget_type="loop-grid.post"></div></body>'),
+             SourceStatus.PARSER_EMPTY),
+            (page.replace("</body>", '<div class="e-loop-item type-veranstaltung"></div></body>'),
+             SourceStatus.PARSER_EMPTY),
+        ):
+            with self.subTest(html=html), patch.object(common, "fetch_url", return_value=html):
+                result, events = _run_source("BV Holzlar", SOURCES["BV Holzlar"])
+                self.assertEqual(events, [])
+                self.assertEqual(result.status, expected)
+                self.assertEqual(result.endpoints[bonn_districts.HOLZLAR_URL]["parser_empty"],
+                                 expected == SourceStatus.PARSER_EMPTY)
 
     def test_holzlar_parses_single_days_and_ranges_with_german_months(self):
         events = bonn_districts.events_from_holzlar_html(HOLZLAR_HTML)
