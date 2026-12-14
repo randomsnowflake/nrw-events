@@ -537,6 +537,71 @@ class BonnDistrictSourceTests(unittest.TestCase):
 
         self.assertEqual(bonn_districts.events_from_hardtberg_json(raw), [])
 
+    def test_hardtberg_reads_doors_price_and_free_admission_from_post_body(self):
+        raw = json.dumps([{
+            "date": "2027-01-01T16:00:00",
+            "link": "https://www.hardtbergkultur.de/2027/01/01/neujahrskonzert-2027-wie-vor-100-jahren/",
+            "title": {"rendered": "Neujahrskonzert 2027 mit dem Salon Ensemble Beda"},
+            "excerpt": {"rendered": "<p>Das Salon Ensemble Beda begrüßt das Jahr 2027.</p>"},
+            "content": {"rendered": (
+                "<p>Das Konzert beginnt am 01.01.27 um 16:00 Uhr</strong>, Einlass ist ab 15:30 Uhr.</p>"
+                "<p><strong>Eintrittskarten</strong> kann man ab dem 1. Dezember 2026 zu einem "
+                "Kostenbeitrag von 20,00 Euro erwerben bei:</p>"
+            )},
+        }, {
+            "date": "2027-01-30T19:00:00",
+            "link": "https://www.hardtbergkultur.de/2027/01/30/tomtom/",
+            "title": {"rendered": "TomTom"},
+            "excerpt": {"rendered": "<p>Die Hennefer Musiker bieten internationale Popmusik.</p>"},
+            "content": {"rendered": (
+                "<p>Einlass: 18.30<br>Der Eintritt zu der Veranstaltung ist frei. "
+                "Zur Wertschätzung der Künstler:innen führen wir eine Hutsammlung durch.</p>"
+            )},
+        }])
+
+        concert, free = bonn_districts.events_from_hardtberg_json(raw)
+
+        self.assertEqual(concert["time_note"], "Einlass 15:30 Uhr")
+        self.assertEqual(concert["price"], "20,00 €")
+        self.assertEqual(free["time_note"], "Einlass 18:30 Uhr")
+        self.assertEqual(free["price"], "kostenlos")
+
+    def test_hardtberg_guitar_series_price_reaches_only_its_linked_concerts(self):
+        concert = "https://www.hardtbergkultur.de/2027/02/12/gitarrenduo-kassung-marziali-barocke-und-neue-meister/"
+        sidebar = "https://www.hardtbergkultur.de/2027/01/23/anne-haigis/"
+        page = (
+            f'<aside><a href="{sidebar}">Anne Haigis</a></aside>'
+            f'<article id="post-271"><a href="{concert}">Gitarrenduo Kassung &amp; Marziali</a>'
+            "<h3>Eintritt</h3><p><strong>Einheitspreis 20 EUR.</strong><br />"
+            "Schüler-/Studenten-/Bonn-Ausweis: 10 EUR</p></article>"
+        )
+        prices = bonn_districts.hardtberg_series_prices(page)
+        self.assertEqual(prices, {concert: "20 €, ermäßigt 10 €"})
+
+        raw = json.dumps([{
+            "date": "2027-02-12T20:00:00", "link": concert,
+            "title": {"rendered": "Gitarrenduo Kassung &amp; Marziali &#8211; Barocke und neue Meister"},
+            "excerpt": {"rendered": "<p>Ein Konzert der Spitzenklasse.</p>"},
+            "content": {"rendered": "<p>Ein Konzert der Spitzenklasse.</p>"},
+        }])
+        self.assertEqual(bonn_districts.events_from_hardtberg_json(raw, prices)[0]["price"], "20 €, ermäßigt 10 €")
+
+    def test_hardtberg_fetch_excludes_club_news_and_survives_series_page_outage(self):
+        calls = []
+
+        def fetch(url, timeout=25):
+            calls.append(url)
+            if url == bonn_districts.HARDTBERG_GUITAR_URL:
+                raise urllib.error.URLError("down")
+            return "[]"
+
+        with patch.object(bonn_districts.common, "fetch_url", side_effect=fetch), \
+                patch.object(bonn_districts.common, "log_source_error") as log_error:
+            self.assertEqual(bonn_districts.fetch_hardtberg(), [])
+
+        self.assertIn("categories_exclude=116", calls[0])
+        log_error.assert_called_once()
+
     def test_ical_wrappers_guarantee_a_description(self):
         empty_event = {
             "title": "Wochenmarkt", "description": "", "start_date": "2026-07-14",

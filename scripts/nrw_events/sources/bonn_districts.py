@@ -23,6 +23,14 @@ BAD_GODESBERG_DETAILS_API = (
     "?per_page=100&_fields=link,title,content"
 )
 HARDTBERG_API = "https://www.hardtbergkultur.de/wp-json/wp/v2/posts"
+HARDTBERG_GUITAR_URL = "https://www.hardtbergkultur.de/hardtberger-gitarrenkonzerte/"
+HARDTBERG_NEWS_CATEGORY = 116  # "Vereinsinternes": club news posts, not events
+_HARDTBERG_DOORS = re.compile(
+    r"\bEinlass(?:\s+zur\s+Vernissage)?(?:\s+ist)?(?:\s+ab)?\s*:?\s*(\d{1,2})[:.](\d{2})\b", re.I,
+)
+_HARDTBERG_PRICE = re.compile(
+    r"\b(?:Eintritt|Kostenbeitrag)\D{0,40}?(\d+(?:,\d{2})?)\s*(?:€|EUR\b|Euro\b)", re.I,
+)
 ROLEBER_ICAL = "https://bsvroleber.de/events/?ical=1"
 _ROLEBER_SCORE_FLOOR = 0.45
 HOLZLAR_URL = "https://bv-holzlar.de/veranstaltungen"
@@ -805,7 +813,21 @@ def fetch_bad_godesberg() -> list:
     return regional_common.dedupe(events)
 
 
-def events_from_hardtberg_json(raw: str) -> list:
+def hardtberg_series_prices(html: str) -> dict[str, str]:
+    """Map Gitarrenkonzerte post links to the series' unit price; those posts omit it."""
+    match = re.search(r"<article\b.*?</article>", html or "", re.S | re.I)
+    article = match.group(0) if match else ""
+    price = re.search(
+        r"Einheitspreis\s+(\d+)\s*EUR.*?Ausweis:\s*(\d+)\s*EUR", common.clean_html(article), re.I | re.S,
+    )
+    if not price:
+        return {}
+    label = f"{price[1]} €, ermäßigt {price[2]} €"
+    links = re.findall(r'href="(https://www\.hardtbergkultur\.de/20\d{2}/[^"]+)"', article)
+    return dict.fromkeys(links, label)
+
+
+def events_from_hardtberg_json(raw: str, series_prices: dict[str, str] | None = None) -> list:
     events = []
     for item in json.loads(raw or "[]"):
         start_text = item.get("date") or ""
@@ -828,14 +850,27 @@ def events_from_hardtberg_json(raw: str) -> list:
                 title, date_value=start, time_text=start.strftime("%H:%M"),
                 venue="Hardtberger Kulturzentrum", city="Bonn-Duisdorf",
             )
+        link = item.get("link") or "https://www.hardtbergkultur.de/"
+        details = common.clean_html(item.get("content", {}).get("rendered", "") or body)
+        doors = _HARDTBERG_DOORS.search(details)
         event = common.make_event(
             title, start, None, "Hardtberger Kulturzentrum", "Bonn-Duisdorf",
-            description, item.get("link") or "https://www.hardtbergkultur.de/",
+            description, link,
             "Hardtberg Kultur", "kultur konzert ausstellung", 1.0,
             time_text=start.strftime("%H:%M"), all_day=False,
+            time_note=f"Einlass {int(doors[1]):02d}:{doors[2]} Uhr" if doors else "",
         )
-        if event:
-            events.append(event)
+        if not event:
+            continue
+        paid = _HARDTBERG_PRICE.search(details)
+        price = (
+            (series_prices or {}).get(link) or (f"{paid[1]} €" if paid else "")
+            or common.infer_free_admission_price(title, details)
+        )
+        if price:
+            event["price"] = price
+            event["admission_basis"] = "explicit"
+        events.append(event)
     return regional_common.dedupe(events)
 
 
@@ -848,6 +883,7 @@ def fetch_hardtberg() -> list:
         "orderby": "date",
         "order": "asc",
         "_fields": "date,link,title,content,excerpt",
+        "categories_exclude": HARDTBERG_NEWS_CATEGORY,
     })
     url = f"{HARDTBERG_API}?{params}"
     try:
@@ -855,7 +891,13 @@ def fetch_hardtberg() -> list:
         payload = json.loads(raw)
         if not isinstance(payload, list):
             raise ValueError("Hardtberg REST response is not an event list")
-        events = events_from_hardtberg_json(raw)
+        try:
+            series_prices = hardtberg_series_prices(common.fetch_url(HARDTBERG_GUITAR_URL, timeout=25))
+        except Exception as exc:
+            # The series page only adds prices; its outage must not drop the programme.
+            common.log_source_error(f"{source} Gitarrenkonzerte", exc)
+            series_prices = {}
+        events = events_from_hardtberg_json(raw, series_prices)
         # An authoritative empty REST collection is a genuine healthy-empty
         # result. Non-empty payloads that yield no records indicate parser or
         # filtering drift and must retain the previous snapshot.
