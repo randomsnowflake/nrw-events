@@ -5,7 +5,7 @@ import re
 from collections.abc import Callable
 from datetime import datetime
 
-from .. import common, components, richtext
+from .. import common, components, http, ical, richtext, run_state
 from ..dates import MONTH_ALL
 from ..models import AdmissionDefault
 from ..venue_quality import retain_omitted_source_place
@@ -507,18 +507,27 @@ def _fetch_brotfabrik() -> list:
 
 
 def _fetch_vox_bona() -> list:
+    source_id = "vox-bona"
     try:
-        return common.fetch_ical(
+        events = ical.fetch_ical(
             _VOX_BONA_ICAL,
             "Vox Bona",
             "",
             "vox bona chor kirchenmusik klassik konzert",
             0.9,
+            source_id=source_id,
             city_resolver=_vox_bona_city,
         )
+        # A filtered tour date can leave no rows without a parser failure.
+        result = getattr(run_state._SOURCE_CONTEXT, "result", None)
+        if result is not None and result.endpoints.get(_VOX_BONA_ICAL, {}).get("parser_empty"):
+            raise rc.ParserEmptyError("no VEVENT blocks in Vox Bona calendar")
+        return events
     except Exception as e:
-        common.log_source_error("Vox Bona", e)
+        run_state.log_source_error("Vox Bona", e, source_id=source_id)
         return []
+    finally:
+        http._record_endpoint(_VOX_BONA_ICAL, source_id=source_id)
 
 
 def _fetch_bonner_muenster() -> list:

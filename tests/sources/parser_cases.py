@@ -3,7 +3,9 @@ import unittest
 from datetime import datetime
 from unittest.mock import patch
 
-from nrw_events import common
+from nrw_events import common, run_state
+from nrw_events.health import SourceResult
+from nrw_events.retention_policy import _retention_labels
 from nrw_events.sources import (
     SOURCES,
     bonn,
@@ -654,6 +656,25 @@ class SourceParserTests(unittest.TestCase):
         self.assertEqual(events[0]["venue"], "Bonner Münsterbasilika")
         self.assertEqual(events[0]["time"], "20:00–21:30")
 
+    def test_vox_bona_empty_response_does_not_extend_rhein_in_flammen_bonn_outage(self):
+        runner = "Bonn venue calendars"
+        prior = {
+            "source_results": {runner: {"event_source_ids": ["vox-bona", "kult41"]}},
+            "retained_sources": [{"source_id": "rhein-in-flammen-bonn", "runner_source": runner}],
+        }
+        result = SourceResult(source=runner)
+        run_state.set_source_context(result)
+        self.addCleanup(run_state.set_source_context, None)
+        url = bonn_venues._VOX_BONA_ICAL
+        result.endpoint(url, status=200, content_type="text/html", bytes=0)
+        with patch.object(common, "fetch_url", return_value=""):
+            result.finish(bonn_venues._fetch_vox_bona())
+        self.assertEqual(_retention_labels({runner: result}, prior)[0], {"vox-bona"})
+        self.assertEqual(result.warnings[0]["error_type"], "ParserEmptyError")
+        self.assertEqual(result.endpoints[url]["source_id"], "vox-bona")
+        self.assertTrue(result.endpoints[url]["parser_empty"])
+        self.assertEqual(result.endpoints[url]["attempts"], 1)
+
     def test_vox_bona_ical_skips_non_regional_tour_dates(self):
         patch_window(self, datetime(2026, 7, 1), datetime(2026, 12, 31))
         ical = """
@@ -679,6 +700,16 @@ END:VCALENDAR
 
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["title"], "Felix Mendelssohn Bartholdy · Elias")
+        self.assertEqual(events[0]["source_id"], "vox-bona")
+
+        result = SourceResult(source="Bonn venue calendars")
+        run_state.set_source_context(result)
+        self.addCleanup(run_state.set_source_context, None)
+        tour_only = "BEGIN:VCALENDAR" + ical.split("END:VEVENT", 1)[1]
+        with patch.object(common, "fetch_url", return_value=tour_only):
+            self.assertEqual(bonn_venues._fetch_vox_bona(), [])
+        self.assertFalse(result.warnings)
+        self.assertFalse(result.endpoints[bonn_venues._VOX_BONA_ICAL]["parser_empty"])
 
     def test_ecmaps_tiles_create_events_from_dated_destination_one_cards(self):
         html = """
