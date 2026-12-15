@@ -21,7 +21,7 @@ class SeptemberLandingContentTests(unittest.TestCase):
         self.assertEqual(context['venue'], 'Rheintreppe Ruttmanns Wiese')
         self.assertEqual(context['venue_address'], 'Kölner Straße / Ufer Straße, 50389 Wesseling')
 
-    def test_lvr_search_index_hits_keep_publisher_title_berlin_time_and_ticket_link(self):
+    def test_lvr_search_index_hits_keep_berlin_time_and_ticket_link(self):
         payload = (Path(__file__).parent / 'fixtures' / 'lvr_landesmuseum_dates_20261009.json').read_text()
         with patch.object(common, 'TODAY', datetime(2026, 10, 1)), patch.object(common, 'END_DATE', datetime(2026, 10, 31)):
             events = regional_venues._events_from_lvr(payload)
@@ -30,7 +30,7 @@ class SeptemberLandingContentTests(unittest.TestCase):
             [
                 ('Kino im Landesmuseum', '2026-10-09', '19:30'),
                 ('Foto-Walk: Fotografische Spurensuche: Das französische Bonn', '2026-10-16', '15:00'),
-                ('Fluchtpunkt Paris', '2026-10-18', '11:30'),
+                ('Führung: Fluchtpunkt Paris', '2026-10-18', '11:30'),
             ],
         )
         self.assertEqual(
@@ -38,6 +38,25 @@ class SeptemberLandingContentTests(unittest.TestCase):
             'https://www.shop.landesmuseum-bonn.lvr.de/#/product/event/16427?date=2026-10-16&date_id=90623',
         )
         self.assertTrue(events[1]['description'].endswith('zu einem individuellen …'))
+        self.assertEqual(
+            events[2]['link'],
+            'https://www.shop.landesmuseum-bonn.lvr.de/#/product/event/16376?date=2026-10-18&date_id=89196',
+        )
+
+    def test_lvr_postcard_workshop_keeps_original_description_and_clears_score_floor(self):
+        event = regional_venues._event_from_lvr_hit({
+            'id': '95866',
+            'eventId': '16434',
+            'title': 'Kreativaktion - Reisepostkarte',
+            'timestamp': int(datetime.fromisoformat('2026-12-19T13:00:00+01:00').timestamp() * 1000),
+            'description': 'Zu einem guten Urlaub gehört auch eine Postkarte an Freunde und Familie. '
+                           'Im Museum lassen sich eigene Postkarten nach verschiedenen Motiven aus '
+                           'der Ausstellung „Fluchtpunkt Paris“ gestalten und anschließend [...]',
+            'category': 'Workshop/Projekt',
+        })
+        self.assertIn('an Freunde und Familie', event['description'])
+        self.assertEqual(event['category_key'], 'workshop')
+        self.assertGreaterEqual(event['score'], 0.4)
 
     def test_duisdorf_gets_specific_organizer_link_not_other_fairs(self):
         html = '''<h3>Herbstkirmes Duisdorf</h3><p>Auf dem Europaplatz findet die traditionelle Kirmes vom 04.09.2026 bis zum 07.09.2026 statt.</p>'''

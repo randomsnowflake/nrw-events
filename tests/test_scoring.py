@@ -56,6 +56,11 @@ class CategoryScoreTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertLessEqual(category_score(text), 0.25)
 
+    def test_postcard_recipients_do_not_determine_the_workshop_audience(self):
+        workshop = "Workshop im Museum: eine Postkarte an Freunde und Familie gestalten"
+        self.assertGreater(category_score(workshop), 0.4)
+        self.assertLessEqual(category_score(f"{workshop}. Für Kinder ab 6 Jahren."), 0.25)
+
     def test_childrens_plays_are_performances_not_side_offers(self):
         for text in (
             "Pippi Langstrumpf Ein Bühnenabenteuer für die ganze Familie theater bühne kinder- und jugendtheater",

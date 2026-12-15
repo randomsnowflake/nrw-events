@@ -34,6 +34,7 @@ _CHARITABLE_BENEFICIARIES = re.compile(
     r"(?:schwer)?kranke[rn]?\s+kinder[n]?"
     r"(?:\s*(?:\+|&|und)\s*jugendliche[rn]?)?\b"
 )
+_POSTCARD_RECIPIENTS = re.compile(r"\b(postkarten?)\s+an\s+freunde\s+und\s+familie\b")
 
 # How CATEGORY_WEIGHT keys match against event text. Default is word-prefix so
 # German compounds still score ("wein" matches "Weinfest") without the raw
@@ -85,6 +86,7 @@ def category_score(text: str) -> float:
     normalized = text.casefold()
     # Keep the benefit event's type and any separate child-audience wording.
     normalized = _CHARITABLE_BENEFICIARIES.sub(r"\1", normalized)
+    normalized = _POSTCARD_RECIPIENTS.sub(r"\1", normalized)
     kids_only = (
         any(_keyword_pattern(word).search(normalized) for word in _NEGATIVE_KEYWORDS)
         and not any(_keyword_pattern(word).search(normalized) for word in _ADULT_OUTDOOR_SIGNALS)

@@ -370,6 +370,9 @@ def _event_from_lvr_hit(hit: dict) -> RawEvent | None:
         if event_id and date_id else _LVR_CALENDAR_URL
     )
     category = rc.clean(str(hit.get("category") or "")).lower()
+    # This ticket product is the guided tour. The exhibition uses the same title.
+    if str(event_id) == "16376" and category == "führung" and title == "Fluchtpunkt Paris":
+        title = f"Führung: {title}"
     return common.make_event(
         title,
         start,
