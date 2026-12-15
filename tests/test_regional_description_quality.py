@@ -79,6 +79,22 @@ class RegionalDescriptionQualityTests(unittest.TestCase):
         self.assertTrue(event["link"].startswith("https://plittersdorf.net/Termine;focus="))
         self.assertIn("&a=20261201211604-9596&", event["link"])
 
+    def test_rheinbach_market_detail_reopens_for_the_next_season(self):
+        for start, end, expected in (
+            (datetime(2026, 12, 13), datetime(2027, 1, 9), True),
+            (datetime(2026, 12, 14), datetime(2027, 1, 10), False),
+            (datetime(2027, 10, 15), datetime(2027, 11, 11), True),
+        ):
+            patch_window(self, start, end)
+            with (
+                patch.object(regional_tourism.rc, "fetch_html_events", return_value=[]) as fetch,
+                patch.object(regional_tourism, "_fetch_linz", return_value=[]),
+            ):
+                regional_tourism.fetch()
+            urls = [call.args[1] for call in fetch.call_args_list]
+            self.assertEqual(regional_tourism._RHEINBACH_MARKET_URL in urls, expected, start)
+            self.assertIn("https://www.ahrtal.com/de/events", urls)
+
     def test_rheinbach_market_excludes_the_midnight_after_its_last_day(self):
         patch_window(self, datetime(2026, 11, 23), datetime(2026, 12, 20))
         html = """
