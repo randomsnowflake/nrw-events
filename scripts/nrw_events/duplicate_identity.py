@@ -186,6 +186,19 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     venue = _venue_comparison_text(event)
     if _medical_history_walk_priority(event):
         return "bonn-medical-history-walk-2027-01-07"
+    galaball_link = _impl_dedup_rules._TANZHAUS_GALABALL_PUBLISHERS.get((source_id, title))
+    start = str(event.get("start_at") or "")
+    if (
+        galaball_link
+        and _normalized_link_key(event.get("link", "")) == galaball_link
+        and event.get("venue_id") == "brueckenforum-bonn"
+        and _evening_bounds(event) == (date(2026, 12, 19), date(2026, 12, 19))
+        and (
+            _same_explicit_start(start, "2026-12-19T20:00+01:00")
+            or (source_id == "brueckenforum-bonn" and not (start or event.get("time")))
+        )
+    ):
+        return "bonn-tanzhaus-galaball-2026"
     installation_link = _impl_dedup_rules._ARAKAWA_INSTALLATION_PUBLISHERS.get((source_id, title))
     if (
         installation_link
@@ -297,6 +310,8 @@ def _reviewed_source_conflict_matches(left: Mapping[str, Any], right: Mapping[st
             family == _reviewed_occurrence_alias_family(right)
             and _medical_history_walk_priority(left) != _medical_history_walk_priority(right)
         )
+    if family == "bonn-tanzhaus-galaball-2026":
+        return family == _reviewed_occurrence_alias_family(right) and left.get("source_id") != right.get("source_id")
     return bool(
         family in _impl_dedup_rules._REVIEWED_SOURCE_CONFLICT_FAMILIES
         and family == _reviewed_occurrence_alias_family(right)

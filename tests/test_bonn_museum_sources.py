@@ -381,6 +381,40 @@ class BonnMuseumSourceTests(unittest.TestCase):
         )
         self.assertTrue(all(event["price"] == "Kostenlos" for event in events))
 
+    def test_kunstmuseum_workshops_use_detail_format_duration_and_remote_venue(self):
+        listing = """
+        <a href="https://www.kunstmuseum-bonn.de/de/besuch/kalender/heimspiel-42/">
+          <p class="teaser-date">Do. 27.08.2026, 17:30 Uhr</p>
+          <h4 class="teaser-title">HEIMSPIEL</h4>
+          <p class="teaser-meta">Online-Workshop</p>
+        </a>
+        <a href="https://www.kunstmuseum-bonn.de/de/besuch/kalender/akt-zeichnen-im-kunstmuseum-23/">
+          <p class="teaser-date">Sa. 29.08.2026, 15:00 Uhr</p>
+          <h4 class="teaser-title">AKT-ZEICHNEN IM KUNSTMUSEUM</h4>
+        </a>
+        """
+        [museum_venue, _] = kunstmuseum_bonn.events_from_html(listing.replace("Online-Workshop", "Workshop"))
+        online_facts = """
+        <div class="post-body"><p>Wir gestalten Weihnachtskarten und treffen uns über Zoom.</p></div>
+        <h5>Format</h5><p>Online-Workshop</p><h5>Dauer</h5><p>1,5 Stunden</p>
+        <h5>Anmeldung erforderlich</h5><p>Ja</p><h5>Kosten</h5><p>jeweils 10 Euro</p>
+        """
+        studio_facts = "<h5>Format</h5><p>Workshop</p><h5>Dauer</h5><p>150 Minuten</p>"
+
+        [online, studio] = kunstmuseum_bonn.events_from_html(
+            listing, lambda url: online_facts if "heimspiel" in url else studio_facts,
+        )
+
+        self.assertEqual(online["venue"], "Online")
+        self.assertFalse(online["venue_id"])
+        self.assertEqual(event_id(online), event_id(museum_venue))
+        self.assertEqual(online["end_at"], "2026-08-27T19:00+02:00")
+        self.assertIn("nach der Anmeldung", online["description"])
+        self.assertEqual(online["price"], "jeweils 10 Euro")
+        self.assertEqual(studio["venue"], "Kunstmuseum Bonn")
+        self.assertEqual(studio["end_at"], "2026-08-29T17:30+02:00")
+        self.assertEqual([online["category_key"], studio["category_key"]], ["workshop", "workshop"])
+
     def test_kunstmuseum_record_deduplicates_bonn_calendar_copy(self):
         listing = """
         <a href="https://www.kunstmuseum-bonn.de/de/besuch/kalender/atelier-am-sonntag-144/">

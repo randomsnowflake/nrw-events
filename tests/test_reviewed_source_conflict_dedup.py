@@ -158,6 +158,37 @@ def _beuel_net_flohmarkt(**updates):
 
 
 class ReviewedSourceConflictDedupTests(unittest.TestCase):
+    def test_tanzhaus_galaball_keeps_confirmed_overnight_clock_and_both_identities(self):
+        venue = {"venue": "Brückenforum Bonn", "venue_id": "brueckenforum-bonn", "category_key": "stage"}
+        city = _day(
+            "2026-12-19", "2026-12-19T20:00:00+01:00", "2026-12-20T01:00:00+01:00",
+            title="Galaball 2026", source="Bonn.de Events", source_id="bonn-de-events",
+            link="https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/extern/Galaball-2026",
+            **venue,
+        ) | {"end_date": "2026-12-20"}
+        hall = _day(
+            "2026-12-19", "", title="Tanzball-Tanzhaus Bonn",
+            source="Brückenforum Bonn", source_id="brueckenforum-bonn",
+            link="https://www.brueckenforum.de/events/tanzball-tanzhaus-bonn/",
+            all_day=True, **venue,
+        )
+
+        for events in permutations((city, hall)):
+            with self.subTest(first=events[0]["source_id"]):
+                [merged] = report.deduplicate(list(events))
+                self.assertEqual(event_id(merged), event_id(city))
+                self.assertIn(event_id(hall), merged["previous_event_ids"])
+                self.assertEqual(merged["end_at"], city["end_at"])
+                self.assertIn(hall["link"], merged["source_links"])
+
+        for unrelated in (
+            hall | {"start_at": "2026-12-19T18:00:00+01:00", "time": "18:00"},
+            hall | {"venue_id": "other-venue"},
+            hall | {"link": "https://www.brueckenforum.de/events/another-tanzball/"},
+            hall | {"date": "2026-12-20", "start_date": "2026-12-20", "end_date": "2026-12-20"},
+        ):
+            self.assertEqual(len(report.deduplicate([city, unrelated])), 2)
+
     """Pairs from the 2026-10-19 release, reviewed against the publishers."""
 
     def assert_folds_into(self, confirmed, other, **expected):

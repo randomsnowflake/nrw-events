@@ -150,6 +150,9 @@ def events_from_kult41(html: str) -> list:
 def events_from_repair_cafes(html: str) -> list:
     events = []
     for article in re.findall(r"<article[^>]+calendar-event\b.*?</article>", html, re.S | re.I):
+        classes = _match_text(r"\sclass=['\"]([^'\"]*)['\"]", article.split(">", 1)[0])
+        if "mc_primary_intern" in classes.split():
+            continue
         title = re.search(r"<h3[^>]*class=['\"]event-title summary['\"][^>]*>.*?<button[^>]*>(.*?)</button>", article, re.S | re.I)
         if not title:
             title = re.search(r"<h3[^>]*class=['\"]event-title summary['\"][^>]*>(.*?)</h3>", article, re.S | re.I)

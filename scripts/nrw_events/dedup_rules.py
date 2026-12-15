@@ -131,6 +131,7 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "theater-bonn-werther": "theater-bonn",
     "bonn-operngala-aids-stiftung-2026": "bonn-de-events",
     "bonn-daniel-hope-tauftagskonzert-2026": "bonn-de-events",
+    "bonn-tanzhaus-galaball-2026": "bonn-de-events",
     "lannesdorf-fahrrad-selbsthilfe-werkstatt": "repair-cafes-bonn",
 }
 
@@ -151,6 +152,13 @@ _ARAKAWA_INSTALLATION_PUBLISHERS = {
     ("bonn-de-events", "megapleasedrawfreelyvonundmiteiarakawanash"):
         "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
         "extern/Mega-Please-Draw-Freely-von-und-mit-Ei-Arakawa-Nash-",
+}
+
+_TANZHAUS_GALABALL_PUBLISHERS = {
+    ("bonn-de-events", "galaball2026"):
+        "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/extern/Galaball-2026",
+    ("brueckenforum-bonn", "tanzballtanzhausbonn"):
+        "https://www.brueckenforum.de/events/tanzball-tanzhaus-bonn",
 }
 
 

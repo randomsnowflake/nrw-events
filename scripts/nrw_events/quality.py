@@ -473,7 +473,15 @@ def evaluate_event_quality(event: Mapping[str, Any]) -> QualityDecision:
         )
 
     platform = _online_only_platform(str(event.get("venue") or ""))
-    if platform:
+    museum_heimspiel = (
+        event.get("source_id") == "kunstmuseum-bonn"
+        and event.get("category_key") == "workshop"
+        and title == "heimspiel"
+        and str(event.get("link") or "").startswith(
+            "https://www.kunstmuseum-bonn.de/de/besuch/kalender/heimspiel-"
+        )
+    )
+    if platform and not museum_heimspiel:
         return QualityDecision(
             QualityAction.DROP,
             "civic.online-only",

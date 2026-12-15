@@ -479,6 +479,19 @@ class SourceParserTests(unittest.TestCase):
         self.assertEqual(events[0]["admission_basis"], "implicit")
         self.assertGreater(events[0]["distance_km"], 0)
 
+    def test_repair_cafes_exclude_internal_calendar_category(self):
+        patch_window(self, datetime(2026, 12, 1), datetime(2026, 12, 31))
+        card = """
+<article id='mc_calendar_18_5404-calendar-5404' class='calendar-event future-event {category}'>
+  <h3 class='event-title summary'><button>{title}</button></h3>
+  <time class='value-title' datetime='2026-12-18T18:00:00+01:00'>18:00</time>
+</article>
+"""
+        html = card.format(category="mc_primary_intern mc_intern", title="Weihnachtsessen Bonner Repair Cafés")
+        html += card.format(category="mc_primary_werkstatt", title="Repair Café")
+
+        self.assertEqual([event["title"] for event in bonn_venues.events_from_repair_cafes(html)], ["Repair Café"])
+
     def test_repair_cafes_calendar_uses_local_clocks_despite_broken_offsets(self):
         patch_window(self, datetime(2026, 10, 1), datetime(2026, 10, 31))
         for day, supplied_offset, expected_offset in (
