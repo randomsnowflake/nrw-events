@@ -1,7 +1,7 @@
 import unittest
 from itertools import permutations
 
-from nrw_events import report
+from nrw_events import duplicate_identity, report
 from nrw_events.identity import event_id
 
 
@@ -297,3 +297,42 @@ class ReviewedSourceConflictDedupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AlfterWinterwerkstattTests(unittest.TestCase):
+    def setUp(self):
+        day = "2027-01-04"
+        fields = {"city": "Alfter", "title": "Eine Stunde mit Klang – mit Martin Timm", "category_key": "concert"}
+        self.bonn = _day(
+            day, day + "T19:00+01:00", **fields, source="Bonn.de Events",
+            source_id="bonn-de-events", venue="Alanus Hochschule – Campus I, Johannishof",
+            venue_address="Johannishof 1, 53347 Alfter", price="frei",
+            link="https://www.bonn.de/veranstaltungskalender/veranstaltungen/"
+                 "hauptkalender/extern/Eine-Stunde-mit-Klang-mit-Martin-Timm",
+        )
+        self.bornheim = _day(
+            day, day + "T19:00+01:00", day + "T20:00+01:00", **fields, source="Bornheim",
+            source_id="bornheim-events", venue="Glashaus auf dem Johannishof",
+            venue_address="Johannishof 1, 53347 Alfter",
+            link="https://www.bornheim.de/freizeit-tourismus/veranstaltungen/veranstaltungskalender/"
+                 "veranstaltung/veranstaltung/eine-stunde-mit-klang-mit-martin-timm",
+        )
+
+    def test_prefers_specific_room_and_preserves_fallback(self):
+        for order in permutations([self.bonn, self.bornheim]):
+            rows = report.deduplicate(list(order))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["source_id"], "bornheim-events")
+            self.assertEqual(rows[0]["venue"], self.bornheim["venue"])
+            self.assertEqual(rows[0]["end_at"], self.bornheim["end_at"])
+            self.assertIn(self.bonn["link"], rows[0]["source_links"])
+        self.assertEqual(report.deduplicate([self.bonn])[0]["source_id"], "bonn-de-events")
+
+    def test_other_date_or_clock_does_not_get_reviewed_identity(self):
+        for updates in (
+            {"date": "2027-01-05", "start_date": "2027-01-05", "end_date": "2027-01-05",
+                 "start_at": "2027-01-05T19:00+01:00"},
+            {"start_at": "2027-01-04T21:00+01:00", "time": "21:00"},
+            {"link": self.bonn["link"] + "-other-edition"},
+        ):
+            self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(self.bonn | updates, self.bornheim))

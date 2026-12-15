@@ -178,7 +178,27 @@ def _medical_history_walk_priority(event: Mapping[str, Any]) -> int:
 
 def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     """Return a source-backed identity for a reviewed civic calendar mismatch."""
-    if _normalized_city(event.get("city", "")) != "bonn":
+    city = _normalized_city(event.get("city", ""))
+    if city == "alfter":
+        # Both municipal calendars describe the same evening in the organizer's
+        # Winterwerkstatt programme. Bornheim identifies the room, not just campus.
+        source = str(event.get("source_id") or "")
+        link = _normalized_link_key(event.get("link", ""))
+        alfter_link = {
+            "bonn-de-events": "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                              "extern/Eine-Stunde-mit-Klang-mit-Martin-Timm",
+            "bornheim-events": "https://www.bornheim.de/freizeit-tourismus/veranstaltungen/"
+                               "veranstaltungskalender/veranstaltung/veranstaltung/eine-stunde-mit-klang-mit-martin-timm",
+        }.get(source)
+        if (
+            alfter_link
+            and link == alfter_link
+            and normalize_title(event.get("title", "")) == "einestundemitklangmitmartintimm"
+            and _date_bounds(event) == (date(2027, 1, 4), date(2027, 1, 4))
+            and _same_explicit_start(str(event.get("start_at") or ""), "2027-01-04T19:00+01:00")
+        ):
+            return "alfter-martin-timm-2027-01-04"
+    if city != "bonn":
         return ""
     source = " ".join(str(event.get("source") or "").casefold().split())
     source_id = str(event.get("source_id") or "").strip()
