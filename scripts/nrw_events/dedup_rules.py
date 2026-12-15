@@ -132,6 +132,7 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "bonn-operngala-aids-stiftung-2026": "bonn-de-events",
     "bonn-daniel-hope-tauftagskonzert-2026": "bonn-de-events",
     "bonn-tanzhaus-galaball-2026": "bonn-de-events",
+    "alfter-martin-timm-2027-01-04": "bornheim-events",
     "lannesdorf-fahrrad-selbsthilfe-werkstatt": "repair-cafes-bonn",
 }
 
