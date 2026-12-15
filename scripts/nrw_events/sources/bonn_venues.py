@@ -509,6 +509,26 @@ def _fetch_brotfabrik() -> list:
     return rc.fetch_html_events("Brotfabrik Bonn", _BROTFABRIK_URL, events_from_brotfabrik, source_id="brotfabrik-bonn")
 
 
+def _vox_bona_list_is_empty() -> bool:
+    # Tribe serves zero bytes for an empty export. Require the current
+    # upcoming list to agree; it also displays cards for *past* concerts.
+    url = _VOX_BONA_ICAL.split("?")[0]
+    try:
+        html = common.fetch_url(url, timeout=15)
+    finally:
+        http._record_endpoint(url, source_id="vox-bona")
+    views = re.findall(r'<script data-js="tribe-events-view-data" type="application/json">(.*?)</script>', html, re.S)
+    if len(views) != 1 or "</html>" not in html or "tribe-events-calendar-list__event" in html:
+        return False
+    view = json.loads(views[0])
+    return (
+        view.get("slug") == "list" and view.get("url") == url + "liste/"
+        and view.get("today") == common.runtime_window().start.strftime("%Y-%m-%d 00:00:00")
+        and view.get("events") == [] and view.get("next_url") == ""
+        and view.get("messages", {}).get("notice") == ["Es sind keine anstehenden Veranstaltungen vorhanden."]
+    )
+
+
 def _fetch_vox_bona() -> list:
     source_id = "vox-bona"
     try:
@@ -523,8 +543,11 @@ def _fetch_vox_bona() -> list:
         )
         # A filtered tour date can leave no rows without a parser failure.
         result = getattr(run_state._SOURCE_CONTEXT, "result", None)
-        if result is not None and result.endpoints.get(_VOX_BONA_ICAL, {}).get("parser_empty"):
-            raise rc.ParserEmptyError("no VEVENT blocks in Vox Bona calendar")
+        endpoint = result.endpoints.get(_VOX_BONA_ICAL, {}) if result is not None else {}
+        if endpoint.get("parser_empty"):
+            if endpoint.get("status") != 200 or endpoint.get("bytes") != 0 or not _vox_bona_list_is_empty():
+                raise rc.ParserEmptyError("no VEVENT blocks in Vox Bona calendar")
+            http._record_endpoint(_VOX_BONA_ICAL, parser_empty=False, empty_confirmed_by_listing=True)
         return events
     except Exception as e:
         run_state.log_source_error("Vox Bona", e, source_id=source_id)

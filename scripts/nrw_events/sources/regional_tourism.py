@@ -62,12 +62,16 @@ def fetch() -> list:
         "https://www.kultur-euskirchen.de/stadttheater/veranstaltungen",
         _events_from_euskirchen,
      source_id="kultur-euskirchen"))
-    events.extend(rc.fetch_html_events(
-        "Rhein-Voreifel Touristik",
-        _RHEINBACH_MARKET_URL,
-        _events_from_rheinbach_market,
-        source_id=_RHEINBACH_MARKET_SOURCE,
-    ))
+    # The single-event page disappeared after 13 December. Check again
+    # as soon as the import window reaches the next Advent season.
+    window = common.runtime_window()
+    if window.start < datetime(2026, 12, 14) or window.end >= datetime(2027, 11, 1):
+        events.extend(rc.fetch_html_events(
+            "Rhein-Voreifel Touristik",
+            _RHEINBACH_MARKET_URL,
+            _events_from_rheinbach_market,
+            source_id=_RHEINBACH_MARKET_SOURCE,
+        ))
     return rc.dedupe(events)
 
 

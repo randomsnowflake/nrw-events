@@ -3,7 +3,10 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
+from nrw_events import run_state
+from nrw_events.health import SourceResult
 from nrw_events.quality import evaluate_event_quality
+from nrw_events.retention_policy import _retention_labels
 from nrw_events.sources import kultur_verbindet
 from nrw_events.validation import validate_event
 
@@ -72,6 +75,22 @@ class KulturVerbindetTests(unittest.TestCase):
         titles = {event["title"] for event in self.events}
         self.assertFalse({title for title in titles if "(§)" in title or "Weihnachtstag" in title})
         self.assertFalse({title for title in titles if "repa" in title.casefold() and "rad" in title.casefold()})
+
+    def test_only_a_complete_empty_main_calendar_is_authoritative(self):
+        main, klima = kultur_verbindet.ICAL_URLS
+        empty = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:kalender.digital\r\nMETHOD:PUBLISH\r\nEND:VCALENDAR\r\n"
+        sibling = FEEDS[klima].read_text(encoding="utf-8")
+        self.addCleanup(run_state.set_source_context, None)
+        for body, failed in (
+            (empty, False), ("", True), (empty.split("END:")[0], True),
+            (empty.replace("END:VCALENDAR", "BEGIN:VEVENT\r\nEND:VCALENDAR"), True),
+        ):
+            result = SourceResult(source=kultur_verbindet.SOURCE)
+            run_state.set_source_context(result)
+            result.finish(_fetch({main: body, klima: sibling}))
+            self.assertTrue(result.raw_event_count)
+            self.assertEqual(result.endpoints[main]["parser_empty"], failed)
+            self.assertEqual(bool(_retention_labels({result.source: result}, {})[0]), failed)
 
     def test_entry_in_both_sub_calendars_is_published_once(self):
         klima = FEEDS[kultur_verbindet.ICAL_URLS[1]].read_text(encoding="utf-8")

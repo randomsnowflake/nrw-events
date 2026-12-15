@@ -58,5 +58,6 @@ def fetch() -> list:
         for url in ICAL_URLS
         for event in fetch_ical(
             url, SOURCE, "Bonn", "", 0.95, SOURCE_ID, event_filter=_is_own_event, page_url=PAGE_URL,
+            empty_calendar_is_valid=url == ICAL_URLS[0],
         )
     ])

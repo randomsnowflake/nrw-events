@@ -688,6 +688,33 @@ class SourceParserTests(unittest.TestCase):
         self.assertTrue(result.endpoints[url]["parser_empty"])
         self.assertEqual(result.endpoints[url]["attempts"], 1)
 
+    def test_vox_bona_zero_bytes_needs_current_empty_upcoming_list(self):
+        patch_window(self, datetime(2026, 12, 15), datetime(2027, 1, 11))
+        page = '''<html><script data-js="tribe-events-view-data" type="application/json">
+{"slug":"list","next_url":"","events":[],"url":"https://vox-bona.de/kalender/liste/",
+"today":"2026-12-15 00:00:00","messages":{"notice":["Es sind keine anstehenden Veranstaltungen vorhanden."]}}
+</script><article class="tribe-events-calendar-latest-past__event">VOX BONA Adventskonzert</article></html>'''
+        url = bonn_venues._VOX_BONA_ICAL
+        self.addCleanup(run_state.set_source_context, None)
+        for listing, size, healthy in (
+            (page, 0, True), (page, 12, False), (page.replace("</html>", ""), 0, False),
+            (page.replace("2026-12-15", "2026-12-14"), 0, False),
+            (page.replace('"events":[]', '"events":[873]'), 0, False),
+            (page.replace("latest-past", "list"), 0, False),
+            (page.replace("keine anstehenden", "anstehende"), 0, False),
+        ):
+            result = SourceResult(source="Bonn venue calendars")
+            run_state.set_source_context(result)
+            result.endpoint(url, status=200, content_type="text/html", bytes=size)
+            with patch.object(common, "fetch_url", side_effect=["x" * size, listing]) as read:
+                result.finish(bonn_venues._fetch_vox_bona())
+            self.assertEqual(result.endpoints[url]["parser_empty"], not healthy)
+            self.assertEqual(bool(result.warnings), not healthy)
+            self.assertEqual(read.call_count, 1 if size else 2)
+            if healthy:
+                self.assertEqual(read.call_args.args[0], "https://vox-bona.de/kalender/")
+                self.assertFalse(_retention_labels({result.source: result}, {})[0])
+
     def test_vox_bona_ical_skips_non_regional_tour_dates(self):
         patch_window(self, datetime(2026, 7, 1), datetime(2026, 12, 31))
         ical = """
