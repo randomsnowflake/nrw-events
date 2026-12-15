@@ -302,7 +302,7 @@ if __name__ == "__main__":
 class AlfterWinterwerkstattTests(unittest.TestCase):
     def setUp(self):
         day = "2027-01-04"
-        fields = dict(city="Alfter", title="Eine Stunde mit Klang – mit Martin Timm", category_key="concert")
+        fields = {"city": "Alfter", "title": "Eine Stunde mit Klang – mit Martin Timm", "category_key": "concert"}
         self.bonn = _day(
             day, day + "T19:00+01:00", **fields, source="Bonn.de Events",
             source_id="bonn-de-events", venue="Alanus Hochschule – Campus I, Johannishof",
@@ -330,9 +330,9 @@ class AlfterWinterwerkstattTests(unittest.TestCase):
 
     def test_other_date_or_clock_does_not_get_reviewed_identity(self):
         for updates in (
-            dict(date="2027-01-05", start_date="2027-01-05", end_date="2027-01-05",
-                 start_at="2027-01-05T19:00+01:00"),
-            dict(start_at="2027-01-04T21:00+01:00", time="21:00"),
-            dict(link=self.bonn["link"] + "-other-edition"),
+            {"date": "2027-01-05", "start_date": "2027-01-05", "end_date": "2027-01-05",
+                 "start_at": "2027-01-05T19:00+01:00"},
+            {"start_at": "2027-01-04T21:00+01:00", "time": "21:00"},
+            {"link": self.bonn["link"] + "-other-edition"},
         ):
             self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(self.bonn | updates, self.bornheim))
