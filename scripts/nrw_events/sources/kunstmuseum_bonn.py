@@ -102,7 +102,7 @@ def events_from_html(html: str, detail_fetcher: Callable[[str], str] | None = No
                 registration = _detail_fact(detail_html, "Anmeldung erforderlich")
                 if start and re.search(r"\b\d{1,2}:\d{2}\b", date_text):
                     end = _session_end(start, _detail_fact(detail_html, "Dauer"))
-                    slots = _lecture_slots(start, detail_body, end) if title.casefold() == "philosophie und kunst" else [(start, end)]
+                    slots = list(_lecture_slots(start, detail_body, end)) if title.casefold() == "philosophie und kunst" else [(start, end)]
             except Exception as exc:
                 common.log_source_error(f"{_SOURCE} detail", exc)
 

@@ -58,6 +58,10 @@ class LampertSourceTests(unittest.TestCase):
         self.assertNotIn("10 €", event["price"])
         self.assertIn("jeden Samstag", event["description"])
 
+    def test_earlier_termine_mention_does_not_shadow_schedule(self):
+        page = LAMPPERT_PAGE.replace("<p><strong>Standmieten", "<p>Alle Markttermine und Termine im Überblick</p>\n    <p><strong>Standmieten")
+        self.assertEqual([event["date"] for event in lampert._events_from_page(page, strict=True)], ["2026-10-10"])
+
     def test_winter_break_spans_two_years_without_a_heading_year(self):
         patch_window(self, datetime(2026, 12, 16), datetime(2027, 1, 12))
         page = LAMPPERT_PAGE.replace("Termine 2026", "Termine").replace(

@@ -35,10 +35,14 @@ def _schedule_from_page(html: str) -> dict | None:
         re.I,
     )
     goods_match = re.search(r"alle\s+typischen\s+Waren\s+erlaubt\s*\(([^)]+)\)", clean_content, re.I)
-    schedule_match = re.search(
-        r"Termine(?:\s+(20\d{2}))?(.*?)</p>",
-        content,
-        re.S | re.I,
+    # First "Termine" paragraph that holds the recurrence; earlier mentions must not shadow it.
+    schedule_match = next(
+        (
+            match
+            for match in re.finditer(r"\bTermine\b(?:\s+(20\d{2}))?(.*?)</p>", content, re.S | re.I)
+            if re.search(r"\bjeden\s+Samstag\b", rc.clean(match.group(2)), re.I)
+        ),
+        None,
     )
     if not (
         content
@@ -48,7 +52,6 @@ def _schedule_from_page(html: str) -> dict | None:
         and hours_match
         and goods_match
         and schedule_match
-        and re.search(r"\bjeden\s+Samstag\b", rc.clean(schedule_match.group(2)), re.I)
     ):
         return None
 
