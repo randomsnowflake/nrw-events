@@ -134,6 +134,7 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "bonn-golda-schultz-2027-01-08": "beethoven-haus-bonn",
     "bonn-tanzhaus-galaball-2026": "bonn-de-events",
     "alfter-martin-timm-2027-01-04": "bornheim-events",
+    "alfter-kraftzeit-2026-12-28": "bonn-de-events",
     "lannesdorf-fahrrad-selbsthilfe-werkstatt": "repair-cafes-bonn",
 }
 

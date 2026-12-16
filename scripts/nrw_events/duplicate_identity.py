@@ -198,6 +198,30 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
             and _same_explicit_start(str(event.get("start_at") or ""), "2027-01-04T19:00+01:00")
         ):
             return "alfter-martin-timm-2027-01-04"
+        # One Andrea Heidekorn lecture on the organizer's programme. Bonn
+        # supplies the verified clock; the Bornheim copy may omit it.
+        lecture_publisher = {
+            "bonn-de-events": (
+                "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                "extern/Die-Kraftzeit-der-12-Heiligen-Naechte",
+                "diekraftzeitder12heiligennaechte",
+            ),
+            "bornheim-events": (
+                "https://www.bornheim.de/freizeit-tourismus/veranstaltungen/veranstaltungskalender/"
+                "veranstaltung/veranstaltung/die-kraftzeit-der-12-heiligen-naechte-vortrag-von-andrea-heidekorn",
+                "diekraftzeitder12heiligennaechtevortragvonandreaheidekorn",
+            ),
+        }.get(source)
+        lecture_start = str(event.get("start_at") or "")
+        if (
+            lecture_publisher == (link, normalize_title(event.get("title", "")))
+            and _date_bounds(event) == (date(2026, 12, 28), date(2026, 12, 28))
+            and (
+                _same_explicit_start(lecture_start, "2026-12-28T19:00+01:00")
+                or (source == "bornheim-events" and not lecture_start and not event.get("time"))
+            )
+        ):
+            return "alfter-kraftzeit-2026-12-28"
     if city != "bonn":
         return ""
     source = " ".join(str(event.get("source") or "").casefold().split())
