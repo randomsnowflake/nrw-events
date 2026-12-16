@@ -336,3 +336,44 @@ class AlfterWinterwerkstattTests(unittest.TestCase):
             {"link": self.bonn["link"] + "-other-edition"},
         ):
             self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(self.bonn | updates, self.bornheim))
+
+
+class AlfterKraftzeitLectureTests(unittest.TestCase):
+    def setUp(self):
+        day = "2026-12-28"
+        title = "Die Kraftzeit der 12 Heiligen Nächte"
+        venue = "Glashaus auf dem Johannishof"
+        fields = {"city": "Alfter", "category_key": "talk", "venue": venue}
+        self.bonn = _day(
+            day, day + "T19:00+01:00", day + "T20:30+01:00",
+            **fields, title=title, source="Bonn.de Events", source_id="bonn-de-events",
+            link="https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                 "extern/Die-Kraftzeit-der-12-Heiligen-Naechte",
+        )
+        self.bornheim = _day(
+            day, "", **fields, title=title + " – Vortrag von Andrea Heidekorn",
+            source="Bornheim", source_id="bornheim-events",
+            link="https://www.bornheim.de/freizeit-tourismus/veranstaltungen/veranstaltungskalender/"
+                 "veranstaltung/veranstaltung/die-kraftzeit-der-12-heiligen-naechte-vortrag-von-andrea-heidekorn",
+        )
+
+    def test_keeps_bonn_clock_and_bornheim_provenance(self):
+        for order in permutations([self.bonn, self.bornheim]):
+            winner, = report.deduplicate(list(order))
+            self.assertEqual(winner["source_id"], "bonn-de-events")
+            self.assertEqual(winner["start_at"], self.bonn["start_at"])
+            self.assertEqual(winner["end_at"], self.bonn["end_at"])
+            self.assertIn(self.bornheim["link"], winner["source_links"])
+            self.assertIn(event_id(self.bornheim), winner["previous_event_ids"])
+
+    def test_each_listing_survives_alone(self):
+        for row in (self.bonn, self.bornheim):
+            self.assertEqual(event_id(report.deduplicate([row])[0]), event_id(row))
+
+    def test_does_not_claim_a_different_session_or_url(self):
+        for updates in (
+            {"date": "2026-12-29", "start_date": "2026-12-29", "end_date": "2026-12-29"},
+            {"start_at": "2026-12-28T21:00+01:00", "time": "21:00"},
+            {"link": self.bornheim["link"] + "-other-edition"},
+        ):
+            self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(self.bonn, self.bornheim | updates))
