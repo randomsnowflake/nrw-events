@@ -47,6 +47,19 @@ class Tier1SourceRegistrationTests(unittest.TestCase):
         ids = [source_id for _city, source_id, _url, _trust in regional_sitekit._CALENDARS]
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_sitekit_reads_new_heading_without_accepting_mismatched_tags(self):
+        patch_window(self, datetime(2026, 12, 16), datetime(2027, 1, 12))
+        html = '''<article class="SP-Teaser SP-hasCopyright SP-Teaser--illustrated">
+        <a rel="bookmark" class="SP-Teaser__inner" href="/veranstaltungskalender/veranstaltungen/hauptkalender/wiederholende-veranstaltungen/WEPAG-Weihnachtsmarkt_12435.php?sp%3AstartDateKey=2026-12-16">
+        <span class="SP-Scheduling__begin"><span class="SP-Scheduling__date">16.12.2026</span><span class="SP-Scheduling__time">11:00</span><span class="SP-Scheduling__dash">–</span><span class="SP-Scheduling__time">20:00</span></span>
+        <h2 class="SP-Teaser__headline">Brühler Weihnachtsmarkt</h2></a></article>'''
+        args = ("https://www.bruehl.de/", "Brühl", 0.9, "sitekit-bruehl")
+        [event] = regional_sitekit._events_from_teasers(html, *args)
+        self.assertEqual(event["title"], "Brühler Weihnachtsmarkt")
+        self.assertEqual(event["date"], "2026-12-16")
+        self.assertTrue(event["time"].startswith("11:00"))
+        self.assertEqual(regional_sitekit._events_from_teasers(html.replace("</h2>", "</h4>"), *args), [])
+
     def test_sitekit_reads_first_teaser_inside_calendar_article(self):
         patch_window(self, datetime(2026, 12, 2), datetime(2026, 12, 29))
         html = (Path(__file__).parent / "fixtures" / "sitekit-frechen-nested.html").read_text()

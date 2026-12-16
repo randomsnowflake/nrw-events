@@ -5,6 +5,7 @@ import urllib.parse
 from datetime import datetime, timedelta
 
 from .. import common
+from ..run_state import runtime_window
 from . import regional_common as rc
 
 _URL = "https://lampert-maerkte.de/53121-bonn-an-der-ehem-biskuithalle/"
@@ -22,7 +23,7 @@ def _entry_content(html: str) -> str:
     return match.group(1) if match else ""
 
 
-def _schedule_from_page(html: str):
+def _schedule_from_page(html: str) -> dict | None:
     content = _entry_content(html)
     clean_content = rc.clean(content)
     heading = rc.first_group_clean(r'<h1[^>]+class="[^"]*\bentry-title\b[^"]*"[^>]*>(.*?)</h1>', html)
@@ -35,7 +36,7 @@ def _schedule_from_page(html: str):
     )
     goods_match = re.search(r"alle\s+typischen\s+Waren\s+erlaubt\s*\(([^)]+)\)", clean_content, re.I)
     schedule_match = re.search(
-        r"Termine\s+(20\d{2})(.*?)(?=</p>|<h[1-6]\b|$)",
+        r"Termine(?:\s+(20\d{2}))?(.*?)</p>",
         content,
         re.S | re.I,
     )
@@ -51,17 +52,37 @@ def _schedule_from_page(html: str):
     ):
         return None
 
-    year = int(schedule_match.group(1))
-    exception_dates = set()
-    for day, month in re.findall(r"\b(\d{1,2})\.(\d{1,2})\.", rc.clean(schedule_match.group(2))):
-        try:
-            exception_dates.add(datetime(year, int(month), int(day)).date())
-        except ValueError:  # noqa: PERF203 - invalid exception dates reject only this schedule
+    schedule_text = rc.clean(schedule_match.group(2))
+    heading_year = schedule_match.group(1)
+    if not heading_year:
+        # Without a heading year, only the explicitly dated winter break anchors the season.
+        winter = re.fullmatch(
+            r"jeden Samstag \(außer \d{2}\.12\.(20\d{2}) und \d{2}\.01\.(20\d{2}) – kein Markt wegen Winterpause\)",
+            schedule_text, re.I,
+        )
+        if not winter or int(winter[2]) != int(winter[1]) + 1:
             return None
+        first = datetime(int(winter[1]), 12, 1).date()
+        last = datetime(int(winter[2]), 1, 31).date()
+        if runtime_window().start.date() > last or runtime_window().end.date() < first:
+            return None
+    else:
+        first = datetime(int(heading_year), 1, 1).date()
+        last = datetime(int(heading_year), 12, 31).date()
+    exception_dates = set()
+    for day, month, year in re.findall(r"\b(\d{1,2})\.(\d{1,2})\.(20\d{2})?", schedule_text):
+        try:
+            excluded = datetime(int(year or heading_year), int(month), int(day)).date()
+        except ValueError:
+            return None
+        if not first <= excluded <= last or (not heading_year and excluded.weekday() != 5):
+            return None
+        exception_dates.add(excluded)
 
     start_hour, start_minute, end_hour, end_minute = (int(value) for value in hours_match.groups())
     return {
-        "year": year,
+        "first": first,
+        "last": last,
         "start_hour": start_hour,
         "start_minute": start_minute,
         "end_hour": end_hour,
@@ -78,9 +99,8 @@ def _events_from_page(html: str, *, strict: bool = False) -> list:
             raise rc.ParserEmptyError("Lampert recurrence contract changed")
         return []
 
-    year = schedule["year"]
-    window_start = max(common.runtime_window().start.date(), datetime(year, 1, 1).date())
-    window_end = min(common.runtime_window().end.date(), datetime(year, 12, 31).date())
+    window_start = max(runtime_window().start.date(), schedule["first"])
+    window_end = min(runtime_window().end.date(), schedule["last"])
     if window_start > window_end:
         return []
 
@@ -91,7 +111,7 @@ def _events_from_page(html: str, *, strict: bool = False) -> list:
     )
     description = (
         "Flohmarkt an der ehemaligen Biskuithalle in Bonn-Dransdorf; "
-        "jeden Samstag außer an den vom Veranstalter genannten Feiertagen. "
+        "jeden Samstag außer an den vom Veranstalter genannten Ausnahmetagen. "
         f"Erlaubte Waren laut Veranstalter: {schedule['goods']}."
     )
     events = []
