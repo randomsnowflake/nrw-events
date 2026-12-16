@@ -451,7 +451,7 @@ def _events_from_teasers(html: str, base: str, city: str, trust: float,
     for block in rc.class_tag_blocks(html, "article", "SP-Teaser"):
         href = rc.attribute_from_class_tag(block, "a", "SP-Teaser__inner", "href")
         date = re.search(r'<span class="SP-Scheduling__date">([^<]+)', block, re.S | re.I)
-        title = re.search(r'<h4 class="SP-Teaser__headline">(.*?)</h4>', block, re.S | re.I)
+        title = re.search(r'<(h[24]) class="SP-Teaser__headline">(.*?)</\1>', block, re.S | re.I)
         desc = re.search(r'<div class="SP-Teaser__abstract">(.*?)</div>', block, re.S | re.I)
         if not (date and title):
             continue
@@ -471,7 +471,7 @@ def _events_from_teasers(html: str, base: str, city: str, trust: float,
         end = rc.with_time(rc.parse_dt(last_day.group(1)), last_day.group(2) or "") if last_day else start
         description = rc.clean(desc.group(1) if desc else "")
         ev = common.make_event(
-            rc.clean(title.group(1)),
+            rc.clean(title.group(2)),
             start,
             end,
             city,
