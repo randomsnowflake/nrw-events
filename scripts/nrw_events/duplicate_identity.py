@@ -260,6 +260,15 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
                          "extern/Internationale-Stars-am-Rhein-Klassik-fuer-Bonn")
         ):
             return "bonn-daniel-hope-tauftagskonzert-2026"
+    # Both publishers name Golda Schultz and Jonathan Ware for one recital.
+    recital_link = _impl_dedup_rules._GOLDA_SCHULTZ_RECITAL_PUBLISHERS.get(source_id)
+    if (
+        recital_link
+        and _normalized_link_key(event.get("link", "")) == recital_link
+        and _date_bounds(event) == (date(2027, 1, 8), date(2027, 1, 8))
+        and _same_explicit_start(start, "2027-01-08T19:30+01:00")
+    ):
+        return "bonn-golda-schultz-2027-01-08"
     # The city and the theatre use different names for the 13th AIDS gala.
     if (
         (source_id, title) in {

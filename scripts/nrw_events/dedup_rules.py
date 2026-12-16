@@ -131,9 +131,19 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "theater-bonn-werther": "theater-bonn",
     "bonn-operngala-aids-stiftung-2026": "bonn-de-events",
     "bonn-daniel-hope-tauftagskonzert-2026": "bonn-de-events",
+    "bonn-golda-schultz-2027-01-08": "beethoven-haus-bonn",
     "bonn-tanzhaus-galaball-2026": "bonn-de-events",
     "alfter-martin-timm-2027-01-04": "bornheim-events",
     "lannesdorf-fahrrad-selbsthilfe-werkstatt": "repair-cafes-bonn",
+}
+
+
+_GOLDA_SCHULTZ_RECITAL_PUBLISHERS = {
+    "beethoven-haus-bonn": "https://www.beethoven.de/de/termine/view/5118219190796288/Liederabend",
+    "bonn-de-events": (
+        "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+        "extern/Liederabend-januar2027"
+    ),
 }
 
 

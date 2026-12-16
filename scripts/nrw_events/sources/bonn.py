@@ -839,9 +839,15 @@ def fetch_events() -> list:
     if market:
         events = [event for event in events if _canonical_link(event.get("link") or "") not in market_links]
         events.append(market)
-    return _drop_redundant_dated_title_variants(
-        _enrich_listing_details([event for event in events if not _replaced_calendar_occurrence(event)]),
-    )
+    events = _enrich_listing_details([event for event in events if not _replaced_calendar_occurrence(event)])
+    if not any(
+        _is_zugemuellt_edition(event) and event.get("status") in {"cancelled", "postponed"}
+        for event in events
+    ):
+        exhibition = _zugemuellt_exhibition(source)
+        if exhibition is not None:
+            events.append(exhibition)
+    return _drop_redundant_dated_title_variants(events)
 
 
 def _fetch_json_items() -> list:
@@ -1476,6 +1482,22 @@ def _canonical_link(link: str) -> str:
     return link.split("#", 1)[0].split("?", 1)[0].strip().replace("http://", "https://", 1)
 
 
+_ZUGEMUELLT_URL = (
+    "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+    "haus-der-natur/zugemuellt-oder-geht-s-auch-anders"
+)
+_ZUGEMUELLT_START = "2026-11-04"
+_ZUGEMUELLT_LAST_BEFORE_CLOSURE = "2026-12-13"
+_ZUGEMUELLT_REOPENS = "2027-01-06"
+_ZUGEMUELLT_END = "2027-03-14"
+
+
+def _is_zugemuellt_edition(event: dict) -> bool:
+    link = _canonical_link(event.get("link") or "").rstrip("/").removesuffix(".php")
+    day = event.get("start_date") or event.get("date") or ""
+    return link == _ZUGEMUELLT_URL and _ZUGEMUELLT_START <= day <= _ZUGEMUELLT_END
+
+
 def _replaced_calendar_occurrence(event: dict) -> bool:
     # bonn.de dropped ".php" from its routes on 2026-12-02; old links still redirect.
     link = _canonical_link(event.get("link") or "").removesuffix(".php")
@@ -1487,6 +1509,8 @@ def _replaced_calendar_occurrence(event: dict) -> bool:
     if link == "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/maerkte/dreikoenigsmarkt":
         # The market adapter owns the reviewed daily schedule for this edition.
         return "2026-12-27" <= day <= "2027-01-06" and event.get("status") not in {"cancelled", "postponed"}
+    if _is_zugemuellt_edition(event):
+        return event.get("status") not in {"cancelled", "postponed"}
     # The balloon organizer publishes one edition; Citykey emits three days.
     return link == _BALLONFESTIVAL_2027_URL and day.startswith("2027-")
 
@@ -1615,6 +1639,58 @@ def _fetch_beuel_nikolausmarkt(source: str) -> dict | None:
                 "nikolausmarkt-in-beuel-799c60fc7c",
                 "beueler-nikolausmarkt-2026-5cacb3af0b",
             ]
+    return event
+
+
+def _zugemuellt_exhibition(source: str) -> dict | None:
+    # The city's press release states a full closure from 14 December through
+    # 5 January. The venue confirms winter opening hours Wednesday to Sunday.
+    press = "https://www.bonn.de/pressemitteilungen/oktober-2026/zugemuellt-ausstellung-im-haus-der-natur.php"
+    hours = "https://haus-der-natur.bonn.de/service/oeffnungszeiten-und-preise"
+    window = common.runtime_window()
+    schedules = [{
+        "startDate": first, "endDate": last, "repeatFrequency": "P1W",
+        "byDay": ["Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        "startTime": "10:00", "endTime": "17:00",
+    } for first, last in [
+        (_ZUGEMUELLT_START, _ZUGEMUELLT_LAST_BEFORE_CLOSURE),
+        (_ZUGEMUELLT_REOPENS, _ZUGEMUELLT_END),
+    ]]
+    occurrences = _schedule_occurrences(schedules, window.start.date(), window.end.date())
+    if not occurrences:
+        return None
+    # Between the range boundary and the first or last clock slot, the website
+    # treats the weekly hours as authoritative. Keep the closure outside that
+    # range when slots are available on only one side of the break.
+    first = _ZUGEMUELLT_START if occurrences[0][0].isoformat() < _ZUGEMUELLT_REOPENS else _ZUGEMUELLT_REOPENS
+    last = _ZUGEMUELLT_END if occurrences[-1][0].isoformat() >= _ZUGEMUELLT_REOPENS else _ZUGEMUELLT_LAST_BEFORE_CLOSURE
+    event = common.make_event(
+        "Zugemüllt – Oder geht´s auch anders?",
+        datetime.fromisoformat(first), datetime.fromisoformat(last),
+        "Haus der Natur", "Bonn",
+        "Mitmachstationen zeigen, wie Müll den Waldbewohnern schadet und wie sich beim nächsten "
+        "Waldausflug Abfall vermeiden lässt. Die Ausstellung läuft bis zum 14. März 2027. Der Eintritt ist frei.",
+        _ZUGEMUELLT_URL, source, "Ausstellung", source_id="bonn-de-events",
+        link_kind="detail", default_category_key="exhibition", category_locked=True,
+        all_day=False,
+        time_note="Vom 14. Dezember 2026 bis einschließlich 5. Januar 2027 geschlossen. "
+        "Im Winter mittwochs bis sonntags und an Feiertagen von 10 bis 17 Uhr geöffnet.",
+    )
+    if event is None:
+        return None
+    event.update(
+        daily_schedule=[{
+            "date": day.isoformat(),
+            "start_at": datetime.fromisoformat(f"{day}T{start}").replace(tzinfo=common.LOCAL_TIMEZONE).isoformat(),
+            "end_at": datetime.fromisoformat(f"{day}T{end}").replace(tzinfo=common.LOCAL_TIMEZONE).isoformat(),
+        } for day, start, end in occurrences],
+        time="", start_at="", end_at="",
+        details={"open_weekdays": [2, 3, 4, 5, 6]},
+        venue_address="An der Waldau 48, 53127 Bonn",
+        organizer="Haus der Natur", price="kostenlos", admission_basis="explicit",
+        source_links=[_ZUGEMUELLT_URL, press, hours],
+        preserved_event_id="zugemuellt-oder-geht-s-auch-anders-95d1f55b95",
+    )
     return event
 
 

@@ -96,6 +96,33 @@ class TimedVenueDedupTests(unittest.TestCase):
             self.assertEqual(set(merged.source_links), {organiser["link"], civic["link"]})
             self.assertEqual((merged.time, merged.end_at), ("20:00–22:00", civic["end_at"]))
 
+    def test_golda_schultz_recital_keeps_organizer_url_and_city_alias(self):
+        from nrw_events.deduplication import deduplicate
+        from nrw_events.identity import event_id
+        from nrw_events.validation import validate_event
+
+        start = "2027-01-08T19:30+01:00"
+        organizer = _event(
+            "Liederabend: Golda Schultz", "Beethoven-Haus Bonn", "Bonn", "Beethoven-Haus Bonn",
+            start, source_id="beethoven-haus-bonn", category_key="concert",
+            link="https://www.beethoven.de/de/termine/view/5118219190796288/Liederabend",
+        )
+        city = _event(
+            "Liederabend", "Kammermusiksaal Beethoven-Haus", "Bonn", "Bonn.de Events",
+            start, source_id="bonn-de-events", category_key="concert",
+            link=("https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                  "extern/Liederabend-januar2027.php"),
+        )
+        self.assertDuplicate(organizer, city)
+        self.assertFalse(events_are_duplicates(city, {**organizer, "start_at": "2027-01-08T20:00+01:00"}))
+        first, second = validate_event(organizer), validate_event(city)
+        for pair in ([first, second], [second, first]):
+            [merged] = deduplicate(pair)
+            self.assertEqual(event_id(merged), "liederabend-golda-schultz-194a524cc5")
+            self.assertIn("liederabend-b0a0f08d43", merged.previous_event_ids)
+            self.assertEqual(set(merged.source_links), {organizer["link"], city["link"]})
+            self.assertEqual(merged.end_at, "")
+
     def test_ampersand_and_und_name_one_performance_when_only_one_listing_has_a_clock(self):
         self.assertDuplicate(
             _event(

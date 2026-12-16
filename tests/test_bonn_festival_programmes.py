@@ -29,6 +29,7 @@ class BonnFestivalProgrammeTests(unittest.TestCase):
         with patch.object(bonn, "_fetch_detail_context", return_value=context), \
              patch.object(bonn, "_fetch_rss_events", return_value=[listed_day]), \
              patch.object(bonn, "_fetch_json_items", return_value=[]), \
+             patch.object(bonn, "_zugemuellt_exhibition", return_value=None), \
              patch.object(bonn, "_fetch_rss_window_events", return_value=[]) as fallback, \
              patch.object(bonn, "_enrich_listing_details", side_effect=lambda events: events):
             [raw] = bonn.fetch_events()

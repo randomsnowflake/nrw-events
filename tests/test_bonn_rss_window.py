@@ -133,6 +133,45 @@ class BonnRssWindowTests(unittest.TestCase):
 
         self.assertEqual([(event["date"], event["time"]) for event in events], [("2026-10-14", "15:00–17:00")])
 
+    def test_zugemuellt_replaces_the_closed_date_with_opening_days_in_the_window(self):
+        from nrw_events.identity import event_id
+        from nrw_events.validation import validate_event
+
+        patch_window(self, datetime(2026, 12, 16), datetime(2027, 1, 12))
+        closed_date = {"link": bonn._ZUGEMUELLT_URL + ".php", "start_date": "2026-12-16"}
+        with (
+            patch.object(bonn, "_fetch_beuel_nikolausmarkt", return_value=None),
+            patch.object(bonn, "_fetch_rss_events", return_value=[closed_date]),
+            patch.object(bonn, "_fetch_rss_window_events", return_value=[]),
+        ):
+            [event] = bonn.fetch_events()
+
+        published = validate_event(event)
+        self.assertEqual(event_id(published), "zugemuellt-oder-geht-s-auch-anders-95d1f55b95")
+        self.assertEqual((published["start_date"], published["end_date"]), ("2027-01-06", "2027-03-14"))
+        self.assertEqual(published["details"]["open_weekdays"], [2, 3, 4, 5, 6])
+        self.assertEqual(published["category_key"], "exhibition")
+        self.assertFalse(published["all_day"])
+        self.assertEqual(published["start_at"], "")
+        self.assertEqual([slot["date"] for slot in published["daily_schedule"]], [
+            "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10",
+        ])
+        self.assertEqual(published["daily_schedule"][0], {
+            "date": "2027-01-06",
+            "start_at": "2027-01-06T10:00:00+01:00",
+            "end_at": "2027-01-06T17:00:00+01:00",
+        })
+
+    def test_zugemuellt_opening_period_before_the_closure_ends_on_december_13(self):
+        patch_window(self, datetime(2026, 11, 30), datetime(2026, 12, 27))
+        event = bonn._zugemuellt_exhibition("Bonn.de Events")
+        self.assertEqual(event["end_date"], "2026-12-13")
+        self.assertEqual(event["daily_schedule"][-1]["date"], "2026-12-13")
+
+    def test_zugemuellt_emits_no_event_for_a_window_entirely_inside_the_closure(self):
+        patch_window(self, datetime(2026, 12, 14), datetime(2027, 1, 5))
+        self.assertIsNone(bonn._zugemuellt_exhibition("Bonn.de Events"))
+
     def test_schedule_expansion_skips_unsupported_repeats(self):
         weekly = {"startDate": "2026-10-01", "endDate": "2026-10-31", "repeatFrequency": "P1W",
                   "byDay": "https://schema.org/Saturday", "startTime": "10:00:00", "exceptDate": ["2026-10-24"]}
