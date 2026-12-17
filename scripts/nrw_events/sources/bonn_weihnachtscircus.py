@@ -3,7 +3,9 @@
 from datetime import datetime
 from typing import Any
 
-from .. import common, http
+from .. import detail_cache, http, run_state
+from ..dates import LOCAL_TIMEZONE
+from ..event_builder import window_contains
 from ..identity import event_id
 from ..jsonld import jsonld_event_items
 
@@ -36,8 +38,8 @@ def _shows(html: str) -> list[tuple[datetime, datetime, str]]:
         end = datetime.fromisoformat(item["endDate"])
         if start.utcoffset() is None or end.utcoffset() is None:
             raise ValueError("The circus playbill needs zoned show times")
-        start = start.astimezone(common.LOCAL_TIMEZONE)
-        end = end.astimezone(common.LOCAL_TIMEZONE)
+        start = start.astimezone(LOCAL_TIMEZONE)
+        end = end.astimezone(LOCAL_TIMEZONE)
         status = item.get("eventStatus", "").removeprefix("https://schema.org/")
         if (
             not _FIRST_DAY <= start.date().isoformat() <= _LAST_DAY
@@ -66,10 +68,10 @@ def reconcile(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     }
     try:
         with http._optional_detail_request(_PLAYBILL_URL):
-            html = common.fetch_detail_url(_PLAYBILL_URL, cache_namespace="bonn-circus-playbill", timeout=12)
+            html = detail_cache.fetch_detail_url(_PLAYBILL_URL, cache_namespace="bonn-circus-playbill", timeout=12)
         shows = _shows(html)
     except Exception as exc:
-        common.log_source_error("Bonner Weihnachtscircus Spielplan", exc, error_type="OptionalDetailWarning")
+        run_state.log_source_error("Bonner Weihnachtscircus Spielplan", exc, error_type="OptionalDetailWarning")
         return events
 
     city_by_day: dict[str, list[dict[str, Any]]] = {}
@@ -80,7 +82,7 @@ def reconcile(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for start, scheduled_end, status in shows:
         end = scheduled_end
         day = start.date().isoformat()
-        if day in changed_days or not common.window_contains(start.replace(tzinfo=None), end.replace(tzinfo=None)):
+        if day in changed_days or not window_contains(start.replace(tzinfo=None), end.replace(tzinfo=None)):
             continue
         day_rows = city_by_day.get(day, [])
         same_clock = next((event for event in day_rows if event.get("start_at", "")[11:16] == start.strftime("%H:%M")), None)

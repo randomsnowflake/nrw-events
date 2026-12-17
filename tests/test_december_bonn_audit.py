@@ -1,4 +1,5 @@
 import json
+import unittest
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
@@ -44,9 +45,9 @@ def test_circus_uses_complete_playbill_and_keeps_displaced_url():
     }
     shows = _playbill()
     with patch.object(run_state, "TODAY", datetime(2026, 12, 17)), patch.object(run_state, "END_DATE", datetime(2027, 1, 3)):
-        with patch.object(bonn_weihnachtscircus.common, "fetch_detail_url", return_value=_show_html(shows)):
+        with patch.object(bonn_weihnachtscircus.detail_cache, "fetch_detail_url", return_value=_show_html(shows)):
             events = bonn_weihnachtscircus.reconcile([city_event])
-        with patch.object(bonn_weihnachtscircus.common, "fetch_detail_url", return_value=_show_html(shows[:-1])):
+        with patch.object(bonn_weihnachtscircus.detail_cache, "fetch_detail_url", return_value=_show_html(shows[:-1])):
             assert bonn_weihnachtscircus.reconcile([city_event]) == [city_event]
 
     assert len(events) == 37
@@ -109,3 +110,14 @@ def test_brotfabrik_department_can_contain_a_concert_with_ticket_prices():
     assert event["category_key"] == "concert"
     assert event["price"] == "18 €, 22 € (Unterstützer*innenticket), 10 € (erm.)"
     assert not bonn_venues._brotfabrik_theatre_context(html.replace(">Konzert<", ">Theater<"), original)
+
+
+class DecemberBonnAuditTests(unittest.TestCase):
+    # scripts/test.sh runs unittest, which does not collect the module-level functions above.
+    def test_december_bonn_audit(self):
+        for check in (test_circus_uses_complete_playbill_and_keeps_displaced_url,
+                      test_phone_tour_keeps_the_museum_occurrence_id_and_uses_booking_status,
+                      test_destillier_donnerstag_admission_is_paid_except_for_eligible_students,
+                      test_brotfabrik_department_can_contain_a_concert_with_ticket_prices):
+            with self.subTest(check.__name__):
+                check()
