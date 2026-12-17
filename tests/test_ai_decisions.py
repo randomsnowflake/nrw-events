@@ -4,6 +4,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from collections import Counter
 from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
@@ -380,6 +381,18 @@ class AudienceDecisionTests(unittest.TestCase):
             publication_enrichment._resolve_audience(events, {})
             publication_enrichment._resolve_age_ranges(events, {})
         self.assertEqual((events[0].event_types, events[0].age_min), (["children"], 3))
+
+    def test_enabled_jev_without_any_answer_is_a_snapshot_warning(self):
+        settings = ai_enrichment.AISettings(enabled=False, api_key="", model="m", cache_db=Path("unused.sqlite3"),
+                                            jev_enabled=True, jev_api_key="k")
+        warn = publication_enrichment.jev_outage_warning
+        # The December 2026 bug: every step skipped, so every counter stayed empty.
+        self.assertEqual(warn(settings, 900, [Counter(), Counter(), Counter()])["error_type"], "JevDecisionsMissing")
+        self.assertIsNotNone(warn(settings, 900, [Counter(failed=5), Counter(out_of_time=3), Counter()]))
+        self.assertIn("no key", warn(replace(settings, jev_api_key=""), 900, [Counter()])["error"])
+        self.assertIsNone(warn(settings, 900, [Counter(failed=5), Counter(uncertain=1)]))
+        self.assertIsNone(warn(replace(settings, jev_enabled=False), 900, [Counter()]))
+        self.assertIsNone(warn(settings, 0, [Counter()]))
 
     def test_disabled_jev_leaves_events_untouched(self):
         event = validate_event(make_event(title="Kasperletheater"))

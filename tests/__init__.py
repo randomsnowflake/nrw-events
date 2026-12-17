@@ -13,6 +13,8 @@ os.environ.setdefault("NRW_EVENTS_CACHE_DIR", _TEST_CACHE_DIR)
 os.environ["XDG_STATE_HOME"] = os.path.join(_TEST_CACHE_DIR, "state")
 os.environ.setdefault("NRW_EVENTS_LOG_LEVEL", "CRITICAL")
 os.environ.setdefault("NRW_EVENTS_AI_ENRICHMENT", "0")
+# Jev no longer follows the prose switch above; a local .env key must not reach the network.
+os.environ.setdefault("NRW_EVENTS_AI_JEV_ENABLED", "0")
 os.environ.setdefault("NRW_EVENTS_GEOCODING", "0")
 # One shared temp cache serves the whole run; day-scoped gated responses would
 # leak between tests that mock the same bonn.de URL. Tests opt in explicitly.

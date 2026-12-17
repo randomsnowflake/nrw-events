@@ -230,6 +230,29 @@ def _resolve_age_ranges(events: list[CanonicalEvent], results: dict[str, SourceR
             outcomes["rejected"] += 1
     return outcomes
 
+JEV_UNANSWERED = frozenset({"unanswered", "failed", "out_of_time", "rejected"})
+
+
+def jev_outage_warning(settings: ai_enrichment.AISettings, event_count: int, outcomes: Sequence[Counter[str]]) -> dict[str, str] | None:
+    """A snapshot warning when enabled Jev answered nothing, whatever the cause.
+
+    From 3 to 17 December 2026 a gate on the prose switch skipped Jev silently and the
+    feed lost every audience type and age. Persisted warnings reach the refresh alert.
+    """
+    if not settings.jev_enabled or not event_count:
+        return None
+    if not settings.jev_api_key:
+        reason = "Jev is enabled but no key is set"
+    elif not any(count for outcome in outcomes for key, count in outcome.items() if key not in JEV_UNANSWERED):
+        reason = f"no Jev answer for {event_count} events ({dict(sum(outcomes, Counter()))})"
+    else:
+        return None
+    return diagnostic_warning(
+        "ai-enrichment", "JevDecisionsMissing",
+        f"Jev admission, audience and age decisions are missing: {reason}; ages and audience types will be empty",
+    )
+
+
 def _resolve_title_kinds(events: list[CanonicalEvent], results: dict[str, SourceResult]) -> Counter[str]:
     """Name what an opaque title is ("NAHT" -> "Gruppenausstellung") from the event's own text."""
     outcomes: Counter[str] = Counter()
@@ -460,13 +483,9 @@ def enrich_publication(context: RunContext, batch: SourceBatch, selected: Public
         ai_candidates, source_results, ai_stats_by_source, ai_processing_duration_ms,
         ai_enriched_candidates,
     )
-    jev_settings = ai_enrichment.settings_from_env()
-    if jev_settings.jev_enabled and not jev_settings.jev_api_key:
-        # Persisted, not just logged: a silent Jev outage cost every age and audience type in December 2026.
-        ai_validation_warnings.append(diagnostic_warning(
-            "ai-enrichment", "JevDecisionsSkipped",
-            "Jev admission, audience and age decisions did not run: Jev is enabled but no key is set",
-        ))
+    admission_outcomes: Counter[str] = Counter()
+    audience_outcomes: Counter[str] = Counter()
+    age_outcomes: Counter[str] = Counter()
     try:
         with performance.span("admission.jev"):
             admission_outcomes = _resolve_unknown_admission(deduped, source_results)
@@ -498,6 +517,11 @@ def enrich_publication(context: RunContext, batch: SourceBatch, selected: Public
         # Optional enrichment: events without an answer simply carry no ages.
         log(logger, 30, f"Jev age ranges skipped: {type(exc).__name__}",
             run_id=run_id, source="ai-enrichment", error_type=type(exc).__name__)
+    outage = jev_outage_warning(ai_enrichment.settings_from_env(), len(deduped),
+                                (admission_outcomes, audience_outcomes, age_outcomes))
+    if outage:
+        log(logger, 40, outage["error"], run_id=run_id, source="ai-enrichment")
+        ai_validation_warnings.append(outage)
     try:
         with performance.span("title_kind.ai"):
             title_kind_outcomes = _resolve_title_kinds(deduped, source_results)
