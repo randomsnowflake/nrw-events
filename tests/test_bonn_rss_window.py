@@ -133,6 +133,48 @@ class BonnRssWindowTests(unittest.TestCase):
 
         self.assertEqual([(event["date"], event["time"]) for event in events], [("2026-10-14", "15:00–17:00")])
 
+    def test_circus_2026_uses_official_showtimes_and_keeps_unrelated_city_records(self):
+        from nrw_events.identity import event_id
+        from nrw_events.validation import validate_event
+
+        patch_window(self, datetime(2026, 12, 17), datetime(2027, 1, 13))
+        circus = common.make_event(
+            "Bonner Weihnachtscircus", datetime(2026, 12, 18, 14),
+            datetime(2026, 12, 18, 21, 20), "Pützchens Marktwiesen", "Bonn",
+            "Die Vorstellungen finden im beheizten Zeltpalast statt.",
+            bonn._CIRCUS_URL, "Bonn.de Events", "Familien/Kinder", time_text="14:00–21:20",
+        )
+        self.assertIsNotNone(circus)
+        circus["venue_address"] = "Holzlarer Weg 24, 53229 Bonn"
+        other = {**circus, "title": "Andere Vorstellung", "link": IN_JSON}
+        with (
+            patch.object(bonn, "_fetch_beuel_nikolausmarkt", return_value=None),
+            patch.object(bonn, "_fetch_rss_events", return_value=[]),
+            patch.object(bonn, "_fetch_rss_window_events", return_value=[circus, other]),
+            patch.object(bonn, "_enrich_listing_details", side_effect=lambda events: events),
+        ):
+            records = bonn.fetch_events()
+        self.assertIn(other, records)
+        shows = [record for record in records if record["link"] == circus["link"]]
+        self.assertEqual(len(shows), 37)
+        self.assertEqual(len({event_id(validate_event(record)) for record in shows}), 37)
+        self.assertEqual([x["time"] for x in shows if x["date"] == "2026-12-18"], ["15:00–17:20", "19:00–21:20"])
+        self.assertEqual([x["time"] for x in shows if x["date"] == "2026-12-19"], ["11:00–13:20", "15:00–17:20", "19:00–21:20"])
+        self.assertEqual([x["time"] for x in shows if x["date"] == "2026-12-24"], ["13:00–15:20"])
+        self.assertEqual([x["time"] for x in shows if x["date"] == "2026-12-31"], ["15:00–17:20", "20:00–22:50"])
+        self.assertEqual(shows[0]["venue_address"], circus["venue_address"])
+        self.assertIn(bonn._CIRCUS_SCHEDULE_SOURCE, shows[0]["source_links"])
+        self.assertEqual(bonn._correct_circus_2026_occurrences([other]), [other])
+        cancelled = {**circus, "status": "cancelled"}
+        self.assertEqual(bonn._correct_circus_2026_occurrences([cancelled]), [cancelled])
+
+        patch_window(self, datetime(2026, 12, 27), datetime(2026, 12, 27))
+        self.assertEqual([x["time"] for x in bonn._correct_circus_2026_occurrences([circus])],
+                         ["11:00–13:20", "15:00–17:20", "19:00–21:20"])
+        patch_window(self, datetime(2027, 12, 17), datetime(2028, 1, 13))
+        next_edition = {**circus, "date": "2027-12-18", "start_date": "2027-12-18"}
+        self.assertEqual(bonn._correct_circus_2026_occurrences([next_edition]), [next_edition])
+
     def test_zugemuellt_replaces_the_closed_date_with_opening_days_in_the_window(self):
         from nrw_events.identity import event_id
         from nrw_events.validation import validate_event
