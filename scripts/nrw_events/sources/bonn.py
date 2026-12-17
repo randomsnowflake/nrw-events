@@ -847,7 +847,7 @@ def fetch_events() -> list:
         exhibition = _zugemuellt_exhibition(source)
         if exhibition is not None:
             events.append(exhibition)
-    return _drop_redundant_dated_title_variants(events)
+    return _drop_redundant_dated_title_variants(_correct_circus_2026_occurrences(events))
 
 
 def _fetch_json_items() -> list:
@@ -1480,6 +1480,86 @@ def _fetch_rss_events(
 
 def _canonical_link(link: str) -> str:
     return link.split("#", 1)[0].split("?", 1)[0].strip().replace("http://", "https://", 1)
+
+
+_CIRCUS_URL = (
+    "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+    "extern/Bonner-Wehnachtscircus"
+)
+_CIRCUS_SCHEDULE_SOURCE = "https://www.bonner-weihnachtscircus.de/spielplan"
+# Exact 19th edition; the city feeds repeat 14:00 and 18:00 with the same
+# 21:20 end even on dates with a different number of official performances.
+_CIRCUS_2026_STARTS = {
+    "2026-12-17": "19",
+    "2026-12-18": "15 19",
+    "2026-12-19": "11 15 19",
+    "2026-12-20": "13 17",
+    "2026-12-21": "15 19",
+    "2026-12-22": "15 19",
+    "2026-12-23": "14 18",
+    "2026-12-24": "13",
+    "2026-12-25": "14 18",
+    "2026-12-26": "14 18",
+    "2026-12-27": "11 15 19",
+    "2026-12-28": "11 15 19",
+    "2026-12-29": "14 18",
+    "2026-12-30": "14 18",
+    "2026-12-31": "15 20",
+    "2027-01-01": "15 19",
+    "2027-01-02": "15 19",
+    "2027-01-03": "11 15",
+}
+
+
+def _correct_circus_2026_occurrences(events: list[dict]) -> list[dict]:
+    """Use the reviewed organizer schedule for this city record and edition only."""
+    def city_circus(event: dict) -> bool:
+        return any(
+            _canonical_link(url).rstrip("/").removesuffix(".php") == _CIRCUS_URL
+            for url in [event.get("link") or "", *(event.get("source_links") or [])]
+        )
+
+    window = common.runtime_window()
+    start, end = window.start.date().isoformat(), window.end.date().isoformat()
+    dates = [day for day in _CIRCUS_2026_STARTS if start <= day <= end]
+    if not dates:
+        return events
+    edition = [
+        (i, event) for i, event in enumerate(events)
+        if (event.get("start_date") or event.get("date") or "") in _CIRCUS_2026_STARTS
+        and city_circus(event)
+    ]
+    # No resurrection when the city record is absent or has a status change.
+    if not edition or any(event.get("status") in {"cancelled", "postponed"} for _, event in edition):
+        return events
+    templates = {}
+    for _, event in edition:
+        day = event.get("start_date") or event["date"]
+        if day not in templates or (event.get("venue_address") and not templates[day].get("venue_address")):
+            templates[day] = event
+    fallback = max(templates.values(), key=lambda event: bool(event.get("venue_address")))
+    replaced = {i for i, _ in edition}
+    result = [event for i, event in enumerate(events) if i not in replaced]
+    for day in dates:
+        for hour in _CIRCUS_2026_STARTS[day].split():
+            # The venue's FAQ puts the gala's show end around 22:50. The
+            # fireworks and foyer programme are separate from the show.
+            end_clock = "22:50" if (day, hour) == ("2026-12-31", "20") else f"{int(hour) + 2:02d}:20"
+            clock = f"{hour}:00"
+            event = templates.get(day, fallback)
+            corrected = {
+                **event, "date": day, "start_date": day, "end_date": day,
+                "start_at": f"{day}T{clock}:00+01:00", "end_at": f"{day}T{end_clock}:00+01:00",
+                "time": f"{clock}–{end_clock}", "all_day": False, "ongoing": False,
+                "source_links": list(dict.fromkeys([
+                    *(event.get("source_links") or []), event["link"], _CIRCUS_SCHEDULE_SOURCE,
+                ])),
+            }
+            for key in ("event_id", "preserved_event_id", "previous_event_ids", "daily_schedule",
+                        "identity_time", "identity_time_locked"):
+                corrected.pop(key, None)
+            result.append(corrected)
+    return result
 
 
 _ZUGEMUELLT_URL = (
