@@ -2510,6 +2510,7 @@ class SnapshotPublicationTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {
                 "NRW_EVENTS_JSON_OUT": json_out,
                 "NRW_EVENTS_META_JSON_OUT": meta_out,
+                "NRW_EVENTS_AI_JEV_ENABLED": "0",
             }, clear=False), mock.patch.object(runner, "SOURCES", {
                 "Fragile Source": fetch_with_warning,
                 "Healthy Source": fetch_event,

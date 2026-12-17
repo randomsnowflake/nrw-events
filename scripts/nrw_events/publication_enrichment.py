@@ -77,7 +77,8 @@ def _resolve_unknown_admission(events: list[CanonicalEvent], results: dict[str, 
     """Resolve unknown admission from the event's own source text with a confident Jev answer."""
     outcomes: Counter[str] = Counter()
     settings = ai_enrichment.settings_from_env()
-    if not (settings.enabled and settings.jev_enabled and settings.jev_api_key):
+    # Jev classification is independent of NRW_EVENTS_AI_ENRICHMENT, which only switches importer prose.
+    if not (settings.jev_enabled and settings.jev_api_key):
         return outcomes
     # Run budget: unanswered events stay unknown until a later run. Answers are
     # cached, so only new source text costs time.
@@ -136,7 +137,7 @@ def _resolve_audience(events: list[CanonicalEvent], results: dict[str, SourceRes
     """Add a confident Jev audience (children, family, adults) as an additive event type."""
     outcomes: Counter[str] = Counter()
     settings = ai_enrichment.settings_from_env()
-    if not (settings.enabled and settings.jev_enabled and settings.jev_api_key):
+    if not (settings.jev_enabled and settings.jev_api_key):
         return outcomes
     # Same run budget as admission; answers are cached by date-free source text.
     deadline = time.monotonic() + 180
@@ -191,7 +192,7 @@ def _resolve_age_ranges(events: list[CanonicalEvent], results: dict[str, SourceR
     """Set age_min/age_max of children's events from a confident Jev answer."""
     outcomes: Counter[str] = Counter()
     settings = ai_enrichment.settings_from_env()
-    if not (settings.enabled and settings.jev_enabled and settings.jev_api_key):
+    if not (settings.jev_enabled and settings.jev_api_key):
         return outcomes
     deadline = time.monotonic() + 180
     settings.cache_db.parent.mkdir(parents=True, exist_ok=True)
@@ -459,6 +460,13 @@ def enrich_publication(context: RunContext, batch: SourceBatch, selected: Public
         ai_candidates, source_results, ai_stats_by_source, ai_processing_duration_ms,
         ai_enriched_candidates,
     )
+    jev_settings = ai_enrichment.settings_from_env()
+    if jev_settings.jev_enabled and not jev_settings.jev_api_key:
+        # Persisted, not just logged: a silent Jev outage cost every age and audience type in December 2026.
+        ai_validation_warnings.append(diagnostic_warning(
+            "ai-enrichment", "JevDecisionsSkipped",
+            "Jev admission, audience and age decisions did not run: Jev is enabled but no key is set",
+        ))
     try:
         with performance.span("admission.jev"):
             admission_outcomes = _resolve_unknown_admission(deduped, source_results)
