@@ -460,6 +460,13 @@ def enrich_publication(context: RunContext, batch: SourceBatch, selected: Public
         ai_candidates, source_results, ai_stats_by_source, ai_processing_duration_ms,
         ai_enriched_candidates,
     )
+    jev_settings = ai_enrichment.settings_from_env()
+    if jev_settings.jev_enabled and not jev_settings.jev_api_key:
+        # Persisted, not just logged: a silent Jev outage cost every age and audience type in December 2026.
+        ai_validation_warnings.append(diagnostic_warning(
+            "ai-enrichment", "JevDecisionsSkipped",
+            "Jev admission, audience and age decisions did not run: Jev is enabled but no key is set",
+        ))
     try:
         with performance.span("admission.jev"):
             admission_outcomes = _resolve_unknown_admission(deduped, source_results)
