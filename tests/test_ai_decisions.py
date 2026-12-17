@@ -368,6 +368,19 @@ class AudienceDecisionTests(unittest.TestCase):
         self.assertEqual(evaluate.call_count, 1)
         self.assertEqual([event.event_types for event in events], [["children"], ["children"]])
 
+    def test_jev_runs_when_importer_prose_enrichment_is_off(self):
+        # The morning run sets NRW_EVENTS_AI_ENRICHMENT=0 (Codex writes prose); ages must still publish.
+        events = [validate_event({**make_event(title="Grüffelo"), "details": {"age": "ab 3 Jahren"}})]
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(ai_enrichment, "settings_from_env", return_value=ai_enrichment.AISettings(
+                    enabled=False, api_key="", model="m", cache_db=Path(tmp) / "c.sqlite3",
+                    jev_enabled=True, jev_api_key="k")), \
+                patch.object(ai_decisions, "resolve_audience", return_value="children"), \
+                patch.object(ai_decisions, "resolve_age_range", return_value=(3, None)):
+            publication_enrichment._resolve_audience(events, {})
+            publication_enrichment._resolve_age_ranges(events, {})
+        self.assertEqual((events[0].event_types, events[0].age_min), (["children"], 3))
+
     def test_disabled_jev_leaves_events_untouched(self):
         event = validate_event(make_event(title="Kasperletheater"))
         events = [event]
