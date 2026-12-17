@@ -228,6 +228,14 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     source_id = str(event.get("source_id") or "").strip()
     title = normalize_title(event.get("title", ""))
     venue = _venue_comparison_text(event)
+    friedenskirche_link = _impl_dedup_rules._FRIEDENSKIRCHE_ADVENT_CONCERT_PUBLISHERS.get((source_id, title))
+    if (
+        friedenskirche_link
+        and _date_bounds(event) == (date(2026, 12, 20), date(2026, 12, 20))
+        and friedenskirche_link == _normalized_link_key(event.get("link", ""))
+        and _same_explicit_start(str(event.get("start_at") or ""), "2026-12-20T17:00+01:00")
+    ):
+        return "bonn-friedenskirche-blaeserkonzert-2026"
     if _medical_history_walk_priority(event):
         return "bonn-medical-history-walk-2027-01-07"
     galaball_link = _impl_dedup_rules._TANZHAUS_GALABALL_PUBLISHERS.get((source_id, title))

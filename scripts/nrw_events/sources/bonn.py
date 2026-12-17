@@ -32,6 +32,7 @@ from .. import (
 )
 from ..location import municipality_for_locality
 from ..normalization import source_address_wins
+from . import bonn_weihnachtscircus
 from . import regional_common as rc
 from .bonn_policy import _SCHEMA_WEEKDAYS, _active_reviewed_map, _clean_event_href, _clock
 from .bonn_policy import _schedule_occurrences as _schedule_occurrences
@@ -847,7 +848,7 @@ def fetch_events() -> list:
         exhibition = _zugemuellt_exhibition(source)
         if exhibition is not None:
             events.append(exhibition)
-    return _drop_redundant_dated_title_variants(events)
+    return _drop_redundant_dated_title_variants(bonn_weihnachtscircus.reconcile(events))
 
 
 def _fetch_json_items() -> list:

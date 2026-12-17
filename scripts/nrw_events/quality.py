@@ -481,7 +481,13 @@ def evaluate_event_quality(event: Mapping[str, Any]) -> QualityDecision:
             "https://www.kunstmuseum-bonn.de/de/besuch/kalender/heimspiel-"
         )
     )
-    if platform and not museum_heimspiel:
+    museum_phone_tour = (
+        event.get("source_id") == "lvr-landesmuseum-bonn"
+        and title == "führung bei anruf kultur: fluchtpunkt paris"
+        and event.get("start_date") == "2026-12-17"
+        and event.get("link") == "https://www.beianrufkultur.de/programm/termin/fluchtpunkt-paris"
+    )
+    if platform and not (museum_heimspiel or museum_phone_tour):
         return QualityDecision(
             QualityAction.DROP,
             "civic.online-only",

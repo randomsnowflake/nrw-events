@@ -192,7 +192,7 @@ def _merge_context(event: dict, context: dict) -> dict:
         enriched["event_format"] = context["event_format"]
     if context.get("target_groups"):
         enriched["target_groups"] = context["target_groups"]
-    if context.get("venue"):
+    if context.get("venue") and (not event.get("venue") or not _is_destillier_donnerstag(event)):
         enriched["venue"] = context["venue"]
     if context.get("price"):
         raw_price = context["price"][:160]
@@ -214,6 +214,12 @@ def _fetch_ifb_detail(url: str) -> str:
     return common.fetch_detail_url(url, cache_namespace=_IFB_CACHE_NAMESPACE, timeout=15)
 
 
+def _is_destillier_donnerstag(event: dict) -> bool:
+    return str(event.get("link") or "").startswith(
+        "https://www.uni-bonn.de/de/veranstaltungen/destillier-donnerstag",
+    ) and bool(re.match(r"^destillier[\s-]+donnerstag\b", event.get("title", ""), re.I))
+
+
 def _enrich_details(
     events: list,
     detail_fetcher: Callable[..., str] | None = None,
@@ -229,7 +235,7 @@ def _enrich_details(
         fallback=lambda event: event.get("description", ""),
         timeout=15,
         detail_fetcher=detail_fetcher or _fetch_detail,
-        needs_enrichment=lambda event: not event.get("venue"),
+        needs_enrichment=lambda event: not event.get("venue") or _is_destillier_donnerstag(event),
         merge_context=_merge_context,
     )
 
@@ -270,6 +276,9 @@ def _correct_categories(events: list) -> list:
         elif re.match(r"cin[ée](?:club|f[êe]te)\b", title_text, re.I):
             # Institut français film series; synopses otherwise read as children's events.
             key = "cinema"
+        elif _is_destillier_donnerstag(event):
+            # The scent lab is a hands-on format, even when its theme mentions a market.
+            key = "workshop"
         elif re.search(r"\b(?:ausstellung|exhibition)\b", event_text, re.I):
             key = "exhibition"
         elif re.search(r"\bcake baking evening\b", title_text, re.I):

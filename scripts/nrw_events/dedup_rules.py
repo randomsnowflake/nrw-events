@@ -128,6 +128,7 @@ _REVIEWED_OCCURRENCE_SOURCE_TITLE_ALIASES = {
 # confirmed. They fold across those conflicts when two sources list the family
 # on the same day, and the confirmed source's record wins.
 _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
+    "bonn-friedenskirche-blaeserkonzert-2026": "bonn-de-events",
     "theater-bonn-werther": "theater-bonn",
     "bonn-operngala-aids-stiftung-2026": "bonn-de-events",
     "bonn-daniel-hope-tauftagskonzert-2026": "bonn-de-events",
@@ -136,6 +137,16 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "alfter-martin-timm-2027-01-04": "bornheim-events",
     "alfter-kraftzeit-2026-12-28": "bonn-de-events",
     "lannesdorf-fahrrad-selbsthilfe-werkstatt": "repair-cafes-bonn",
+}
+
+
+_FRIEDENSKIRCHE_ADVENT_CONCERT_PUBLISHERS = {
+    ("bonn-de-events", "blaeserkonzertzum4adventauchzummitsingen"): (
+        "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+        "extern/Blaeserkonzert-zum-4.Advent-auch-zum-Mitsingen-"
+    ),
+    ("veranstaltungen-bonn-submission", "adventskonzertderblaeser"):
+        "https://friedenskirche-bonn.ekir.de/inhalt/2026-11-blaeserkonzert",
 }
 
 

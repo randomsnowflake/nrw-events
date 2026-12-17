@@ -3,11 +3,13 @@
 import json
 import re
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from .. import common, http
-from ..models import RawEvent
+from ..identity import event_id as public_event_id
+from ..models import AdmissionDefault, RawEvent
+from ..normalization import resolve_venue
 from . import regional_common as rc
 
 
@@ -344,6 +346,9 @@ _LVR_FIELDS = {
     "include_fields": "id,eventId,title,timestamp,description,category",
 }
 _BERLIN = ZoneInfo("Europe/Berlin")
+_FLUCHTPUNKT_PHONE_URL = "https://www.beianrufkultur.de/programm/termin/fluchtpunkt-paris"
+_FLUCHTPUNKT_PHONE_START = datetime(2026, 12, 17, 16, 30)
+
 
 
 def _fetch_lvr_dates(url: str, timeout: int = 25) -> str:
@@ -353,7 +358,26 @@ def _fetch_lvr_dates(url: str, timeout: int = 25) -> str:
 
 
 def _events_from_lvr(body: str) -> list:
-    return [ev for hit in json.loads(body).get("hits") or [] if (ev := _event_from_lvr_hit(hit))]
+    events = [ev for hit in json.loads(body).get("hits") or [] if (ev := _event_from_lvr_hit(hit))]
+    for event in events:
+        if event.get("link") == _FLUCHTPUNKT_PHONE_URL and common.event_in_window(event):
+            _check_phone_booking_availability(event)
+    return events
+
+
+def _check_phone_booking_availability(event: RawEvent) -> None:
+    try:
+        with http._optional_detail_request(_FLUCHTPUNKT_PHONE_URL):
+            html = common.fetch_url(_FLUCHTPUNKT_PHONE_URL, timeout=8, retry_attempts=1)
+    except Exception as exc:
+        common.log_source_error("Bei Anruf Kultur", exc, error_type="OptionalDetailWarning")
+        return
+    # Other dates may reuse a programme slug. Read only the live booking button
+    # on the checked occurrence, never the reusable text or registration form.
+    if re.search(r'<time\b[^>]*\bdatetime="2026-12-17T16:30:00\+01:00"', html) and re.search(
+        r'<button\b[^>]*\bevent-full-register-button\b[^>]*>\s*Ausgebucht\s*</button>', html, re.I,
+    ):
+        event["availability"] = "SoldOut"
 
 
 def _event_from_lvr_hit(hit: dict) -> RawEvent | None:
@@ -370,6 +394,23 @@ def _event_from_lvr_hit(hit: dict) -> RawEvent | None:
         if event_id and date_id else _LVR_CALENDAR_URL
     )
     category = rc.clean(str(hit.get("category") or "")).lower()
+    if str(event_id) == "16407" and start == _FLUCHTPUNKT_PHONE_START and "bei anruf kultur" in title.casefold():
+        event = common.make_event(
+            title, start, start + timedelta(hours=1), "Online", "Bonn",
+            "Kostenlose Telefonführung zur Ausstellung im LVR-Landesmuseum Bonn. "
+            "Die Einwahlnummer kommt nach der Anmeldung per E-Mail.",
+            _FLUCHTPUNKT_PHONE_URL, "LVR-LandesMuseum", "Führung Ausstellung", 0.92,
+            "16:30–17:30", source_id="lvr-landesmuseum-bonn",
+            admission=AdmissionDefault.SOURCE_CONFIRMED_FREE,
+            default_category_key="exhibition", category_locked=True,
+        )
+        if event:
+            museum = resolve_venue("LVR-LandesMuseum Bonn", event["city"])
+            event["preserved_event_id"] = public_event_id({
+                **event, "venue": museum.venue, "venue_id": museum.venue_id,
+            })
+            event["source_links"] = [_FLUCHTPUNKT_PHONE_URL, link]
+        return event
     # This ticket product is the guided tour. The exhibition uses the same title.
     if str(event_id) == "16376" and category == "führung" and title == "Fluchtpunkt Paris":
         title = f"Führung: {title}"

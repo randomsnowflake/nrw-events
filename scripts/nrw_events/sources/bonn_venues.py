@@ -6,6 +6,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from .. import common, components, http, ical, richtext, run_state
+from ..category_taxonomy import CATEGORY_BY_KEY
 from ..dates import MONTH_ALL
 from ..models import AdmissionDefault
 from ..venue_quality import retain_omitted_source_place
@@ -491,6 +492,51 @@ def _fetch_volkssternwarte() -> list:
         return []
 
 
+def _brotfabrik_theatre_context(html: str, _event: dict) -> dict:
+    # The centre's API names the department (Theater). The theatre's own
+    # event page labels the actual format and prints a compact price line.
+    content = re.search(r'<div\b[^>]*\bclass="[^"]*\bentry-content\b[^"]*"[^>]*>(.*?)<footer\b', html, re.I | re.S)
+    if not content:
+        return {}
+    body = content.group(1)
+    paragraphs = [rc.clean(block) for block in re.findall(r"<p\b[^>]*>(.*?)</p>", body, re.I | re.S)]
+    if "Konzert" not in paragraphs:
+        return {}
+    for paragraph in paragraphs:
+        if not re.fullmatch(r"\d+,-(?:\s*\([^)]*\))?(?:\s*,\s*\d+,-(?:\s*\([^)]*\))?)*", paragraph):
+            continue
+        tickets = re.findall(r"(\d+),-(?:\s*\(([^)]*)\))?", paragraph)
+        rates = sorted(tickets, key=lambda ticket: bool(ticket[1]))
+        price = ", ".join(f"{amount} € ({label})" if label else f"{amount} €" for amount, label in rates)
+        break
+    else:
+        price = ""
+    return {"category_key": "concert", "price": price, "description": rc.clean_blocks(body)}
+
+
+def _brotfabrik_concert_facts(event: dict, context: dict) -> dict:
+    category = CATEGORY_BY_KEY[context["category_key"]]
+    corrected = {
+        **event,
+        "category_key": category["key"],
+        "category_label": category["label"],
+        "category_locked": True,
+        "category_confidence": 1.0,
+        "category_reason": "source:brotfabrik-theatre-programme",
+    }
+    if context.get("price"):
+        corrected.update(price=context["price"], admission_basis="explicit")
+    return corrected
+
+
+def _brotfabrik_needs_theatre_details(event: dict) -> bool:
+    return (
+        event.get("link", "").startswith("https://www.brotfabrik-theater.de/")
+        and event.get("category_key") == "stage"
+        and (event.get("description") or "").casefold().rstrip(".") == "infos und tickets auf der theater seite"
+    )
+
+
 def _fetch_brotfabrik() -> list:
     try:
         items = json.loads(common.fetch_url(
@@ -503,7 +549,16 @@ def _fetch_brotfabrik() -> list:
         ))
         events = events_from_brotfabrik_items(items, detail_fetcher=_brotfabrik_detail_fetcher())
         if events:
-            return events
+            return rc.enrich_descriptions(
+                events,
+                source="Brotfabrik Bühne",
+                cache_namespace="brotfabrik-theatre-programme",
+                extract_context=_brotfabrik_theatre_context,
+                fallback=lambda event: event.get("description", ""),
+                needs_enrichment=_brotfabrik_needs_theatre_details,
+                merge_context=_brotfabrik_concert_facts,
+                timeout=8,
+            )
     except Exception as e:
         common.log_source_error("Brotfabrik Bonn API", e)
     return rc.fetch_html_events("Brotfabrik Bonn", _BROTFABRIK_URL, events_from_brotfabrik, source_id="brotfabrik-bonn")
