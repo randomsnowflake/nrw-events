@@ -228,6 +228,19 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     source_id = str(event.get("source_id") or "").strip()
     title = normalize_title(event.get("title", ""))
     venue = _venue_comparison_text(event)
+    # Theater Bonn confirms one introductory matinee, not a second performance
+    # in the main auditorium. The municipal production also lists later dates.
+    turing_url = {
+        "theater-bonn": "https://www.theater-bonn.de/de_DE/programm/turing.1400021?event_date=18020127",
+        "bonn-de-events": "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/theater-bonn/turing",
+    }.get(source_id)
+    if (
+        title == "turing" and turing_url
+        and _normalized_link_key(event.get("link", "")) == turing_url
+        and _date_bounds(event) == (date(2027, 1, 10), date(2027, 1, 10))
+        and _same_explicit_start(str(event.get("start_at") or ""), "2027-01-10T11:00+01:00")
+    ):
+        return "bonn-turing-matinee-2027-01-10"
     friedenskirche_link = _impl_dedup_rules._FRIEDENSKIRCHE_ADVENT_CONCERT_PUBLISHERS.get((source_id, title))
     if (
         friedenskirche_link

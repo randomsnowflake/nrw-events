@@ -377,3 +377,26 @@ class AlfterKraftzeitLectureTests(unittest.TestCase):
             {"link": self.bornheim["link"] + "-other-edition"},
         ):
             self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(self.bonn, self.bornheim | updates))
+
+
+class TuringMatineeTests(unittest.TestCase):
+    def test_matinee_folds_into_foyer_without_losing_later_or_standalone_entries(self):
+        day = "2027-01-10"
+        booking = "https://www.theater-bonn.de/de_DE/programm/turing.1400021?event_date=18020127"
+        foyer = _day(day, day + "T11:00+01:00", title="Turing", category_key="stage",
+                     source="Theater Bonn", source_id="theater-bonn", venue="Opernhaus Foyer",
+                     price="frei", link=booking)
+        civic = _day(day, day + "T11:00+01:00", title="Turing", category_key="stage",
+                     source="Bonn.de Events", source_id="bonn-de-events", venue="Oper Bonn",
+                     link="https://www.bonn.de/veranstaltungskalender/veranstaltungen/"
+                          "hauptkalender/theater-bonn/turing")
+        premiere = civic | dict(date="2027-01-24", start_date="2027-01-24", end_date="2027-01-24",
+                                start_at="2027-01-24T18:00+01:00", time="18:00")
+        for order in permutations((foyer, civic, premiere)):
+            rows = report.deduplicate([dict(row) for row in order])
+            self.assertEqual(len(rows), 2)
+            matinee = next(row for row in rows if row["date"] == day)
+            self.assertEqual((matinee["venue"], matinee["link"]), ("Opernhaus Foyer", booking))
+            self.assertIn(civic["link"], matinee["source_links"])
+            self.assertTrue(any(row["date"] == "2027-01-24" for row in rows))
+        self.assertEqual(report.deduplicate([dict(civic)])[0]["source_id"], "bonn-de-events")

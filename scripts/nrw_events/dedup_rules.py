@@ -130,6 +130,7 @@ _REVIEWED_OCCURRENCE_SOURCE_TITLE_ALIASES = {
 _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "bonn-friedenskirche-blaeserkonzert-2026": "bonn-de-events",
     "theater-bonn-werther": "theater-bonn",
+    "bonn-turing-matinee-2027-01-10": "theater-bonn",
     "bonn-operngala-aids-stiftung-2026": "bonn-de-events",
     "bonn-daniel-hope-tauftagskonzert-2026": "bonn-de-events",
     "bonn-golda-schultz-2027-01-08": "beethoven-haus-bonn",
