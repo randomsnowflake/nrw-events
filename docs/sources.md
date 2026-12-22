@@ -112,6 +112,7 @@ Generated from `scripts/nrw_events/sources/registry.json`; do not edit by hand.
 | bonn-region | Street Food Bonn | `street-food-bonn` | `python` |
 | bonn-region | Street Food Festival Original | `street-food-festival-original` | `python` |
 | bonn-region | Studierendenwerk Bonn | `studierendenwerk-bonn` | `python` |
+| bonn-region | Studiobühne Siegburg | `studiobuehne-siegburg` | `python` |
 | bonn-region | Swisttal | `swisttal` | `html` |
 | bonn-region | Tanzschule Max7 | `tanzschule-max7` | `python` |
 | bonn-region | Telekom Baskets Bonn | `telekom-baskets-bonn` | `python` |

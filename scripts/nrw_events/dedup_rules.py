@@ -24,6 +24,11 @@ _CIVIC_AGGREGATOR_SOURCE_MARKERS = (
 _CIVIC_AGGREGATOR_SOURCE_EXACT = frozenset({"ahrtal"})
 
 
+# Calendars of other people's events: at equal authority the organiser's own
+# record and link win, whatever the relevance scores say.
+_TIE_LOSING_CALENDARS = frozenset({"bonn.jetzt", "siegburg"})
+
+
 # Sources whose copy is never published: their generated fallback sentence must
 # not replace a primary duplicate's description.
 _RESTRICTED_FALLBACK_SOURCE_IDS = frozenset({
