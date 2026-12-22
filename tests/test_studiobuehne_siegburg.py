@@ -42,7 +42,12 @@ class StudiobuehneSiegburgTests(unittest.TestCase):
                 ("2027-03-04T19:30", "Chor.Klang.Bühne", "Studiobühne Siegburg", "Grimmelsgasse 4, 53721 Siegburg", "concert", ""),
             ],
         )
-        self.assertEqual(self.fetches, 4)  # one page per play, not per date
+        self.assertEqual(self.fetches, 7)  # one page per play plus one booking page per bookable date
+        # The regular tier, never the voluntary 45 € "Verantwortung" or the 0 € ALG2 ticket.
+        self.assertEqual([event["price"] for event in events], ["", "", "30,00 €", "15,00 €", "15,00 €"])
+        canonical = [canonicalize_event(event) for event in events]
+        self.assertEqual([event.admission["amount"] for event in canonical], [None, None, 30, 15, 15])
+        self.assertEqual({(event.venue_latitude, event.venue_longitude) for event in canonical[1:]}, {(50.7992058, 7.2086819)})
         self.assertEqual(events[0]["link"], f"{PLAY}dinner-for-one/")
         self.assertIn("Sherwood Forest", events[3]["description"])
         self.assertNotIn("Schulen", events[3]["description"])
@@ -56,7 +61,7 @@ class StudiobuehneSiegburgTests(unittest.TestCase):
         self.assertEqual(len(events), 5)
         self.assertEqual({event["venue"] for event in events}, {""})
         self.assertIn("Kranz Parkhotel", events[0]["description"])  # the listing's own teaser
-        self.assertEqual(log.call_count, 4)
+        self.assertEqual(log.call_count, 7)
 
     def test_a_cancelled_date_is_not_published_as_scheduled(self):
         # Constructed: no cancelled row was online on 2026-12-22.

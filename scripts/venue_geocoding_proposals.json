@@ -38368,6 +38368,29 @@
       "score": 0,
       "reasons": [],
       "checkedAt": "2026-11-07"
+    },
+    {
+      "city": "Siegburg",
+      "venue": "Studiobühne Siegburg",
+      "count": 6,
+      "addresses": [
+        "Grimmelsgasse 4, 53721 Siegburg"
+      ],
+      "classification": "candidate",
+      "samples": [
+        {
+          "title": "Atmen",
+          "link": "https://www.theaterseite.de/spielplan/vorstellung/atmen/"
+        }
+      ],
+      "queries": [],
+      "status": "needs-review",
+      "score": 0,
+      "reasons": [],
+      "aliases": [
+        "Studiobühne Siegburg im Kaufhof"
+      ],
+      "checkedAt": "2026-12-23"
     }
   ]
 }

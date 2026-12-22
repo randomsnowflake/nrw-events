@@ -3,6 +3,7 @@
 import re
 
 from .. import dates, detail_cache, event_builder, run_state, text
+from ..models import RawEvent
 from . import regional_common as rc
 
 _SOURCE = "Studiobühne Siegburg"
@@ -38,9 +39,15 @@ def _detail_page(url: str) -> str:
         return ""
 
 
+def _regular_price(page: str) -> str:
+    """Return the "Normalpreis" row, not the voluntary surplus or reduced tiers listed around it."""
+    return rc.clean(rc.first_group(r"<td>\s*Normalpreis\s*</td>\s*<td>.*?</td>\s*<td>\s*(\d+,\d{2}\s*€)", page))
+
+
 def events_from_html(html: str) -> list[dict]:
     events = []
     pages: dict[str, str] = {}
+    bookings: list[tuple[RawEvent, str]] = []
     for row in html.split('<div class="table-row">')[1:]:
         start = dates.parse_date(rc.first_group(r'<time datetime="([^"]+)"', row))
         play = re.search(r'<h3><a href="([^"]+)">(.*?)</a></h3>', row, re.S)
@@ -85,7 +92,14 @@ def events_from_html(html: str) -> list[dict]:
             event["venue_address"] = address
         if "Ausverkauft" in status:
             event["availability"] = "SoldOut"
+        booking = rc.first_group(r'href="(spielplan/karten/[^"]+)"', row)
+        if booking and event_builder.window_contains(start):
+            bookings.append((event, rc.abs_url(_SITE, booking)))
         events.append(event)
+    # After every play page: an exhausted source budget may cost a price, never a venue.
+    for booked, url in bookings:
+        if price := _regular_price(_detail_page(url)):
+            booked["price"] = price
     return rc.dedupe_occurrences(events)
 
 

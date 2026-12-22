@@ -7011,6 +7011,22 @@
     },
     {
       "city": "Siegburg",
+      "venue": "Studiobühne Siegburg",
+      "address": "Grimmelsgasse 4, 53721 Siegburg",
+      "latitude": 50.7992058,
+      "longitude": 7.2086819,
+      "checkedAt": "2026-12-23",
+      "evidence": {
+        "eventUrl": "https://www.theaterseite.de/spielplan/vorstellung/atmen/",
+        "osmUrl": "https://www.openstreetmap.org/node/12192756426",
+        "method": "OSM theatre node links theaterseite.de; interim house in the Kaufhof building, which OSM limits to 2027-07-31. Grimmelsgasse 4 itself has no OSM house number"
+      },
+      "aliases": [
+        "Studiobühne Siegburg im Kaufhof"
+      ]
+    },
+    {
+      "city": "Siegburg",
       "venue": "Weinschmiede Siegburg",
       "address": "Zeithstraße 19 53721 Siegburg",
       "latitude": 50.7998261,
