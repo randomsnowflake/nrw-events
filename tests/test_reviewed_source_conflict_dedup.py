@@ -390,8 +390,10 @@ class TuringMatineeTests(unittest.TestCase):
                      source="Bonn.de Events", source_id="bonn-de-events", venue="Oper Bonn",
                      link="https://www.bonn.de/veranstaltungskalender/veranstaltungen/"
                           "hauptkalender/theater-bonn/turing")
-        premiere = civic | dict(date="2027-01-24", start_date="2027-01-24", end_date="2027-01-24",
-                                start_at="2027-01-24T18:00+01:00", time="18:00")
+        premiere = civic | {
+            "date": "2027-01-24", "start_date": "2027-01-24", "end_date": "2027-01-24",
+            "start_at": "2027-01-24T18:00+01:00", "time": "18:00",
+        }
         for order in permutations((foyer, civic, premiere)):
             rows = report.deduplicate([dict(row) for row in order])
             self.assertEqual(len(rows), 2)
