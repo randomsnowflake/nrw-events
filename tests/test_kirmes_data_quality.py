@@ -89,6 +89,7 @@ class KirmesDataQualityTests(unittest.TestCase):
                  "veranstaltung/veranstaltung/adventsmarkt-in-dersdorf"),
             ],
         )
+        self.assertEqual(rows[0]["time"], "12:30")
         self.assertEqual(
             regional_html._events_from_bornheim(html.replace('href="/', 'href="//example.org/')),
             [],

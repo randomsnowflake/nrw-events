@@ -301,7 +301,11 @@ def _events_from_bornheim(html: str) -> list:
     parser = _BornheimEventCards()
     parser.feed(html)
     for part in parser.cards:
-        dates = re.findall(r'class="(?:[^"\s]+\s+)*date-card-btn-date(?:\s+[^"\s]+)*\s*">([^<]+)', part, re.I)
+        dates = re.findall(
+            r'class="(?:[^"\s]+\s+)*date-card-btn-date(?:\s+[^"\s]+)*\s*">([^<]+)'
+            r"(?:</span>\s*<span[^>]*>\s*(\d{1,2}:\d{2})\s*Uhr)?",
+            part, re.I,
+        )
         title = re.search(
             r'<(?:h[1-6]|p)\b[^>]*class="[^"]*(?:title|headline)[^"]*"[^>]*>'
             r"\s*(.*?)\s*</(?:h[1-6]|p)>",
@@ -331,7 +335,7 @@ def _events_from_bornheim(html: str) -> list:
             for attrs, body in re.findall(r"<p\b([^>]*)>(.*?)</p>", part, re.S | re.I)
             if not re.search(r"(?:content-info|eventcategor|title|headline)", attrs, re.I) and rc.clean(body)
         )
-        for date_text in dates:
+        for date_text, time in dates:
             start = rc.parse_dt(date_text)
             description = source_description or common.factual_event_description(
                 title_text,
@@ -351,6 +355,7 @@ def _events_from_bornheim(html: str) -> list:
                 "Bornheim",
                 f"bornheim {cat} lokal markt kultur natur",
                 0.86,
+                time_text=time,
             )
             if ev:
                 events.append(ev)
