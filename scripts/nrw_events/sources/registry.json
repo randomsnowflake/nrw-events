@@ -351,6 +351,13 @@
       "callable": "nrw_events.sources.tik_bonn:fetch"
     },
     {
+      "id": "studiobuehne-siegburg",
+      "display_name": "Studiobühne Siegburg",
+      "region": "bonn-region",
+      "adapter": "python",
+      "callable": "nrw_events.sources.studiobuehne_siegburg:fetch"
+    },
+    {
       "id": "rheinauen-flohmarkt",
       "display_name": "Rheinauen-Flohmarkt",
       "region": "bonn-region",

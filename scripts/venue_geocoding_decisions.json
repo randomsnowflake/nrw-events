@@ -224,6 +224,14 @@
       "longitude": 7.192262,
       "osmUrl": "https://www.openstreetmap.org/node/7616417283",
       "note": "ALKIS museum building Kellerstraße 16 (website venue koenigswinter-siebengebirgsmuseum); Bad Honnef's ionas4 calendar lists the museum's events without its town"
+    },
+    {
+      "city": "Siegburg",
+      "venue": "Studiobühne Siegburg",
+      "latitude": 50.7992058,
+      "longitude": 7.2086819,
+      "osmUrl": "https://www.openstreetmap.org/node/12192756426",
+      "note": "OSM theatre node links theaterseite.de; interim house in the Kaufhof building, which OSM limits to 2027-07-31. Grimmelsgasse 4 itself has no OSM house number"
     }
   ]
 }
