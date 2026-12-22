@@ -48,6 +48,22 @@ def _page_starts_after_window(html: str) -> bool:
     return bool(dates) and min(dates) > common.runtime_window().end
 
 
+def _frechen_empty_calendar(html: str) -> bool:
+    # A generic zero-hit message can also belong to the site search.
+    result, closed, _ = html.partition('id="eventSearch-1-resultSets"')[2].partition("</section>")
+    empty = (
+        'data-sp-search-result="{&quot;resultCount&quot;:0,&quot;resultCountMessage&quot;:&quot;0 Treffer&quot;,'
+        '&quot;pageCount&quot;:0,&quot;pageCurrent&quot;:1}" id="eventSearch-1-0-result"'
+    )
+    return (
+        html.rstrip().endswith("</html>")
+        and html.count('data-sp-search-result="') == 1
+        and bool(closed) and empty in result
+        and "<span>Ihre Suche ergab keine Treffer.</span>" in result
+        and not re.search(r"SP-Teaser|SP-Scheduling|SP-Pagination|/veranstaltungskalender/", html)
+    )
+
+
 def _fetch_calendar(city: str, source_id: str, url: str, trust: float) -> list:
     page_limit = {"value": 1}
 
@@ -62,6 +78,7 @@ def _fetch_calendar(city: str, source_id: str, url: str, trust: float) -> list:
         lambda html: _events_from_teasers(html, url, city, trust, source_id),
         timeout=25,
         source_id=source_id,
+        empty_is_healthy=_frechen_empty_calendar if source_id == "sitekit-frechen" else False,
         page_urls=_page_url,
         stop_when=stop_when,
         max_pages=_MAX_PAGES,

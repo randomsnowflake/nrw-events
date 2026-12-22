@@ -60,6 +60,32 @@ class Tier1SourceRegistrationTests(unittest.TestCase):
         self.assertTrue(event["time"].startswith("11:00"))
         self.assertEqual(regional_sitekit._events_from_teasers(html.replace("</h2>", "</h4>"), *args), [])
 
+    def test_only_complete_empty_frechen_calendar_avoids_parser_warning(self):
+        page = '''<html><body><div id="eventSearch-1-resultSets" data-sp-form-search-resultSets="[]">
+        <section class="SP-SearchResult" data-sp-search-result="{&quot;resultCount&quot;:0,&quot;resultCountMessage&quot;:&quot;0 Treffer&quot;,&quot;pageCount&quot;:0,&quot;pageCurrent&quot;:1}" id="eventSearch-1-0-result">
+        <h2 class="SP-SearchResult__headline SP-Headline--paragraph"><span>Ihre Suche ergab keine Treffer.</span></h2>
+        </section></div><script>bs.register("data-sp-pagination", "SP.customer.PerPagePaginationSlider");</script></body></html>'''
+        for city, body, warn in (
+            ("Frechen", page, False),
+            ("Frechen", page.removesuffix("</html>"), True),
+            ("Frechen", page.replace("</section>", ""), True),
+            ("Frechen", page.replace("</section>", '<nav class="SP-Pagination"></nav></section>'), True),
+            ("Frechen", page.replace("resultCount&quot;:0", "resultCount&quot;:1"), True),
+            ("Frechen", page.replace("pageCount&quot;:0", "pageCount&quot;:2"), True),
+            ("Frechen", page.replace("keine Treffer", "einen Treffer"), True),
+            ("Frechen", page.replace("</section>", '<article class="SP-Teaser"></article></section>'), True),
+            ("Frechen", page.replace("eventSearch-1", "siteSearch-1"), True),
+            ("Brühl", page, True),
+        ):
+            calendar = next(c for c in regional_sitekit._CALENDARS if c[0] == city)
+            with (
+                self.subTest(city=city, body=body),
+                mock.patch.object(common, "fetch_url", return_value=body),
+                mock.patch.object(common, "log_source_error") as warning,
+            ):
+                self.assertEqual(regional_sitekit._fetch_calendar(*calendar), [])
+                self.assertEqual(warning.called, warn)
+
     def test_sitekit_reads_first_teaser_inside_calendar_article(self):
         patch_window(self, datetime(2026, 12, 2), datetime(2026, 12, 29))
         html = (Path(__file__).parent / "fixtures" / "sitekit-frechen-nested.html").read_text()

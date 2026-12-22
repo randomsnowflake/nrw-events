@@ -41,7 +41,11 @@ def fetch() -> list:
             ),
         ),
      source_id="ahrtal-tourismus"))
-    if common.runtime_window().includes_any_month(11, 12):
+    window = common.runtime_window()
+    # The dedicated page returns 410 after the final market day (20 Dec 2026).
+    if window.includes_any_month(11, 12) and (
+        window.start < datetime(2026, 12, 21) or window.end >= datetime(2027, 11, 1)
+    ):
         events.extend(rc.fetch_html_events(
             "Ahrtal", _AHRWEILER_MARKET_URL, _events_from_ahrweiler_market,
             source_id="ahrtal-tourismus",
@@ -64,7 +68,6 @@ def fetch() -> list:
      source_id="kultur-euskirchen"))
     # The single-event page disappeared after 13 December. Check again
     # as soon as the import window reaches the next Advent season.
-    window = common.runtime_window()
     if window.start < datetime(2026, 12, 14) or window.end >= datetime(2027, 11, 1):
         events.extend(rc.fetch_html_events(
             "Rhein-Voreifel Touristik",
