@@ -39,12 +39,7 @@ def fetch() -> list:
             ),
             components.Job(
                 "https://www.bornheim.de",
-                lambda: rc.fetch_html_events(
-                    "Bornheim",
-                    "https://www.bornheim.de/veranstaltungskalender",
-                    _events_from_bornheim,
-                    source_id="bornheim-events",
-                ),
+                _fetch_bornheim,
             ),
             components.Job(
                 "https://www.eitorf.de",
@@ -279,6 +274,26 @@ class _BornheimEventCards(HTMLParser):
 
     def handle_charref(self, name: str) -> None:
         self.handle_data(f"&#{name};")
+
+
+def _fetch_bornheim() -> list:
+    """Follow the calendar's own paging links; its bare URL may open on any page, even the last."""
+    pages = ["https://www.bornheim.de/veranstaltungskalender"]
+
+    def parse_page(html: str) -> list:
+        for href in re.findall(r'href="(/veranstaltungskalender\?[^"]*currentPage[^"]*)"', html):
+            link = rc.abs_url(pages[0], href.replace("&amp;", "&"))
+            if link not in pages and len(pages) < 30:
+                pages.append(link)
+        return _events_from_bornheim(html)
+
+    return rc.dedupe(rc.fetch_html_events(
+        "Bornheim",
+        pages[0],
+        parse_page,
+        source_id="bornheim-events",
+        page_urls=pages,  # grows while it is read
+    ))
 
 
 def _events_from_bornheim(html: str) -> list:

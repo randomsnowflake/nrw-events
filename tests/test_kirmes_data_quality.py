@@ -94,6 +94,35 @@ class KirmesDataQualityTests(unittest.TestCase):
             [],
         )
 
+    def test_bornheim_reads_every_page_when_the_calendar_opens_on_its_last(self):
+        def page(day, slug, *links):
+            nav = "".join(
+                f'<a href="/veranstaltungskalender?tx_ppwevents%5BcurrentPage%5D={n}&amp;cHash=c{n}">{n}</a>'
+                for n in links
+            )
+            return (
+                f'<article class="event-teaser"><span class="date-card-btn-date">{day}</span>'
+                f'<h3 class="event-teaser-title"><a href="/freizeit-tourismus/veranstaltungen/'
+                f'veranstaltungskalender/veranstaltung/veranstaltung/{slug}">Konzert {slug}</a></h3></article>{nav}'
+            )
+
+        base = "https://www.bornheim.de/veranstaltungskalender"
+        url = base + "?tx_ppwevents%5BcurrentPage%5D={0}&cHash=c{0}"
+        site = {
+            base: page("10.12.2027", "drei", 1, 2),
+            url.format(1): page("29.08.2026", "eins", 2, 3),
+            url.format(2): page("30.08.2026", "zwei", 1, 3),
+            url.format(3): page("10.12.2027", "drei", 1, 2),
+        }
+        with patch.object(common, "fetch_url", side_effect=lambda link, **_: site[link]) as fetch:
+            rows = regional_html._fetch_bornheim()
+
+        self.assertEqual([call.args[0] for call in fetch.call_args_list], [base, *(url.format(n) for n in (1, 2, 3))])
+        self.assertEqual(
+            [(row["title"], row["start_date"]) for row in rows],
+            [("Konzert drei", "2027-12-10"), ("Konzert eins", "2026-08-29"), ("Konzert zwei", "2026-08-30")],
+        )
+
     def test_bornheim_query_detail_requires_a_visible_title(self):
         html = (Path(__file__).parent / "fixtures/bornheim_date_cards.html").read_text(encoding="utf-8")
         untitled = re.sub(r'<h3 class="event-teaser-title">.*?</h3>', "", html, count=1, flags=re.S)

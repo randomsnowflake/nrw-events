@@ -42,7 +42,7 @@ def _events_from_page(html: str, *, strict: bool = False) -> list:
     )
     for date_block in date_blocks:
         date_match = re.search(
-            r'<h1[^>]+class="[^"]*\bdate\b[^"]*"[^>]*>\s*(?:Sonntag\s+)?(\d{1,2})\.(\d{1,2})\.(20\d{2})\s*</h1>',
+            r'<h1[^>]+class="[^"]*\bdate\b[^"]*"[^>]*>\s*(?:[^\W\d_]+\s+)?(\d{1,2})\.(\d{1,2})\.(20\d{2})\s*</h1>',
             date_block,
             re.I,
         )

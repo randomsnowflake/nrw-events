@@ -58,15 +58,24 @@ def _schedule_from_page(html: str) -> dict | None:
     schedule_text = rc.clean(schedule_match.group(2))
     heading_year = schedule_match.group(1)
     if not heading_year:
-        # Without a heading year, only the explicitly dated winter break anchors the season.
+        # Without a heading year, only the explicitly dated exceptions anchor the season.
         winter = re.fullmatch(
-            r"jeden Samstag \(außer \d{2}\.12\.(20\d{2}) und \d{2}\.01\.(20\d{2}) – kein Markt wegen Winterpause\)",
+            r"jeden Samstag \(außer \d{2}\.12\.(20\d{2}) und \d{2}\.01\.(20\d{2}) – kein Markt wegen Winterpause"
+            r"((?: und am \d{2}\.\d{2}\.20\d{2} – kein Markt wegen Feiertag)*)\)",
             schedule_text, re.I,
         )
         if not winter or int(winter[2]) != int(winter[1]) + 1:
             return None
         first = datetime(int(winter[1]), 12, 1).date()
         last = datetime(int(winter[2]), 1, 31).date()
+        try:
+            # A dated later holiday means the organizer has planned the Saturdays up to it.
+            last = max([last, *(
+                datetime(int(year), int(month), int(day)).date()
+                for day, month, year in re.findall(r"(\d{2})\.(\d{2})\.(20\d{2})", winter[3])
+            )])
+        except ValueError:
+            return None
         if runtime_window().start.date() > last or runtime_window().end.date() < first:
             return None
     else:

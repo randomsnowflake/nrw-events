@@ -77,6 +77,22 @@ class LampertSourceTests(unittest.TestCase):
         with self.assertRaises(lampert.rc.ParserEmptyError):
             lampert._events_from_page(page, strict=True)
 
+    def test_dated_holiday_after_the_winter_break_extends_the_season(self):
+        page = LAMPPERT_PAGE.replace("Termine 2026", "Termine").replace(
+            "03.10. und 26.12. – kein Markt wegen Feiertag",
+            "26.12.2026 und 02.01.2027 – kein Markt wegen Winterpause und am 01.05.2027 – kein Markt wegen Feiertag",
+        )
+        for start, end, expected in (
+            (datetime(2026, 12, 23), datetime(2027, 1, 12), ["2027-01-09"]),
+            (datetime(2027, 4, 20), datetime(2027, 5, 20), ["2027-04-24"]),
+        ):
+            with self.subTest(start=start):
+                patch_window(self, start, end)
+                events = lampert._events_from_page(page, strict=True)
+                self.assertEqual([event["date"] for event in events], expected)
+        with self.assertRaises(lampert.rc.ParserEmptyError):
+            lampert._events_from_page(page.replace("01.05.2027", "31.04.2027"), strict=True)
+
     def test_parser_returns_nothing_when_recurrence_or_year_is_missing(self):
         without_recurrence = LAMPPERT_PAGE.replace("jeden Samstag<br>", "Termine nach Ankündigung<br>", 1)
         without_year = LAMPPERT_PAGE.replace("Termine 2026", "Termine")

@@ -89,6 +89,9 @@ class FirstPartyMarketSourceTests(unittest.TestCase):
         self.assertEqual(event["source_id"], "melan-sankt-augustin-metro")
         self.assertEqual(event["time"], "11:00–18:00")
 
+        [holiday] = melan._events_from_page(html.replace("Sonntag 18.10.2026", "Montag 19.10.2026"), strict=True)
+        self.assertEqual(holiday["date"], "2026-10-19")
+
         for broken in (
             html.replace("date-markets", "changed-wrapper"),
             html.replace("St. Augustin METRO", "Aachen PORTA"),
