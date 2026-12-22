@@ -79,11 +79,15 @@ class RegionalDescriptionQualityTests(unittest.TestCase):
         self.assertTrue(event["link"].startswith("https://plittersdorf.net/Termine;focus="))
         self.assertIn("&a=20261201211604-9596&", event["link"])
 
-    def test_rheinbach_market_detail_reopens_for_the_next_season(self):
-        for start, end, expected in (
-            (datetime(2026, 12, 13), datetime(2027, 1, 9), True),
-            (datetime(2026, 12, 14), datetime(2027, 1, 10), False),
-            (datetime(2027, 10, 15), datetime(2027, 11, 11), True),
+    def test_market_details_reopen_for_the_next_season(self):
+        for start, end, rheinbach, ahrweiler in (
+            (datetime(2026, 12, 13), datetime(2027, 1, 9), True, True),
+            (datetime(2026, 12, 14), datetime(2027, 1, 10), False, True),
+            (datetime(2026, 12, 20), datetime(2027, 1, 16), False, True),
+            (datetime(2026, 12, 21), datetime(2027, 1, 17), False, False),
+            (datetime(2026, 12, 22), datetime(2027, 1, 18), False, False),
+            (datetime(2027, 10, 15), datetime(2027, 11, 11), True, True),
+            (datetime(2027, 10, 31), datetime(2028, 1, 28), True, True),
         ):
             patch_window(self, start, end)
             with (
@@ -92,7 +96,8 @@ class RegionalDescriptionQualityTests(unittest.TestCase):
             ):
                 regional_tourism.fetch()
             urls = [call.args[1] for call in fetch.call_args_list]
-            self.assertEqual(regional_tourism._RHEINBACH_MARKET_URL in urls, expected, start)
+            self.assertEqual(regional_tourism._RHEINBACH_MARKET_URL in urls, rheinbach, start)
+            self.assertEqual(regional_tourism._AHRWEILER_MARKET_URL in urls, ahrweiler, start)
             self.assertIn("https://www.ahrtal.com/de/events", urls)
 
     def test_rheinbach_market_excludes_the_midnight_after_its_last_day(self):
