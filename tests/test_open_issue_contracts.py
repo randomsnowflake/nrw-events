@@ -3,6 +3,7 @@ import tempfile
 import threading
 import time
 import unittest
+from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
@@ -12,6 +13,7 @@ from nrw_events.health import SourceFetchResult, SourceStatus
 from nrw_events.observability import configure_logging
 from nrw_events.runtime import EventWindow, RunContext
 from nrw_events.source_specs import AdapterType, SourceSpec, adapter_for, load_source_specs, typed_adapter_for
+from nrw_events.validation import validate_event
 
 
 def raw_event(title="Flohmarkt Rheinaue", day="2026-08-15", **overrides):
@@ -175,6 +177,27 @@ class OpenIssueContractTests(unittest.TestCase):
             runner._retained_events_without_fresh_duplicate(fresh, retained),
             [],
         )
+
+    def test_fresh_event_replaces_the_last_session_of_a_retained_run(self):
+        evening = {"date": "2026-08-31", "start_at": "2026-08-31T19:00+02:00", "end_at": "2026-08-31T22:00+02:00"}
+        run = validate_event({
+            **raw_event(title="Dinner for One", source="Siegburg", source_id="siegburg", day="2026-08-05", city="Siegburg"),
+            "end_date": "2026-08-31", "time": "", "start_at": "", "end_at": "", "venue": "Kranz Parkhotel", "venue_id": "",
+            "dated_sessions": True, "daily_schedule": [evening],
+        })
+
+        def theatre(time):
+            return [validate_event({
+                **raw_event(title="Dinner for One", source="Studiobühne Siegburg", source_id="studiobuehne-siegburg",
+                            day="2026-08-31", city="Siegburg"),
+                "time": time, "start_at": f"2026-08-31T{time}+02:00", "end_at": "", "venue": "Kranz Parkhotel", "venue_id": "",
+            })]
+
+        self.assertTrue(run.dated_sessions)
+        self.assertEqual(runner._retained_events_without_fresh_duplicate(theatre("19:00"), [run]), [])
+        self.assertEqual(runner._retained_events_without_fresh_duplicate(theatre("11:00"), [run]), [run])
+        two_left = replace(run, daily_schedule=[{**evening, "date": "2026-08-30", "start_at": "2026-08-30T19:00+02:00", "end_at": "2026-08-30T22:00+02:00"}, evening])
+        self.assertEqual(runner._retained_events_without_fresh_duplicate(theatre("19:00"), [two_left]), [two_left])
 
     def test_retained_dated_title_without_same_source_twin_is_kept(self):
         fresh = [raw_event(

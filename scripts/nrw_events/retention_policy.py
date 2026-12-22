@@ -571,6 +571,23 @@ def _attach_cross_run_fields(
     return enriched
 
 
+def _last_session(run: CanonicalEvent) -> CanonicalEvent:
+    """A retained run with one dated session left, as that session; anything else unchanged.
+
+    A run keeps its first date, so its last session never matched the copy
+    another source lists for that day alone.
+    """
+    slots = run.get("daily_schedule") or []
+    if not run.get("dated_sessions") or len(slots) != 1 or run.start_date == run.end_date:
+        return run
+    slot = slots[0]
+    return replace(
+        run, date=slot["date"], start_date=slot["date"], end_date=slot["date"],
+        time=slot["start_at"][11:16], start_at=slot["start_at"], end_at=slot["end_at"],
+        daily_schedule=[], dated_sessions=False,
+    )
+
+
 @performance.measured("dedup.retained_against_fresh")
 def _retained_events_without_fresh_duplicate(
     fresh_events: list[CanonicalEvent],
@@ -620,13 +637,14 @@ def _retained_events_without_fresh_duplicate(
         )
 
     return [
-        candidate
-        for candidate in retained_events
-        if event_id(candidate) not in fresh_ids
+        retained
+        for retained in retained_events
+        if event_id(retained) not in fresh_ids
         and not any(
             report.events_are_duplicates(fresh_events[index], candidate)
             or is_legacy_dated_title_twin(fresh_events[index], candidate)
             or is_same_source_refresh(fresh_events[index], candidate)
+            for candidate in (_last_session(retained),)
             for index in report._blocking_candidates(
                 candidate, candidate_index, blocking_frequencies
             )
