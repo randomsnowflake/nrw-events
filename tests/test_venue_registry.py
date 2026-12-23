@@ -245,6 +245,10 @@ class VenueRegistryTests(unittest.TestCase):
         self.assertFalse(addresses_conflict("Kaiserplatz 1 a, 53113 Bonn", "Kaiserplatz 1a, 53113 Bonn"))
         self.assertIsNotNone(resolve_venue("Museum Koenig, Adenauerallee 160 Bonn", "Bonn").venue_latitude)
 
+    def test_street_named_after_a_town_is_no_venue(self):
+        self.assertEqual(resolve_venue("Aachener Str. 47, 53359 Rheinbach", "Rheinbach").venue, "")
+        self.assertEqual(resolve_venue("Pantheon, Siegburger Straße 42", "Bonn").venue, "Pantheon Theater")
+
     def test_registry_rebuild_is_diff_free(self):
         root = Path(__file__).resolve().parents[1]
         completed = subprocess.run(

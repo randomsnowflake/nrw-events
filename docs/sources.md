@@ -68,7 +68,6 @@ Generated from `scripts/nrw_events/sources/registry.json`; do not edit by hand.
 | bonn-region | KUNST!RASEN Bonn | `kunstrasen-bonn` | `python` |
 | bonn-region | Kunstmuseum Bonn | `kunstmuseum-bonn` | `python` |
 | bonn-region | Käpt’n Book Lesefest | `kaeptn-book-lesefest` | `python` |
-| bonn-region | Kölner Hallenflohmarkt | `koelner-hallenflohmarkt` | `python` |
 | bonn-region | Königswinter | `k-nigswinter` | `python` |
 | bonn-region | Lampert Märkte | `lampert-m-rkte` | `python` |
 | bonn-region | Lengsdorfer Weinfest | `lengsdorfer-weinfest` | `python` |
@@ -90,6 +89,7 @@ Generated from `scripts/nrw_events/sources/registry.json`; do not edit by hand.
 | bonn-region | Ortsausschuss Plittersdorf: Winterzauber | `bonn-information-plittersdorfer-winterzauber` | `html` |
 | bonn-region | Parkbuchhandlung | `parkbuchhandlung` | `python` |
 | bonn-region | Radio Bonn/Rhein-Sieg | `radio-bonn-rhein-sieg` | `python` |
+| bonn-region | Raum & Rummel | `raum-rummel` | `python` |
 | bonn-region | Redüttchen | `red-ttchen` | `python` |
 | bonn-region | Regional HTML calendars | `regional-html-calendars` | `python` |
 | bonn-region | Regional venues | `regional-venues` | `python` |

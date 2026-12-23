@@ -28,6 +28,10 @@ _REPLACEMENTS = (
         "dorf flohmarkt",
         "windeck",
     ),
+    # One rule per market: two of them can share a day in Köln.
+    MarketReplacement("raum-rummel", "raum rummel", "mädelsflohmarkt köln kalk", "köln"),
+    MarketReplacement("raum-rummel", "raum rummel", "mädelsflohmarkt köln ehrenfeld", "köln"),
+    MarketReplacement("raum-rummel", "raum rummel", "moonlight market", "köln"),
     MarketReplacement(
         "schmitt-veranstaltungen",
         "schmitt veranstaltungen",
@@ -37,12 +41,6 @@ _REPLACEMENTS = (
         "",
         "flohmarkt niederbachem",
         "wachtberg",
-    ),
-    MarketReplacement(
-        "koelner-hallenflohmarkt",
-        "kölner hallenflohmarkt",
-        "kölner hallenflohmarkt",
-        "köln",
     ),
 )
 

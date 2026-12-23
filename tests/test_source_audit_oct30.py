@@ -5,10 +5,9 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from nrw_events import common, detail_enrichment, jsonld, report, retention_policy, source_execution
+from nrw_events import common, detail_enrichment, jsonld, retention_policy, source_execution
 from nrw_events.health import SourceResult
-from nrw_events.sources import bonn, bonn_districts, bonn_food, in_guten_kreisen, koelner_hallenflohmarkt
-from nrw_events.validation import validate_event
+from nrw_events.sources import bonn, bonn_districts, bonn_food, in_guten_kreisen
 
 from tests.helpers import patch_window
 
@@ -28,17 +27,6 @@ class SourceAuditOctober30Tests(unittest.TestCase):
         self.assertEqual(martin["time"], "17:15")
         self.assertEqual(martin["link"], "https://www.sankt-martin-beuel.de/")
         self.assertTrue(all(e["description_source"] == "generated" for e in current))
-
-    def test_hallen_cancellation_replaces_the_retained_sunday(self):
-        html = (FIXTURES / "hallenflohmarkt.html").read_text()
-        [cancelled] = koelner_hallenflohmarkt._events_from_page(html, strict=True)
-        self.assertEqual(cancelled["status"], "cancelled")
-        self.assertEqual(cancelled["start_date"], "2026-11-01")
-        old = validate_event({**cancelled, "status": "scheduled", "description": "Flohmarkt", "time": "10:00–16:00"})
-        [event] = report.deduplicate([old], cancellations=[cancelled])
-        self.assertEqual(event.status, "cancelled")
-        with patch.object(common, "TODAY", datetime(2026, 11, 2)):
-            self.assertEqual(koelner_hallenflohmarkt._events_from_page(html, strict=True), [])
 
     def test_ludwigs_current_slugs_use_the_bounded_yearless_date_policy(self):
         html = (FIXTURES / "ludwigs-list.html").read_text()
@@ -63,14 +51,6 @@ class SourceAuditOctober30Tests(unittest.TestCase):
         self.assertTrue(all(w["error_type"] == "OptionalDetailWarning" for w in result.warnings))
         result.finish([{}])
         self.assertFalse(result.has_outage_evidence())
-
-
-    def test_closed_market_cancellation_never_rolls_into_a_future_edition(self):
-        html = (FIXTURES / "hallenflohmarkt.html").read_text()
-        with patch.object(common, "TODAY", datetime(2032, 10, 30)), \
-             patch.object(common, "END_DATE", datetime(2032, 11, 26)):
-            self.assertEqual(koelner_hallenflohmarkt._events_from_page(html, strict=True), [])
-        self.assertFalse(koelner_hallenflohmarkt._programme_closed(html.replace("Industriestraße 131", "Andere Straße")))
 
     def test_healthy_ludwigs_listing_stops_retaining_the_removed_november_event(self):
         html = (FIXTURES / "ludwigs-list.html").read_text()

@@ -38391,6 +38391,46 @@
         "Studiobühne Siegburg im Kaufhof"
       ],
       "checkedAt": "2026-12-23"
+    },
+    {
+      "city": "Köln",
+      "venue": "Abenteuerhallen Kalk",
+      "count": 3,
+      "addresses": [
+        "Christian-Sünner-Straße 8"
+      ],
+      "classification": "candidate",
+      "samples": [
+        {
+          "title": "Mädelsflohmarkt Köln-Kalk",
+          "link": "https://maedelsflohmarkt.de/standort/koeln-kalk/"
+        }
+      ],
+      "queries": [],
+      "status": "needs-review",
+      "score": 0,
+      "reasons": [],
+      "checkedAt": "2026-12-23"
+    },
+    {
+      "city": "Köln",
+      "venue": "Pattenhalle",
+      "count": 2,
+      "addresses": [
+        "Christianstraße 82, 50825 Köln"
+      ],
+      "classification": "candidate",
+      "samples": [
+        {
+          "title": "Mädelsflohmarkt Köln-Ehrenfeld",
+          "link": "https://maedelsflohmarkt.de/standort/koeln-ehrenfeld/"
+        }
+      ],
+      "queries": [],
+      "status": "needs-review",
+      "score": 0,
+      "reasons": [],
+      "checkedAt": "2026-12-23"
     }
   ]
 }

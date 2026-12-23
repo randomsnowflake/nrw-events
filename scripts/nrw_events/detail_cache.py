@@ -365,6 +365,16 @@ def flush_detail_page_caches(namespace: str | None = None) -> list[dict[str, str
     return warnings
 
 
+def is_detail_cached(url: str, *, cache_namespace: str) -> bool:
+    """Whether ``fetch_detail_url`` answers this plain request without a transfer."""
+    ttl_seconds = _detail_page_cache_ttl_seconds()
+    if not ttl_seconds:
+        return False
+    with _DETAIL_PAGE_CACHE_LOCK:
+        entry = _load_detail_page_cache(cache_namespace, ttl_seconds)["entries"].get(url)
+        return entry is not None and not _entry_expired(entry, ttl_seconds=ttl_seconds, now=time.time())
+
+
 def fetch_detail_url(
     url: str,
     *,

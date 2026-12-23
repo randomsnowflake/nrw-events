@@ -232,6 +232,22 @@
       "longitude": 7.2086819,
       "osmUrl": "https://www.openstreetmap.org/node/12192756426",
       "note": "OSM theatre node links theaterseite.de; interim house in the Kaufhof building, which OSM limits to 2027-07-31. Grimmelsgasse 4 itself has no OSM house number"
+    },
+    {
+      "city": "Köln",
+      "venue": "Abenteuerhallen Kalk",
+      "latitude": 50.9352044,
+      "longitude": 7.0087771,
+      "osmUrl": "https://www.openstreetmap.org/node/452538510",
+      "note": "OSM feature carries the hall's name and municipality; the organizer's page names the same hall"
+    },
+    {
+      "city": "Köln",
+      "venue": "Pattenhalle",
+      "latitude": 50.9508858,
+      "longitude": 6.9096006,
+      "osmUrl": "https://www.openstreetmap.org/way/327498258",
+      "note": "OSM feature carries the hall's name and municipality; the organizer's page names the same hall"
     }
   ]
 }

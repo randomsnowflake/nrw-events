@@ -422,6 +422,8 @@ def _split_inline_address(segment: str) -> tuple[str, str]:
     position = max(candidates)
     name = segment[:position].strip(" ,;·-–—(")
     address = segment[position:].strip(" ,;·-–—)")
+    if re.fullmatch(r"[\w-]+er", name) and re.match(r"str(?:\.|a(?:ß|ss)e\b)", address, re.I):
+        return segment, ""  # "Aachener Straße 47" is one street name, not a venue
     return (name, address) if name and address else (segment, "")
 
 

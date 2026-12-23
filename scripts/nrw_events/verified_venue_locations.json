@@ -5033,6 +5033,19 @@
     },
     {
       "city": "Köln",
+      "venue": "Abenteuerhallen Kalk",
+      "address": "Christian-Sünner-Straße 8",
+      "latitude": 50.9352044,
+      "longitude": 7.0087771,
+      "checkedAt": "2026-12-23",
+      "evidence": {
+        "eventUrl": "https://maedelsflohmarkt.de/standort/koeln-kalk/",
+        "osmUrl": "https://www.openstreetmap.org/node/452538510",
+        "method": "OSM feature carries the hall's name and municipality; the organizer's page names the same hall"
+      }
+    },
+    {
+      "city": "Köln",
       "venue": "Brauerei zur Malzmühle",
       "address": "",
       "latitude": 50.9346075,
@@ -5172,6 +5185,19 @@
         "eventUrl": "http://www.stadt-koeln.de/leben-in-koeln/veranstaltungen/daten/40575/index.html",
         "osmUrl": "https://www.openstreetmap.org/way/27003722",
         "method": "venue name and municipality matched"
+      }
+    },
+    {
+      "city": "Köln",
+      "venue": "Pattenhalle",
+      "address": "Christianstraße 82, 50825 Köln",
+      "latitude": 50.9508858,
+      "longitude": 6.9096006,
+      "checkedAt": "2026-12-23",
+      "evidence": {
+        "eventUrl": "https://maedelsflohmarkt.de/standort/koeln-ehrenfeld/",
+        "osmUrl": "https://www.openstreetmap.org/way/327498258",
+        "method": "OSM feature carries the hall's name and municipality; the organizer's page names the same hall"
       }
     },
     {
