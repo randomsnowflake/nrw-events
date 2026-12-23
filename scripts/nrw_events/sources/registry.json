@@ -451,11 +451,11 @@
       "callable": "nrw_events.sources.melan:fetch"
     },
     {
-      "id": "koelner-hallenflohmarkt",
-      "display_name": "Kölner Hallenflohmarkt",
+      "id": "raum-rummel",
+      "display_name": "Raum & Rummel",
       "region": "bonn-region",
       "adapter": "python",
-      "callable": "nrw_events.sources.koelner_hallenflohmarkt:fetch"
+      "callable": "nrw_events.sources.raum_rummel:fetch"
     },
     {
       "id": "rossel-wilberhofen-dorfflohmarkt",
@@ -884,7 +884,7 @@
       "display_name": "VHS Bonn",
       "region": "bonn-region",
       "adapter": "python",
-      "callable": "nrw_events.sources.bonn_community:fetch_vhs"
+      "callable": "nrw_events.sources.vhs_bonn:fetch"
     },
     {
       "id": "bitcircus101",

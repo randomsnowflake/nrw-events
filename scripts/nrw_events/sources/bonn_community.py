@@ -8,11 +8,10 @@ covers the same occurrence.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from urllib.parse import urlencode, urljoin
+from urllib.parse import urljoin
 
 from ..dates import parse_date
 from ..detail_cache import fetch_detail_url
@@ -217,134 +216,3 @@ def fetch_bitcircus() -> list:
         event["venue_address"] = event.get("venue_address") or event.get("venue", "")
         event["venue"] = "bitcircus101"
     return events
-
-
-# --- VHS Bonn --------------------------------------------------------------
-
-VHS_SOURCE = "VHS Bonn"
-VHS_SOURCE_ID = "vhs-bonn"
-# The monthly programme spans the thematic pages; the old category misses live courses.
-_VHS_PLUGIN_URL = "//www.vhs-bonn.de/suche/monat.html"
-_VHS_SEARCH_URL = "https://www.vhs-bonn.de/page_/VhsConnectSearch"
-_VHS_NO_RESULTS = 'data-uid="vhsconnect-courselist-noresult"'
-_VHS_MAX_PAGES = 30
-_VHS_ROW = re.compile(r"<tr data-href.*?</tr>", re.S)
-_VHS_ICAL = "https://www.vhs-bonn.de/page_/VhsConnect/serveIcal/courseId/{course_id}/f/kurs.ics"
-
-
-def _vhs_list_url(base_url: str, page: int) -> str:
-    window = runtime_window()
-    return base_url + "?" + urlencode({
-        "action": "ajaxSearch", "socketsId": "154",
-        "filters[params]": json.dumps({
-            "sort": ["startDate,asc"], "extraFields": ["title", "startDate"],
-            "startDate": {"fromDate": f"{window.start:%Y-%m-%d}T00:00:00",
-                          "toDate": f"{window.end:%Y-%m-%d}T23:59:59"},
-        }),
-        "filters[page]": str(page), "filters[pageSize]": "200",
-        "course_url": f"{_VHS_PLUGIN_URL}?action%5B154%5D=course",
-        "plugin_url": _VHS_PLUGIN_URL, "sockets_ID": "154",
-    })
-
-
-def _ical_local(raw: str, name: str) -> datetime | None:
-    match = re.search(rf"^{name}(?:;TZID=Europe/Berlin)?:(\d{{8}}T\d{{4}})", raw, re.M)
-    return datetime.strptime(match.group(1), "%Y%m%dT%H%M") if match else None
-
-
-def _vhs_rows(listing: str) -> list[tuple[str, str, str, datetime]]:
-    window = runtime_window()
-    rows = []
-    for row in _VHS_ROW.findall(listing):
-        course = re.search(r"courseId=([^&\"]+)", row)
-        title_match = re.search(r'class="title">(.*?)</a>', row, re.S)
-        date_match = re.search(r'<td class="startDate[^>]*>\s*\w+\.,\s*(\d{2}\.\d{2}\.\d{4})', row)
-        if not (course and title_match and date_match):
-            continue
-        if re.search(r"CourseCancelled|CourseCompleted|label-Online", row) or course.group(1).endswith("ON"):
-            continue
-        day = parse_date(date_match.group(1))
-        if not day or not window.start <= day <= window.end:
-            continue
-        subtitle_match = re.search(r'<span class="subtitle">(.*?)</span>', title_match.group(1), re.S)
-        subtitle = clean_html(subtitle_match.group(1)) if subtitle_match else ""
-        title = clean_html(re.sub(r"<span.*?</span>", "", title_match.group(1), flags=re.S))
-        rows.append((course.group(1), title, subtitle, day))
-    return rows
-
-
-def events_from_vhs(listing: str, read_calendar: Callable[[str], str]) -> list:
-    events = []
-    for course_id, title, subtitle, _day in _vhs_rows(listing):
-        try:
-            calendar = read_calendar(_VHS_ICAL.format(course_id=course_id))
-        except Exception as exc:
-            log_source_error(f"{VHS_SOURCE} course calendar", exc, source_id=VHS_SOURCE_ID)
-            continue
-        if calendar.count("BEGIN:VEVENT") != 1:
-            continue  # multi-session course, not a single event
-        # The VTIMEZONE block precedes the event and carries its own DTSTARTs.
-        calendar = calendar[calendar.index("BEGIN:VEVENT"):]
-        start, end = _ical_local(calendar, "DTSTART"), _ical_local(calendar, "DTEND")
-        location_match = re.search(r"^LOCATION:(.*)$", calendar, re.M)
-        location = (location_match.group(1) if location_match else "").replace("\\,", ",").strip()
-        parts = list(dict.fromkeys(
-            part.strip() for part in location.split(",")
-            if part.strip() and "adresse folgt" not in part.casefold()
-        ))
-        venue = "VHS Bonn" if parts[:1] == ["VHS"] else (parts[0] if parts else "")
-        # Its main building: "VHS, Mülheimer Platz 1, Raum 3.49" or "Mülheimer Platz 1, Garten der Bildung".
-        if parts[:1] == ["Mülheimer Platz 1"] or (parts[:1] == ["VHS"] and parts[1:2] == ["Mülheimer Platz 1"]):
-            venue = "Haus der Bildung"
-        number = course_id.rsplit("-", 1)[-1]
-        event = make_event(
-            f"{title} – {subtitle}" if subtitle else title, start, end, venue,
-            rc.city_from_text(location, "Bonn") or "Bonn", subtitle,
-            f"https://www.vhs-bonn.de/kurs/{number}", VHS_SOURCE, "Vortrag Bildung", 1.0,
-            time_text=f"{start:%H:%M}–{end:%H:%M}" if start and end else "",
-            source_id=VHS_SOURCE_ID,
-        )
-        if event:
-            if len(parts) > 1:
-                event["venue_address"] = ", ".join(parts[1:])
-            events.append(event)
-    return events
-
-
-def fetch_vhs() -> list:
-    page = 0
-    last_page = 0
-
-    def page_url(base_url: str, index: int) -> str:
-        nonlocal page
-        page = index
-        return _vhs_list_url(base_url, page)
-
-    def parse_page(document: str) -> list:
-        nonlocal last_page
-        if page == 1 and _VHS_NO_RESULTS in document:
-            last_page = 1
-            return []
-        active = re.search(r'<li class="active"><a data-page="(\d+)"', document)
-        total = re.search(r'<table class="table vhs events"[^>]+data-pages="(\d+)"', document)
-        if not active or not total or int(active.group(1)) != page:
-            raise rc.ParserEmptyError("unrecognized VHS course listing or page number")
-        pages = int(total.group(1))
-        if not page <= pages <= _VHS_MAX_PAGES or (page > 1 and pages != last_page):
-            raise rc.ParserEmptyError("inconsistent VHS listing page count")
-        last_page = pages
-        return events_from_vhs(document, read_calendar)
-
-    def read_calendar(url: str) -> str:
-        return fetch_detail_url(
-            url, cache_namespace="vhs-bonn-course-ical-v1", timeout=20,
-            accept="text/calendar,*/*;q=0.8",
-        ).replace("\r", "")
-
-    return rc.fetch_html_events(
-        VHS_SOURCE, _VHS_SEARCH_URL, parse_page,
-        timeout=45, source_id=VHS_SOURCE_ID,
-        page_urls=page_url, max_pages=_VHS_MAX_PAGES,
-        stop_when=lambda _html, index: index == last_page,
-        empty_is_healthy=lambda html: page == 1 and _VHS_NO_RESULTS in html,
-    )

@@ -29,6 +29,11 @@ _REPLACEMENTS = (
         "windeck",
     ),
     MarketReplacement(
+        "raum-rummel",
+        "raum rummel",
+        city_marker="köln",
+    ),
+    MarketReplacement(
         "schmitt-veranstaltungen",
         "schmitt veranstaltungen",
     ),
@@ -37,12 +42,6 @@ _REPLACEMENTS = (
         "",
         "flohmarkt niederbachem",
         "wachtberg",
-    ),
-    MarketReplacement(
-        "koelner-hallenflohmarkt",
-        "kölner hallenflohmarkt",
-        "kölner hallenflohmarkt",
-        "köln",
     ),
 )
 
