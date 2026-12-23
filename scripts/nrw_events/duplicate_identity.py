@@ -305,6 +305,11 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
                          "extern/Internationale-Stars-am-Rhein-Klassik-fuer-Bonn")
         ):
             return "bonn-daniel-hope-tauftagskonzert-2026"
+    performance = _impl_dedup_rules._BROTFABRIK_PERFORMANCES.get(start)
+    if performance and event.get("venue") in {"Brotfabrik Theater", "Kulturzentrum Brotfabrik", "Brotfabrik Bonn"}:
+        family, publishers = performance
+        if source_id in publishers and _normalized_link_key(event.get("link", "")) == publishers[source_id]:
+            return family
     # Both publishers name Golda Schultz and Jonathan Ware for one recital.
     recital_link = _impl_dedup_rules._GOLDA_SCHULTZ_RECITAL_PUBLISHERS.get(source_id)
     if (

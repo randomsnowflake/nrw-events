@@ -228,7 +228,10 @@ def deduplicate(
                 (candidate, current)
                 if candidate_wins else (current, candidate)
             )
-        protect_authoritative_schedule = bool(current_walk_priority and candidate_walk_priority) or (
+        # The theatre confirms the start only. Do not import an unconfirmed end.
+        protect_authoritative_schedule = (
+            confirmed_source == "brotfabrik-bonn"
+        ) or bool(current_walk_priority and candidate_walk_priority) or (
             _impl_duplicate_identity._secondary_calendar_schedule_matches(winner, duplicate)
         ) or (
             _impl_duplicate_identity._reviewed_telekom_market_occurrence_matches(winner, duplicate)

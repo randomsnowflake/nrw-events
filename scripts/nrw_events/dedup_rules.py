@@ -138,6 +138,8 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "bonn-turing-matinee-2027-01-10": "theater-bonn",
     "bonn-operngala-aids-stiftung-2026": "bonn-de-events",
     "bonn-daniel-hope-tauftagskonzert-2026": "bonn-de-events",
+    "bonn-brotfabrik-sleep-2026-12-30": "brotfabrik-bonn",
+    "bonn-brotfabrik-sommer-2027-01-10": "brotfabrik-bonn",
     "bonn-golda-schultz-2027-01-08": "beethoven-haus-bonn",
     "bonn-tanzhaus-galaball-2026": "bonn-de-events",
     "alfter-martin-timm-2027-01-04": "bornheim-events",
@@ -153,6 +155,19 @@ _FRIEDENSKIRCHE_ADVENT_CONCERT_PUBLISHERS = {
     ),
     ("veranstaltungen-bonn-submission", "adventskonzertderblaeser"):
         "https://friedenskirche-bonn.ekir.de/inhalt/2026-11-blaeserkonzert",
+}
+
+
+_BONN_CITY_EXTERNAL = "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/extern/"
+_BROTFABRIK_PERFORMANCES = {
+    "2026-12-30T20:00+01:00": ("bonn-brotfabrik-sleep-2026-12-30", {
+        "bonn-de-events": _BONN_CITY_EXTERNAL + "SLEEP-CONCERT",
+        "brotfabrik-bonn": "https://www.brotfabrik-theater.de/sleep-concert",
+    }),
+    "2027-01-10T15:00+01:00": ("bonn-brotfabrik-sommer-2027-01-10", {
+        "bonn-de-events": _BONN_CITY_EXTERNAL + "Ein-Sommernachtstraum-Generation-Zukunft-e.V",
+        "brotfabrik-bonn": "https://www.brotfabrik-theater.de/ein-sommernachtstraum",
+    }),
 }
 
 

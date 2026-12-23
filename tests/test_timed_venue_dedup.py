@@ -96,6 +96,33 @@ class TimedVenueDedupTests(unittest.TestCase):
             self.assertEqual(set(merged.source_links), {organiser["link"], civic["link"]})
             self.assertEqual((merged.time, merged.end_at), ("20:00–22:00", civic["end_at"]))
 
+    def test_brotfabrik_keeps_theatre_schedule_and_published_city_aliases(self):
+        from nrw_events.deduplication import deduplicate
+        from nrw_events.identity import event_id
+        from nrw_events.validation import validate_event
+
+        for start, slug, city_path, title, city_title, venue, end in (
+            ("2026-12-30T20:00+01:00", "sleep-concert", "SLEEP-CONCERT",
+             "Sleep Concert: Ambient Night in der Brotfabrik", "Sleep Concert",
+             "Brotfabrik Theater", "2026-12-30T22:00+01:00"),
+            ("2027-01-10T15:00+01:00", "ein-sommernachtstraum", "Ein-Sommernachtstraum-Generation-Zukunft-e.V",
+             "Generation Zukunft e.V.: Ein Sommernachtstraum", "Ein Sommernachtstraum: Generation Zukunft e.V.",
+             "Kulturzentrum Brotfabrik", ""),
+        ):
+            theatre = _event(title, "Kulturzentrum Brotfabrik", "Bonn", "Brotfabrik Bonn", start,
+                             source_id="brotfabrik-bonn", link=f"https://www.brotfabrik-theater.de/{slug}/")
+            city = _event(city_title, venue, "Bonn", "Bonn.de Events", start, source_id="bonn-de-events",
+                          end_at=end, score=2.0,
+                          link="https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/extern/" + city_path)
+            self.assertFalse(events_are_duplicates(theatre, {**city, "start_at": start.replace(":00+", ":30+")}))
+            first, second = validate_event(theatre), validate_event(city)
+            for pair in ([first, second], [second, first]):
+                [merged] = deduplicate(pair)
+                self.assertEqual(event_id(merged), event_id(first))
+                self.assertIn(event_id(second), merged.previous_event_ids)
+                self.assertEqual(set(merged.source_links), {theatre["link"], city["link"]})
+                self.assertEqual(merged.end_at, "")
+
     def test_golda_schultz_recital_keeps_organizer_url_and_city_alias(self):
         from nrw_events.deduplication import deduplicate
         from nrw_events.identity import event_id
