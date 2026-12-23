@@ -10,7 +10,8 @@ from tests.helpers import patch_window
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vhs-bonn"
 _INDEX = """<sitemapindex><sitemap><loc>https://vhs-bonn.de/sitemap.xml?sitemap=pages&amp;cHash=1</loc></sitemap>
-<sitemap><loc>https://vhs-bonn.de/sitemap.xml?sitemap=courses&amp;cHash=2</loc></sitemap></sitemapindex>"""
+<sitemap><loc>https://vhs-bonn.de/sitemap.xml?sitemap=courses&amp;cHash=2</loc></sitemap>
+<sitemap><loc>https://vhs-bonn.de/sitemap.xml?page=1&amp;sitemap=courses&amp;cHash=3</loc></sitemap></sitemapindex>"""
 
 
 def _page(course: str) -> str:
@@ -87,16 +88,16 @@ class VhsBonnTests(unittest.TestCase):
             vhs_bonn.events_from_sitemap(_sitemap("P1410", "P1430", "P1716"))
         self.assertEqual([call.args[0] for call in detail.call_args_list], [_url("P1410"), _url("P1716")])
 
-    def test_fetch_follows_the_course_section_and_reports_an_empty_one(self):
+    def test_fetch_reads_every_course_section_and_reports_an_empty_one(self):
         self.assertIs(SOURCES["VHS Bonn"], vhs_bonn.fetch)
         for courses, healthy in ((_sitemap("P1410"), True), ("<urlset></urlset>", False)):
             with self.subTest(healthy=healthy), \
-                 patch.object(http, "fetch_url", side_effect=[_INDEX, courses]) as fetch, \
+                 patch.object(http, "fetch_url", side_effect=[_INDEX, "<urlset></urlset>", courses]) as fetch, \
                  patch.object(vhs_bonn.detail_cache, "is_detail_cached", return_value=False), \
                  patch.object(vhs_bonn.detail_cache, "fetch_detail_url", return_value=_page("P3524")), \
                  patch.object(common, "log_source_error") as error:
                 self.assertEqual(vhs_bonn.fetch(), [])
-                self.assertEqual(fetch.call_args.args[0], "https://vhs-bonn.de/sitemap.xml?sitemap=courses&cHash=2")
+                self.assertEqual(fetch.call_args.args[0], "https://vhs-bonn.de/sitemap.xml?page=1&sitemap=courses&cHash=3")
                 self.assertEqual(error.called, not healthy)
 
     def test_sitemap_without_a_course_section_is_a_parser_error(self):

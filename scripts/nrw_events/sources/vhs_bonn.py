@@ -116,10 +116,11 @@ def events_from_sitemap(sitemap: str) -> list:
 
 
 def _course_sitemap(url: str, *, timeout: int) -> str:
-    link = rc.first_group(r"<loc>([^<]*sitemap=courses[^<]*)</loc>", http.fetch_url(url, timeout=timeout))
-    if not link:
+    """Join every course section; the index starts a new one after 1,000 courses."""
+    links = re.findall(r"<loc>([^<]*sitemap=courses[^<]*)</loc>", http.fetch_url(url, timeout=timeout))
+    if not links:
         raise rc.ParserEmptyError("VHS sitemap names no course section")
-    return http.fetch_url(unescape(link), timeout=timeout)
+    return "\n".join(http.fetch_url(unescape(link), timeout=timeout) for link in links)
 
 
 def fetch() -> list:

@@ -46,15 +46,17 @@ class RaumRummelTests(unittest.TestCase):
             raum_rummel.events_from_page(self.kalk, *_EHRENFELD)
 
     def test_market_replaces_the_marktcom_copy_of_the_same_day(self):
-        def directory(date):
+        def directory(date, title="dein Mädelsflohmarkt Köln Kalk"):
             return validate_event({
-                "title": "dein Mädelsflohmarkt Köln Kalk", "source": "marktcom", "source_id": "marktcom",
+                "title": title, "source": "marktcom", "source_id": "marktcom",
                 "date": date, "start_date": date, "end_date": date, "city": "Köln", "score": 1.0,
-                "venue": "dein Mädelsflohmarkt Köln Kalk", "organizer": "Raum & Rummel GmbH",
+                "venue": title, "organizer": "Raum & Rummel GmbH",
             })
 
         primary = [validate_event(event) for event in raum_rummel.events_from_page(self.kalk, *_KALK)]
+        elsewhere = directory("2027-01-16", "dein Mädelsflohmarkt Köln Ehrenfeld")
         kept, replaced = partition_directory_fallbacks([directory("2027-01-16"), directory("2027-01-17"), *primary])
+        self.assertEqual(partition_directory_fallbacks([elsewhere, *primary])[1], [])
         self.assertEqual([event.start_date for event in replaced], ["2027-01-16"])
         self.assertEqual(sorted((event.start_date, event.source_id) for event in kept), [
             ("2027-01-16", "raum-rummel"), ("2027-01-17", "marktcom"), ("2027-01-30", "raum-rummel")])
