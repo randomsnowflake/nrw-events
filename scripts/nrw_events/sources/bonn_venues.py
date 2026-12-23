@@ -3,7 +3,7 @@
 import json
 import re
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .. import common, components, http, ical, richtext, run_state
 from ..category_taxonomy import CATEGORY_BY_KEY
@@ -492,16 +492,59 @@ def _fetch_volkssternwarte() -> list:
         return []
 
 
-def _brotfabrik_theatre_context(html: str, _event: dict) -> dict:
+def _brotfabrik_theatre_schedule(body: str, event: dict) -> dict:
+    # The detail heading is the authoritative clock range only when its date
+    # and entry time agree with the API occurrence. Never reinterpret a
+    # multi-date programme, an existing end, or a conflicting start time.
+    if event.get("end_at") or event.get("daily_schedule") or event.get("all_day"):
+        return {}
+    if event.get("start_date") != event.get("end_date"):
+        return {}
+    headings = [rc.clean(block) for block in re.findall(r"<h[1-6]\b[^>]*>(.*?)</h[1-6]>", body, re.I | re.S)]
+    matches = [match for heading in headings if (match := re.fullmatch(
+        r"(\d{1,2}\.\s+[A-Za-zäöüÄÖÜ]+\s+20\d{2})\s+"
+        r"Einlass:\s*(\d{1,2})[.:](\d{2})\s*Uhr\s+Ende:\s*(\d{1,2})[.:](\d{2})\s*Uhr",
+        heading, re.I,
+    ))]
+    if len(matches) != 1:
+        return {}
+    date_text, start_h, start_m, end_h, end_m = matches[0].groups()
+    day = common.parse_date(date_text)
+    if not day:
+        return {}
+    try:
+        start = day.replace(hour=int(start_h), minute=int(start_m), tzinfo=common.LOCAL_TIMEZONE)
+        end = day.replace(hour=int(end_h), minute=int(end_m), tzinfo=common.LOCAL_TIMEZONE)
+    except ValueError:
+        return {}
+    start_clock = start.strftime("%H:%M")
+    if (
+        event.get("start_at") != start.isoformat(timespec="minutes")
+        or event.get("start_date") != day.date().isoformat()
+        or event.get("time") != start_clock
+        or end == start
+    ):
+        return {}
+    if end < start:
+        end += timedelta(days=1)
+    return {
+        "time": f"{start_clock}–{end:%H:%M}",
+        "end_date": end.date().isoformat(),
+        "end_at": end.isoformat(timespec="minutes"),
+    }
+
+
+def _brotfabrik_theatre_context(html: str, event: dict) -> dict:
     # The centre's API names the department (Theater). The theatre's own
     # event page labels the actual format and prints a compact price line.
     content = re.search(r'<div\b[^>]*\bclass="[^"]*\bentry-content\b[^"]*"[^>]*>(.*?)<footer\b', html, re.I | re.S)
     if not content:
         return {}
     body = content.group(1)
+    schedule = _brotfabrik_theatre_schedule(body, event)
     paragraphs = [rc.clean(block) for block in re.findall(r"<p\b[^>]*>(.*?)</p>", body, re.I | re.S)]
     if "Konzert" not in paragraphs:
-        return {}
+        return {"schedule": schedule, "description": rc.clean_blocks(body)} if schedule else {}
     for paragraph in paragraphs:
         if not re.fullmatch(r"\d+,-(?:\s*\([^)]*\))?(?:\s*,\s*\d+,-(?:\s*\([^)]*\))?)*", paragraph):
             continue
@@ -511,19 +554,21 @@ def _brotfabrik_theatre_context(html: str, _event: dict) -> dict:
         break
     else:
         price = ""
-    return {"category_key": "concert", "price": price, "description": rc.clean_blocks(body)}
+    return {"category_key": "concert", "price": price, "description": rc.clean_blocks(body), "schedule": schedule}
 
 
 def _brotfabrik_concert_facts(event: dict, context: dict) -> dict:
+    corrected = {**event, **context.get("schedule", {})}
+    if not context.get("category_key"):
+        return corrected
     category = CATEGORY_BY_KEY[context["category_key"]]
-    corrected = {
-        **event,
+    corrected.update({
         "category_key": category["key"],
         "category_label": category["label"],
         "category_locked": True,
         "category_confidence": 1.0,
         "category_reason": "source:brotfabrik-theatre-programme",
-    }
+    })
     if context.get("price"):
         corrected.update(price=context["price"], admission_basis="explicit")
     return corrected
