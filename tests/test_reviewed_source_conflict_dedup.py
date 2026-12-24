@@ -402,3 +402,52 @@ class TuringMatineeTests(unittest.TestCase):
             self.assertIn(civic["link"], matinee["source_links"])
             self.assertTrue(any(row["date"] == "2027-01-24" for row in rows))
         self.assertEqual(report.deduplicate([dict(civic)])[0]["source_id"], "bonn-de-events")
+
+
+class AlfterWinterwerkstattTourTests(unittest.TestCase):
+    def setUp(self):
+        self.shared = {
+            "title": "Offener Rundgang durch die Ateliers der Winterwerkstatt Alfter",
+            "city": "Alfter",
+            "venue": "Alanus Hochschule – Campus I, Johannishof",
+            "venue_address": "Johannishof 1, 53347 Alfter",
+            "date": "2026-12-31",
+            "start_date": "2026-12-31",
+            "end_date": "2027-01-06",
+            "dated_sessions": True,
+            "daily_schedule": [
+                {"date": day, "start_at": day + "T11:00+01:00", "end_at": day + "T13:00+01:00"}
+                for day in ("2026-12-31", "2027-01-06")
+            ],
+            "status": "scheduled",
+        }
+        self.bonn = self.shared | {
+            "source": "Bonn.de Events", "source_id": "bonn-de-events", "category_key": "exhibition",
+            "price": "Eintritt frei", "score": 0.8,
+            "link": "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                    "extern/Offener-Rundgang-durch-die-Ateliers-der-Winterwerkstatt-Alfter",
+        }
+        self.bornheim = self.shared | {
+            "source": "Bornheim", "source_id": "bornheim-events", "category_key": "outdoor",
+            "score": 1.0,
+            "link": "https://www.bornheim.de/freizeit-tourismus/veranstaltungen/veranstaltungskalender/"
+                    "veranstaltung/veranstaltung/offener-rundgang-durch-die-ateliers-der-winterwerkstatt-alfter",
+        }
+
+    def test_canonical_copy_keeps_both_sessions_and_source_links(self):
+        for order in permutations((self.bonn, self.bornheim)):
+            rows = report.deduplicate(list(order))
+            self.assertEqual(len(rows), 1)
+            winner = rows[0]
+            self.assertEqual(winner["source_id"], "bonn-de-events")
+            self.assertEqual(winner["price"], "Eintritt frei")
+            self.assertEqual([s["date"] for s in winner["daily_schedule"]], ["2026-12-31", "2027-01-06"])
+            self.assertIn(self.bornheim["link"], winner["source_links"])
+
+    def test_other_schedule_does_not_get_reviewed_identity(self):
+        changed = dict(self.bornheim)
+        changed["daily_schedule"] = [dict(s) for s in self.bornheim["daily_schedule"]]
+        changed["daily_schedule"][1]["start_at"] = "2027-01-06T15:00+01:00"
+        self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(self.bonn, changed))
+        self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(
+            self.bonn, self.bornheim | {"link": self.bornheim["link"] + "-other"}))
