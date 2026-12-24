@@ -88,6 +88,7 @@ Generated from `scripts/nrw_events/sources/registry.json`; do not edit by hand.
 | bonn-region | Ortsausschuss Mehlem | `ortsausschuss-mehlem` | `python` |
 | bonn-region | Ortsausschuss Plittersdorf: Winterzauber | `bonn-information-plittersdorfer-winterzauber` | `html` |
 | bonn-region | Parkbuchhandlung | `parkbuchhandlung` | `python` |
+| bonn-region | Quartiersmanagement Lannesdorf/Mehlem | `quartier-lannesdorf-mehlem` | `python` |
 | bonn-region | Radio Bonn/Rhein-Sieg | `radio-bonn-rhein-sieg` | `python` |
 | bonn-region | Raum & Rummel | `raum-rummel` | `python` |
 | bonn-region | Redüttchen | `red-ttchen` | `python` |
