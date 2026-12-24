@@ -199,6 +199,23 @@ class OpenIssueContractTests(unittest.TestCase):
         two_left = replace(run, daily_schedule=[{**evening, "date": "2026-08-30", "start_at": "2026-08-30T19:00+02:00", "end_at": "2026-08-30T22:00+02:00"}, evening])
         self.assertEqual(runner._retained_events_without_fresh_duplicate(theatre("19:00"), [two_left]), [two_left])
 
+    def test_retained_last_session_accepts_a_serialized_cancellation(self):
+        occurrence = raw_event(
+            title="Probetraining beim Olympischen Fechtklub Bonn e.V. für Kinder Jugendliche und Erwachsene",
+            venue="Olympischer Fechtclub Bonn e.V.", venue_id="", day="2026-10-20", status="cancelled",
+            category="Sport", category_key="sports", category_label="Sport & Bewegung", time="", end_date="2026-12-24",
+        )
+        slot = {"date": "2026-12-24", "start_at": "2026-12-24T16:00:00+01:00", "end_at": "2026-12-24T17:00:00+01:00"}
+        cancellation = validate_event({**occurrence, "dated_sessions": True, "daily_schedule": [slot]}).to_dict()
+        with mock.patch.object(common, "event_in_window", return_value=True):
+            retained = report.deduplicate([], cancellations=[cancellation])
+        self.assertIsInstance(retained[0], dict)
+        fresh = validate_event({**occurrence, **slot, "start_date": slot["date"], "time": "16:00"})
+        self.assertEqual(runner._retained_events_without_fresh_duplicate([fresh], retained), [])
+        self.assertEqual(runner._retained_events_without_fresh_duplicate([], retained), retained)
+        self.assertEqual(retained[0]["start_date"], "2026-10-20")
+        self.assertEqual(retained[0]["status"], "cancelled")
+
     def test_retained_dated_title_without_same_source_twin_is_kept(self):
         fresh = [raw_event(
             title="Weinfest auf dem Bonner Münsterplatz",
