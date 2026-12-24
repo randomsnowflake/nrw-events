@@ -571,17 +571,18 @@ def _attach_cross_run_fields(
     return enriched
 
 
-def _last_session(run: CanonicalEvent) -> CanonicalEvent:
+def _last_session(run: CanonicalEvent | dict) -> CanonicalEvent | dict:
     """A retained run with one dated session left, as that session; anything else unchanged.
 
     A run keeps its first date, so its last session never matched the copy
     another source lists for that day alone.
     """
     slots = run.get("daily_schedule") or []
-    if not run.get("dated_sessions") or len(slots) != 1 or run.start_date == run.end_date:
+    if not run.get("dated_sessions") or len(slots) != 1 or run.get("start_date") == run.get("end_date"):
         return run
     slot = slots[0]
-    return replace(
+    # Standalone cancellations from deduplicate are dictionaries. Only the comparison needs this view.
+    return dict(
         run, date=slot["date"], start_date=slot["date"], end_date=slot["date"],
         time=slot["start_at"][11:16], start_at=slot["start_at"], end_at=slot["end_at"],
         daily_schedule=[], dated_sessions=False,
@@ -604,7 +605,7 @@ def _retained_events_without_fresh_duplicate(
     for index, event in enumerate(fresh_events):
         report._index_blocking_keys(event, index, candidate_index)
 
-    def is_legacy_dated_title_twin(fresh: CanonicalEvent, retained: CanonicalEvent) -> bool:
+    def is_legacy_dated_title_twin(fresh: CanonicalEvent, retained: CanonicalEvent | dict) -> bool:
         match = _LEGACY_DATED_RANGE_TITLE.match(str(retained.get("title") or ""))
         return bool(
             match
@@ -617,7 +618,7 @@ def _retained_events_without_fresh_duplicate(
             == comparison_text(match.group(1))
         )
 
-    def is_same_source_refresh(fresh: CanonicalEvent, retained: CanonicalEvent) -> bool:
+    def is_same_source_refresh(fresh: CanonicalEvent, retained: CanonicalEvent | dict) -> bool:
         """Match a retained occurrence even when its source corrected the venue."""
         return bool(
             _event_source_id(fresh) == _event_source_id(retained)
