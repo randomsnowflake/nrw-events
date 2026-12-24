@@ -179,11 +179,12 @@ def _medical_history_walk_priority(event: Mapping[str, Any]) -> int:
 def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     """Return a source-backed identity for a reviewed civic calendar mismatch."""
     city = _normalized_city(event.get("city", ""))
-    if city == "alfter":
-        # Both municipal calendars describe the same evening in the organizer's
-        # Winterwerkstatt programme. Bornheim identifies the room, not just campus.
+    # Bornheim uses the calendar city even when its address says Alfter.
+    # Limit that exception to this pair; Bonn puts the campus in the address.
+    if city in {"alfter", "bornheim"}:
         source = str(event.get("source_id") or "")
         link = _normalized_link_key(event.get("link", ""))
+        address = comparison_text(event.get("venue_address") or "")
         # Organizer confirms exactly two public tours at the same starting
         # location, not a continuous exhibition. The two civic copies have
         # the same dated sessions but different category/price fields.
@@ -196,17 +197,24 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
         }.get(source)
         if (
             tour_link and link == tour_link
+            and (city == "alfter" or (source == "bornheim-events" and address == "53347 alfter"))
             and normalize_title(event.get("title", "")) == "offenerrundgangdurchdieateliersderwinterwerkstattalfter"
             and _date_bounds(event) == (date(2026, 12, 31), date(2027, 1, 6))
             and event.get("dated_sessions")
             and len(event.get("daily_schedule") or []) == 2
-            and {
-                (str(slot.get("date", "")), str(slot.get("start_at", ""))[11:16])
-                for slot in event.get("daily_schedule", [])
-            } == {("2026-12-31", "11:00"), ("2027-01-06", "11:00")}
-            and "johannishof" in _venue_comparison_text(event)
+            and {slot.get("date") for slot in event["daily_schedule"]} == {"2026-12-31", "2027-01-06"}
+            and all(
+                _same_explicit_start(slot.get("start_at"), f"{slot['date']}T11:00+01:00")
+                for slot in event["daily_schedule"]
+            )
+            and "johannishof" in (_venue_comparison_text(event) + " " + address).split()
         ):
             return "alfter-winterwerkstatt-tours-2026-27"
+    if city == "alfter":
+        # Both municipal calendars describe the same evening in the organizer's
+        # Winterwerkstatt programme. Bornheim identifies the room, not just campus.
+        source = str(event.get("source_id") or "")
+        link = _normalized_link_key(event.get("link", ""))
         alfter_link = {
             "bonn-de-events": "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
                               "extern/Eine-Stunde-mit-Klang-mit-Martin-Timm",

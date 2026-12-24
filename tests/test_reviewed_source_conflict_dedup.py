@@ -409,14 +409,14 @@ class AlfterWinterwerkstattTourTests(unittest.TestCase):
         self.shared = {
             "title": "Offener Rundgang durch die Ateliers der Winterwerkstatt Alfter",
             "city": "Alfter",
-            "venue": "Alanus Hochschule – Campus I, Johannishof",
+            "venue": "Alanus Hochschule Alfter",
             "venue_address": "Johannishof 1, 53347 Alfter",
             "date": "2026-12-31",
             "start_date": "2026-12-31",
             "end_date": "2027-01-06",
             "dated_sessions": True,
             "daily_schedule": [
-                {"date": day, "start_at": day + "T11:00+01:00", "end_at": day + "T13:00+01:00"}
+                {"date": day, "start_at": day + "T11:00:00+01:00", "end_at": ""}
                 for day in ("2026-12-31", "2027-01-06")
             ],
             "status": "scheduled",
@@ -428,6 +428,7 @@ class AlfterWinterwerkstattTourTests(unittest.TestCase):
                     "extern/Offener-Rundgang-durch-die-Ateliers-der-Winterwerkstatt-Alfter",
         }
         self.bornheim = self.shared | {
+            "city": "Bornheim", "venue": "Johannishof 1", "venue_address": "53347 Alfter",
             "source": "Bornheim", "source_id": "bornheim-events", "category_key": "outdoor",
             "score": 1.0,
             "link": "https://www.bornheim.de/freizeit-tourismus/veranstaltungen/veranstaltungskalender/"
@@ -440,6 +441,7 @@ class AlfterWinterwerkstattTourTests(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             winner = rows[0]
             self.assertEqual(winner["source_id"], "bonn-de-events")
+            self.assertEqual(winner["city"], "Alfter")
             self.assertEqual(winner["price"], "Eintritt frei")
             self.assertEqual([s["date"] for s in winner["daily_schedule"]], ["2026-12-31", "2027-01-06"])
             self.assertIn(self.bornheim["link"], winner["source_links"])
@@ -451,3 +453,12 @@ class AlfterWinterwerkstattTourTests(unittest.TestCase):
         self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(self.bonn, changed))
         self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(
             self.bonn, self.bornheim | {"link": self.bornheim["link"] + "-other"}))
+
+    def test_wrong_location_or_offset_is_not_a_reviewed_tour(self):
+        for change in ({"venue": "Campus II"}, {"venue_address": "53332 Bornheim"}, {"city": "Bonn"}):
+            self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(
+                self.bonn, self.bornheim | change))
+        slots = [dict(s) for s in self.bornheim["daily_schedule"]]
+        slots[0]["start_at"] = "2026-12-31T11:00+02:00"
+        self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(
+            self.bonn, self.bornheim | {"daily_schedule": slots}))
