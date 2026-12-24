@@ -184,6 +184,29 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
         # Winterwerkstatt programme. Bornheim identifies the room, not just campus.
         source = str(event.get("source_id") or "")
         link = _normalized_link_key(event.get("link", ""))
+        # Organizer confirms exactly two public tours at the same starting
+        # location, not a continuous exhibition. The two civic copies have
+        # the same dated sessions but different category/price fields.
+        tour_link = {
+            "bonn-de-events": "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                              "extern/Offener-Rundgang-durch-die-Ateliers-der-Winterwerkstatt-Alfter",
+            "bornheim-events": "https://www.bornheim.de/freizeit-tourismus/veranstaltungen/"
+                               "veranstaltungskalender/veranstaltung/veranstaltung/"
+                               "offener-rundgang-durch-die-ateliers-der-winterwerkstatt-alfter",
+        }.get(source)
+        if (
+            tour_link and link == tour_link
+            and normalize_title(event.get("title", "")) == "offenerrundgangdurchdieateliersderwinterwerkstattalfter"
+            and _date_bounds(event) == (date(2026, 12, 31), date(2027, 1, 6))
+            and event.get("dated_sessions")
+            and len(event.get("daily_schedule") or []) == 2
+            and {
+                (str(slot.get("date", "")), str(slot.get("start_at", ""))[11:16])
+                for slot in event.get("daily_schedule", [])
+            } == {("2026-12-31", "11:00"), ("2027-01-06", "11:00")}
+            and "johannishof" in _venue_comparison_text(event)
+        ):
+            return "alfter-winterwerkstatt-tours-2026-27"
         alfter_link = {
             "bonn-de-events": "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
                               "extern/Eine-Stunde-mit-Klang-mit-Martin-Timm",
