@@ -576,6 +576,13 @@
       "disabled_reason": "2026-11-27: Annual administrative planning list retired as a publication source. Use dated organizer programmes."
     },
     {
+      "id": "quartier-lannesdorf-mehlem",
+      "display_name": "Quartiersmanagement Lannesdorf/Mehlem",
+      "region": "bonn-region",
+      "adapter": "python",
+      "callable": "nrw_events.sources.quartier_lannesdorf:fetch"
+    },
+    {
       "id": "ortsausschuss-lannesdorf",
       "display_name": "Ortsausschuss Lannesdorf",
       "region": "bonn-region",
