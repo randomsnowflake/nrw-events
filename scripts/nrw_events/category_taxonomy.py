@@ -339,6 +339,11 @@ def _forced_title_format(title_text: str, title_comparison: str) -> str:
         r"\b(?:film|kinofilm|dokumentarfilm|screening|filmvorstellung|workshop|vortrag|lesung|ausstellung)\b",
         title_comparison,
     ):
+        # A separate afterparty can name the market it follows.
+        if re.search(r"\b(?:\w*markt|market)\s+after[ -]?party\b", title_comparison) or re.match(
+            r"after[ -]?party\b", title_comparison,
+        ):
+            return "nightlife"
         if re.search(r"\b(?:saxophon|streich)[ -]?quartett\b", title_comparison):
             return "concert"
         if re.search(r"\b(?:silent[ -]reading|rollenspielrunden?)\b", title_comparison):

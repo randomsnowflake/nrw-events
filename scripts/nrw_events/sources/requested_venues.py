@@ -350,6 +350,19 @@ def _brueckenforum_detail_context(html: str) -> dict:
     }
 
 
+def _brueckenforum_show_start(html: str, date: str) -> str:
+    # Only the matching date header identifies the show. Doors and pre-show
+    # activities can have their own clocks elsewhere on the same page.
+    for header in re.findall(r'<span class="date">(.*?)</span>', html, re.I | re.S):
+        text = rc.clean(header)
+        if not re.match(re.escape(date) + r"\b", text):
+            continue
+        match = re.search(r"\bBeginn\s*:?\s*([01]?\d|2[0-3]):([0-5]\d)\b", text, re.I)
+        if match:
+            return f"{int(match[1]):02d}:{match[2]}"
+    return ""
+
+
 def _events_from_brueckenforum(html: str, detail_fetcher: Callable[[str], str] | None = None) -> list:
     events = []
     reviews = {
@@ -375,9 +388,15 @@ def _events_from_brueckenforum(html: str, detail_fetcher: Callable[[str], str] |
             rc.clean(title_m.group(1)),
             re.I,
         ))
-        if detail_fetcher and is_market and common.window_contains(start):
+        is_show = re.search(r"\b(?:theater|konzert|comedy|show|musical)\b", category, re.I)
+        show_start = ""
+        if detail_fetcher and href_m and (is_market or is_show) and common.window_contains(start):
             try:
-                detail = _brueckenforum_detail_context(detail_fetcher(link))
+                page = detail_fetcher(link)
+                if is_market:
+                    detail = _brueckenforum_detail_context(page)
+                else:
+                    show_start = _brueckenforum_show_start(page, date_m.group(1))
             except Exception as exc:
                 common.log_source_error("Brückenforum Bonn detail", exc)
         title = rc.clean(title_m.group(1))
@@ -386,7 +405,7 @@ def _events_from_brueckenforum(html: str, detail_fetcher: Callable[[str], str] |
             title = "Floh- und Trödelmarkt Beueler Rathausplatz"
             venue = "Beueler Rathausplatz (Möhneplatz)"
         review = reviews.get((link, start.date().isoformat(), title)) if start else None
-        time = detail.get("time", "")
+        time = detail.get("time", "") or show_start
         time_note = ""
         if review and time in ("", "15:00", review["venue_admission_hours"]):
             time = review["market_hours"]
@@ -409,6 +428,10 @@ def _events_from_brueckenforum(html: str, detail_fetcher: Callable[[str], str] |
             time_note=time_note,
         )
         if ev:
+            if show_start:
+                # The date-only listing owns the URL even when the detail is unavailable.
+                ev["identity_time"] = ""
+                ev["identity_time_locked"] = True
             if detail.get("price"):
                 ev["price"] = detail["price"]
                 ev["admission_basis"] = detail.get("admission_basis", "")

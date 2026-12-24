@@ -20,6 +20,14 @@ from nrw_events.validation import validate_event
 
 
 class CategoryTaxonomyTests(unittest.TestCase):
+    def test_afterparty_format_beats_market_context(self):
+        for title in ("Abglühen | Christmas Market Afterparty", "After-Party zum Weihnachtsmarkt"):
+            result = categorize_event("", title, "Wenn der Weihnachtsmarkt schließt, feiern wir weiter.")
+            self.assertEqual(result["key"], "nightlife")
+        for title in ("Weihnachtsmarkt mit Afterparty", "Flohmarkt und After-Party"):
+            self.assertEqual(categorize_event("", title)["key"], "market")
+        self.assertEqual(categorize_event("Kino", "Filmvorführung: Christmas Market Afterparty")["key"], "cinema")
+
     def test_staged_farce_outranks_wordplay_about_wine(self):
         description = "Eva Eiselt zeigt eine tragikomische Weihnachtsfarce in ihrer Paraderolle als Udo Fröhliche."
         self.assertEqual(categorize_event("", 'Eva Eiselt: "Wein achten"', description)["key"], "stage")

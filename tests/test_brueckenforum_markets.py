@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime
 
+from nrw_events.identity import event_id
 from nrw_events.sources import requested_venues
 from nrw_events.validation import canonicalize_event
 
@@ -19,6 +20,30 @@ LISTING = """
 class BrueckenforumMarketTests(unittest.TestCase):
     def setUp(self):
         patch_window(self, datetime(2026, 7, 1), datetime(2026, 12, 31))
+
+    def test_show_uses_only_matching_dated_beginning(self):
+        listing = LISTING.replace("Markt/Messe", "KUNST &amp; THEATER").format(
+            title="„Der Nussknacker“ — Zauberzeit", date="26/12/2026",
+            link="https://www.brueckenforum.de/events/der-nussknacker-zauberzeit/",
+        )
+        [listing_only] = requested_venues._events_from_brueckenforum(listing)
+        listing_id = event_id(canonicalize_event(listing_only))
+        for header, expected in (
+            ("26/12/2026 - BEGINN 16:00:00", "16:00"),
+            ("26/12/2026 - EINLASS: 15:00:00 - BEGINN 16:00:00", "16:00"),
+            ("26/12/2026 - EINLASS: 15:00:00", ""),
+            ("27/12/2026 - BEGINN 16:00:00", ""),
+            ("26/12/2026 - BEGINN 26:00:00", ""),
+        ):
+            with self.subTest(header=header):
+                detail = f'<span class="date">{header}</span><p>Beginn 15:30 Uhr im Foyer</p>'
+                [raw] = requested_venues._events_from_brueckenforum(listing, lambda _, page=detail: page)
+                event = canonicalize_event(raw)
+                self.assertEqual(event_id(event), listing_id)
+                self.assertEqual(event["time"], expected)
+                self.assertEqual(event["all_day"], not expected)
+                self.assertEqual(event["start_at"], "2026-12-26T16:00+01:00" if expected else "")
+                self.assertFalse(event["end_at"])
 
     def test_detail_page_enriches_maedelsflohmarkt(self):
         link = "https://www.brueckenforum.de/events/maedelsflohmarkt-77/"

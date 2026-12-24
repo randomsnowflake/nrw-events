@@ -64,6 +64,20 @@ class BonnCategoryMappingTests(unittest.TestCase):
         ):
             return bonn.fetch_events_json()
 
+    def test_club_nights_are_not_stage_dance(self):
+        for title, venue, expected in (
+            ("The Miracle Of Christmas", "Jazz Galerie", "nightlife"),
+            ("SilvesterParty", "Jazz-Galerie", "nightlife"),
+            ("TanzBar", "Jazz Galerie", "nightlife"),
+            ("The Miracle Of Christmas", "Oper Bonn", "stage"),
+            ("Tanztheater", "Jazz Galerie", "stage"),
+        ):
+            with self.subTest(title=title, venue=venue):
+                item = self._json_item(["Tanz"], title)
+                item["locationName"] = venue
+                [event] = self._fetch_json([item])
+                self.assertEqual(validation.canonicalize_event(event)["category_key"], expected)
+
     def test_curated_source_category_maps_directly_with_full_confidence(self):
         events = bonn._calendar_listing_events_from_html(
             self._listing("Musik/Konzert", "Rätselhafter Abend"),

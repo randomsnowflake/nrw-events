@@ -773,6 +773,17 @@ def _apply_source_category_mapping(ev: dict, tags: set[str]) -> dict:
         # Conflicting or absent source categories remain keyword-classifier input.
         return ev
     key = mapped_keys.pop()
+    # Bonn also uses Tanz for club nights. Keep stage performances and
+    # concerts at the same venue outside this format-specific exception.
+    if (
+        mapped_tags == ["Tanz"]
+        and re.fullmatch(r"Jazz[ -]?Galerie(?: Bonn)?", (ev.get("venue") or "").strip(), re.I)
+        and re.fullmatch(
+            r"The Miracle Of Christmas|Silvester[ -]?Party|TanzBar",
+            (ev.get("title") or "").strip(), re.I,
+        )
+    ):
+        key = "nightlife"
     # "Märkte/Messen" also files trade fairs: a "JugendBildungsmesse" is no market.
     title = str(ev.get("title") or "")
     if key == "market" and re.search(r"messe\b", title, re.I) and not re.search(r"markt|börse|boerse", title, re.I):
