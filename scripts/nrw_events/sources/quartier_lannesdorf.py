@@ -5,7 +5,7 @@ from collections.abc import Callable
 from datetime import datetime
 from urllib.parse import urljoin, urlsplit
 
-from ..event_builder import make_event
+from ..event_builder import has_explicit_free_admission_wording, make_event
 from ..http import fetch_url
 from ..models import AdmissionDefault, RawEvent
 from ..run_state import log_source_error
@@ -31,7 +31,6 @@ _TITLE = re.compile(r'<h4\b[^>]*class="title"[^>]*>\s*<a\b[^>]*>(.*?)</a>', re.S
 _DETAIL = re.compile(r'<div\b[^>]*class="desc"[^>]*>.*?<a\b[^>]*href="([^"]+)"', re.S | re.I)
 _BODY = re.compile(r'<div\b[^>]*class="ce-bodytext"[^>]*>(.*?)</div>', re.S | re.I)
 _UNAVAILABLE = re.compile(r'\b(?:ausgebucht|abgesagt|entfällt|entfaellt|warteliste|nur für mitglieder)\b', re.I)
-_FREE = re.compile(r'\b(?:kostenlos|kostenfrei|eintritt frei)\b', re.I)
 
 
 def parse(document: str, fetch_detail: Callable[..., str] | None = None) -> list[RawEvent]:
@@ -66,7 +65,7 @@ def parse(document: str, fetch_detail: Callable[..., str] | None = None) -> list
         category, summary = FORMATS[path]
         # Confirm free only from the specific organizer detail. Do not copy
         # the detail prose or infer an end from a conflicting recurring page.
-        free = AdmissionDefault.SOURCE_CONFIRMED_FREE if _FREE.search(facts) else None
+        free = AdmissionDefault.SOURCE_CONFIRMED_FREE if has_explicit_free_admission_wording(name, facts) else None
         end = None
         end_match = _END.search(header)
         if end_match:

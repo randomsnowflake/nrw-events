@@ -34,6 +34,19 @@ class QuartierLannesdorfTests(unittest.TestCase):
         self.assertEqual(len(detail.call_args_list), 3)
         self.assertFalse(any("repair-cafe" in str(call) for call in detail.call_args_list))
 
+    def test_cancelled_date_overrides_recurring_detail(self):
+        listing = LISTING.replace('> Just4Fun', '> Abgesagt: Just4Fun')
+        events = source.parse(listing, lambda url, **kw: DETAILS[url.split('/')[-1]])
+        self.assertEqual([event['status'] for event in events], ['cancelled', 'scheduled'])
+
+    def test_free_parking_or_child_admission_does_not_make_event_free(self):
+        for facts in ('Parken ist kostenlos.', 'Für Kinder ist die Teilnahme kostenlos.'):
+            with self.subTest(facts=facts):
+                detail = f'<div class="ce-bodytext"><p>{facts}</p></div>'
+                events = source.parse(LISTING, lambda *a, html=detail, **k: html)
+                self.assertTrue(events)
+                self.assertFalse(any(canonicalize_event(e).admission['isFree'] for e in events))
+
     def test_detail_failure_does_not_create_unverified_event(self):
         with patch.object(source, "log_source_error"):
             self.assertEqual(source.parse(LISTING,
