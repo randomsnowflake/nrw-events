@@ -92,9 +92,9 @@ def _events_from_sankt_augustin(html: str) -> list:
         # The full grid uses one clock range and different semantic venue elements.
         grid_time = re.search(r'class="mec-event-detail">\s*(\d{1,2}:\d{2})(?:\s*[-–]\s*(\d{1,2}:\d{2}))?\s*</div>', article, re.S | re.I)
         if not venue_m:
-            venue_m = re.search(r'<h6 class="mec-location">(.+?)</h6>', article, re.S | re.I)
+            venue_m = re.search(r'<h6 class="mec-location">(.*?)</h6>', article, re.S | re.I)
         if not address_m:
-            address_m = re.search(r'<span class="mec-address">(.+?)</span>', article, re.S | re.I)
+            address_m = re.search(r'<span class="mec-address">(.*?)</span>', article, re.S | re.I)
         start = _date_from_occurrence_or_label(date_m.group(1) if date_m else "", label_m.group(1) if label_m else "")
         start = _with_hhmm(start, start_m.group(1) if start_m else grid_time.group(1) if grid_time else "")
         end = _with_hhmm(_date_from_occurrence_or_label(date_m.group(1) if date_m else "", label_m.group(1) if label_m else ""),

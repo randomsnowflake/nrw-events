@@ -1743,6 +1743,20 @@ END:VCALENDAR
         with patch("nrw_events.common.fetch_url", side_effect=[archive, OSError("overview unavailable")]):
             self.assertEqual(len(requested_venues._fetch_sankt_augustin()), 1)
 
+    def test_sankt_augustin_overview_empty_address_does_not_absorb_title(self):
+        patch_window(self, datetime(2026, 12, 26), datetime(2027, 1, 22))
+        html = """
+        <article class="mec-event-article mec-clear">
+          <div class="mec-masonry-content mec-event-grid-modern">
+            <div class="mec-event-detail">09:30 - 10:45</div>
+            <h6 class="mec-location">Ballettsaal Musikschule</h6>
+            <address class="mec-events-address"><span class="mec-address"></span></address>
+            <h4 class="mec-event-title"><a href="https://www.sankt-augustin.de/veranstaltungen/yoga/?occurrence=2027-01-07">Yoga für alle</a><span class="event-color"></span></h4>
+          </div>
+        </article>"""
+        events = requested_venues._events_from_sankt_augustin(html)
+        self.assertEqual([e["venue"] for e in events], ["Ballettsaal Musikschule"])
+
     def test_pantheon_program_items_create_anchor_links_and_skip_rescheduled_old_date(self):
         html = """
         <a href="/programm/?date=2026-06">Juni 2026</a>
