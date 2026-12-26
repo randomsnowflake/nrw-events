@@ -1700,6 +1700,49 @@ END:VCALENDAR
         self.assertEqual(events[0]["time"], "13:00")
         self.assertEqual(events[0]["city"], "Sankt Augustin")
 
+    def test_sankt_augustin_overview_adds_later_occurrences_without_duplicates(self):
+        # The public archive is capped at 12 cards; the overview's masonry cards show
+        # the missing January 5/6 dates, while its calendar cells duplicate some dates.
+        patch_window(self, datetime(2026, 12, 26), datetime(2027, 1, 22))
+        title = "Winzerzauber in Sankt Augustin mit Einkehrhäuschen – Verlängert bis 06. Januar 2027"
+        base = "https://www.sankt-augustin.de/veranstaltungen/winzerzauber-2026-in-sankt-augustin-mit-einkehrhaeuschen/"
+        def link(day):
+            return f"{base}?occurrence={day}"
+        archive = f"""
+        <article class="mec-event-article mec-clear" itemscope>
+          <h3 class="mec-event-title"><a href="{link('2027-01-04')}">{title}</a></h3>
+          <div class="mec-event-description">Wein und Punsch</div>
+          <span class="mec-start-time">16:00</span><span class="mec-end-time">22:00</span>
+          <div class="mec-venue-details"><span>Karl-Gatzweiler-Platz</span></div>
+          <address class="mec-event-address"><span>Markt 1, 53757 Sankt Augustin</span></address>
+        </article>"""
+        def card(day):
+            return f"""
+            <article class="mec-event-article mec-clear">
+              <div class="mec-masonry-content mec-event-grid-modern">
+                <div class="mec-event-detail">16:00 - 22:00</div>
+                <h6 class="mec-location">Karl-Gatzweiler-Platz</h6>
+                <address class="mec-events-address"><span class="mec-address">Markt 1, 53757 Sankt Augustin</span></address>
+                <h4 class="mec-event-title"><a data-event-id="47239" href="{link(day)}">{title}</a></h4>
+                <div class="mec-event-description mec-events-content"><p>Wein und Punsch</p></div>
+              </div>
+            </article>"""
+        thumbnail = f'<article class="mec-event-article"><h4 class="mec-event-title"><a href="{link("2027-01-05")}">{title}</a></h4></article>'
+        overview = thumbnail + "".join(card(day) for day in ("2027-01-04", "2027-01-05", "2027-01-06"))
+        with patch("nrw_events.common.fetch_url", side_effect=[archive, overview]) as fetch:
+            events = requested_venues._fetch_sankt_augustin()
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual([e["date"] for e in events], ["2027-01-04", "2027-01-05", "2027-01-06"])
+        self.assertTrue(all(e["time"] == "16:00–22:00" for e in events))
+        self.assertTrue(all(e["venue"] == "Karl-Gatzweiler-Platz" for e in events))
+        self.assertTrue(all(e["venue_address"] == "Markt 1, 53757 Sankt Augustin" for e in events))
+        self.assertTrue(all(e["source_id"] == "sankt-augustin-events" for e in events))
+        # Archive failure must not stop the independent overview; overview failure retains archive.
+        with patch("nrw_events.common.fetch_url", side_effect=[OSError("archive unavailable"), overview]):
+            self.assertEqual(len(requested_venues._fetch_sankt_augustin()), 3)
+        with patch("nrw_events.common.fetch_url", side_effect=[archive, OSError("overview unavailable")]):
+            self.assertEqual(len(requested_venues._fetch_sankt_augustin()), 1)
+
     def test_pantheon_program_items_create_anchor_links_and_skip_rescheduled_old_date(self):
         html = """
         <a href="/programm/?date=2026-06">Juni 2026</a>
