@@ -13,12 +13,7 @@ def fetch() -> list:
         [
             components.Job(
                 "https://www.sankt-augustin.de",
-                lambda: rc.fetch_html_events(
-                    "Sankt Augustin",
-                    "https://www.sankt-augustin.de/veranstaltungen/",
-                    _events_from_sankt_augustin,
-                    source_id="sankt-augustin-events",
-                ),
+                _fetch_sankt_augustin,
             ),
             components.Job(
                 "https://www.pantheon.de",
@@ -58,13 +53,34 @@ def fetch() -> list:
     return rc.dedupe(events)
 
 
+def _fetch_sankt_augustin() -> list:
+    # The archive shows only 12 occurrences before "Weitere anzeigen". The municipality's
+    # overview exposes a larger masonry list in the initial HTML. Retain the archive if
+    # either view is temporarily incomplete, with independent endpoint health observations.
+    archive = rc.fetch_html_events(
+        "Sankt Augustin", "https://www.sankt-augustin.de/veranstaltungen/",
+        _events_from_sankt_augustin, source_id="sankt-augustin-events",
+    )
+    overview = rc.fetch_html_events(
+        "Sankt Augustin", "https://www.sankt-augustin.de/kultur-freizeit/veranstaltungsuebersicht/",
+        _events_from_sankt_augustin, source_id="sankt-augustin-events",
+    )
+    # Both views can show the same occurrence; prefer the archive's existing record.
+    # Links include the date and, for distinct start times, the timestamp.
+    known = {event["link"] for event in archive}
+    return rc.dedupe(archive + [event for event in overview if event["link"] not in known])
+
+
 def _events_from_sankt_augustin(html: str) -> list:
     events = []
     for article in re.findall(r'<article class="[^"]*mec-event-article[^"]*".*?</article>',
                               html, re.S | re.I):
-        title_m = re.search(r'<h3 class="mec-event-title">.*?<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
+        # Skip the calendar's summary cells; the full overview cards include time, venue and address.
+        if 'mec-event-grid-modern' not in article and not re.search(r'<h3 class="mec-event-title">', article, re.I):
+            continue
+        title_m = re.search(r'<h[34] class="mec-event-title">.*?<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
                             article, re.S | re.I)
-        desc_m = re.search(r'<div class="mec-event-description">(.*?)</div>', article, re.S | re.I)
+        desc_m = re.search(r'<div class="mec-event-description(?: [^"]*)?">(.*?)</div>', article, re.S | re.I)
         date_m = re.search(r'occurrence=(\d{4}-\d{2}-\d{2})', article, re.S | re.I)
         label_m = re.search(r'class="mec-start-date-label"[^>]*>(.*?)</span>', article, re.S | re.I)
         start_m = re.search(r'class="mec-start-time">\s*(\d{1,2}:\d{2})\s*</span>', article, re.S | re.I)
@@ -73,10 +89,16 @@ def _events_from_sankt_augustin(html: str) -> list:
         address_m = re.search(r'class="mec-event-address">\s*<span>(.*?)</span>', article, re.S | re.I)
         if not title_m:
             continue
+        # The full grid uses one clock range and different semantic venue elements.
+        grid_time = re.search(r'class="mec-event-detail">\s*(\d{1,2}:\d{2})(?:\s*[-–]\s*(\d{1,2}:\d{2}))?\s*</div>', article, re.S | re.I)
+        if not venue_m:
+            venue_m = re.search(r'<h6 class="mec-location">(.*?)</h6>', article, re.S | re.I)
+        if not address_m:
+            address_m = re.search(r'<span class="mec-address">(.*?)</span>', article, re.S | re.I)
         start = _date_from_occurrence_or_label(date_m.group(1) if date_m else "", label_m.group(1) if label_m else "")
-        start = _with_hhmm(start, start_m.group(1) if start_m else "")
+        start = _with_hhmm(start, start_m.group(1) if start_m else grid_time.group(1) if grid_time else "")
         end = _with_hhmm(_date_from_occurrence_or_label(date_m.group(1) if date_m else "", label_m.group(1) if label_m else ""),
-                         end_m.group(1) if end_m else "")
+                         end_m.group(1) if end_m else (grid_time.group(2) or "") if grid_time else "")
         venue = rc.clean(" ".join(x for x in [
             venue_m.group(1) if venue_m else "",
             address_m.group(1) if address_m else "",
