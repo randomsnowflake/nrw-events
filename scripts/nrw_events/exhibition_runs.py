@@ -229,7 +229,11 @@ def _merged(
     # Only published day pages need a redirect. Future days that enter the
     # window later were never public and would grow the list without bound.
     published = {str(prior.get("event_id") or "") for prior in previous.get("events") or [] if isinstance(prior, dict)}
-    day_ids = [identifier for identifier in map(event_id, [*ordered, *closed]) if identifier in published]
+    # A day row also carries the pages of copies deduplication folded into it.
+    day_ids = [
+        identifier for row in [*ordered, *closed]
+        for identifier in (event_id(row), *(row.get("previous_event_ids") or [])) if identifier in published
+    ]
     base.update({
         # The district label ("Bonn-Beuel") is more specific than "Bonn".
         "city": max((row.city for row in [*ordered, *runs]), key=len),
