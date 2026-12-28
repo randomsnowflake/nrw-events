@@ -146,6 +146,8 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "alfter-martin-timm-2027-01-04": "bornheim-events",
     "alfter-kraftzeit-2026-12-28": "bonn-de-events",
     "lannesdorf-fahrrad-selbsthilfe-werkstatt": "repair-cafes-bonn",
+    "bonn-moehneverzaell-2027-01-09": "bonn-de-events",
+    "bonn-moehneverzaell-2027-01-16": "bonn-de-events",
 }
 
 

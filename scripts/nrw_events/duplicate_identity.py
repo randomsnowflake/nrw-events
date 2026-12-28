@@ -26,6 +26,17 @@ _TELEKOM_MARKET_PUBLISHERS = {
 
 
 
+_MOEHNE_PUBLISHERS = {
+    "2027-01-09": (
+        "stadtrundgangmoehneverzaellaufdenspurenderweiberfastnacht",
+        "https://karneval-in-bonn.de/aktuell/termine/49d29df7-fc91-4fe8-b1d5-66fa4f6327f0",
+    ),
+    "2027-01-16": (
+        "stadtrundgangmoehneverzaellaufdenspurenderweiberfastnachtmitempfangderwaescherprinzessin",
+        "https://karneval-in-bonn.de/aktuell/termine/a78c03a4-885f-4c98-85c6-e29bd871d59f",
+    ),
+}
+
 def normalize_title(title: str) -> str:
     """Aggressively normalize a title for near-duplicate comparison."""
     t = (title or "").casefold().strip()
@@ -259,6 +270,38 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     source_id = str(event.get("source_id") or "").strip()
     title = normalize_title(event.get("title", ""))
     venue = _venue_comparison_text(event)
+    # Reviewed 2026-12-28: Bonn Information organizes the same two 12–14h
+    # Möhneverzäll walks the carnival committee advertises at Rathaus Beuel.
+    # The published addresses name different sides of the Rathaus; the city
+    # also supplies the authoritative duration. Keep each bookable day separate.
+    day = str(event.get("start_date") or event.get("date") or "")
+    if day in _MOEHNE_PUBLISHERS and _date_bounds(event) == (date.fromisoformat(day),) * 2 and (
+        _same_explicit_start(event.get("start_at"), f"{day}T12:00+01:00")
+    ):
+        link = _normalized_link_key(event.get("link", ""))
+        address = comparison_text(event.get("venue_address") or "")
+        if (
+            source_id == "bonn-de-events"
+            and title == "karnevalistischefussfuehrungdurchbeuel"
+            and link == ("https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                         "bonn-information/jecke-moehneverzaell")
+            and venue == "start am rathaus beuel"
+            and address in {"", "friedrich breuer strasse 68 70 53225 bonn"}
+            and _same_explicit_start(event.get("end_at"), f"{day}T14:00+01:00")
+        ) or (
+            source_id == "karneval-in-bonn" and (title, link) == _MOEHNE_PUBLISHERS[day]
+            and venue == "rathaus beuel"
+            and address in {
+                "", "friedrich breuer strasse 65 53225 bonn",
+                "rathaus beuel friedrich breuer strasse 65 53225 bonn",
+                "vorplatz des rathauses beuel moehneplatz friedrich breuer strasse 65 53225 bonn",
+            }
+            and (not event.get("end_at") or any(
+                _same_explicit_start(event.get("end_at"), f"{day}T{clock}+01:00")
+                for clock in ("12:00", "13:00", "14:00")
+            ))
+        ):
+            return f"bonn-moehneverzaell-{day}"
     # Theater Bonn confirms one introductory matinee, not a second performance
     # in the main auditorium. The municipal production also lists later dates.
     turing_url = {
