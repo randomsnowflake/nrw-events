@@ -3,7 +3,7 @@ from datetime import datetime
 from itertools import permutations
 from unittest import TestCase
 
-from nrw_events import common, report
+from nrw_events import common, exhibition_runs, report
 from nrw_events.duplicate_identity import events_are_duplicates
 from nrw_events.identity import event_id
 from nrw_events.sources import karneval_in_bonn
@@ -77,6 +77,18 @@ class MoehneverzaellTests(TestCase):
                     self.assertEqual(set(winner.source_links), {original.link, mirror.link})
                     self.assertIn(event_id(mirror), winner.previous_event_ids)
                     self.assertIn(event_id(mirror), winner.merged_event_ids)
+
+    def test_published_run_redirects_both_committee_pages(self):
+        # The city's two dates publish as one run; the retired pages must follow it.
+        previous = {"events": [
+            {**row.to_dict(), "event_id": event_id(row)} for row in (self.city[0], *self.fest)
+        ]}
+        run, = exhibition_runs.merge_exhibition_opening_days(
+            report.deduplicate([*self.city, *self.fest]), previous,
+        )
+        self.assertEqual((run.start_date, run.end_date), ("2027-01-09", "2027-01-16"))
+        self.assertEqual(len(run.daily_schedule), 2)
+        self.assertLessEqual({event_id(row) for row in self.fest}, set(run.previous_event_ids))
 
     def test_other_dates_clocks_places_and_publishers_stay_separate(self):
         for original, mirror in zip(self.city, self.fest, strict=True):
