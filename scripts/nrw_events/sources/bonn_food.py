@@ -716,7 +716,7 @@ def _craftquelle_detail(html: str) -> dict:
     )
     start = None
     if start_match:
-        date_value = common.parse_date(start_match.group(1)) or _parse_german_date(start_match.group(1))
+        date_value = _parse_german_date(start_match.group(1)) or common.parse_date(start_match.group(1))
         start = rc.with_time(date_value, start_match.group(2))
     end = start
     end_match = re.search(r"Ende\s*(?:ca\.)?\s*(\d{1,2}:\d{2})", text, re.I)

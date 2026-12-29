@@ -4,7 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 import urllib.error
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -316,7 +316,7 @@ class GeocodeMissingTests(unittest.TestCase):
         self.assertEqual((events[0].venue_latitude, events[0].location_source), (50.63, "geocoded_address"))
         # When the address misses, the stored venue pin answers without another request.
         with mock.patch.object(geocoding, "fetch") as fetch:
-            self.store("Merler Straße 12, 53340 Meckenheim, Deutschland", [], "2026-09-30T00:00:00+00:00")
+            self.store("Merler Straße 12, 53340 Meckenheim, Deutschland", [], datetime.now(timezone.utc).isoformat())
             events = [event(LIBRARY, "Merler Straße 12, 53340 Meckenheim")]
             self.assertEqual(geocoding.geocode_missing(events), {"geocoded_venue": 1})
         fetch.assert_not_called()
