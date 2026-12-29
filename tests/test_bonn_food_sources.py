@@ -55,7 +55,8 @@ class BonnFoodSourceTests(unittest.TestCase):
         self.assertEqual(events[0]["venue_address"], "Hermannstraße 104, 53225 Bonn")
         self.assertTrue(events[0]["link"].endswith("wild-beers-tasting-07-08-26/"))
 
-    def test_craftquelle_reads_complete_public_dataview(self):
+    @patch("nrw_events.dates.runtime_reference_date", return_value=datetime(2026, 12, 29))
+    def test_craftquelle_reads_complete_public_dataview(self, _reference):
         fixtures = Path(__file__).with_name("data")
         listing = (fixtures / "craftquelle-dataview.html").read_text()
         detail = (fixtures / "craftquelle-product.html").read_text()
