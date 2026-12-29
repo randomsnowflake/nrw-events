@@ -1,7 +1,7 @@
 """Haus der Geschichte Bonn — official calendar and public guided tours."""
 
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from .. import common, richtext
 from . import regional_common as rc
@@ -11,6 +11,14 @@ _GUIDED_TOURS_URL = "https://www.hdg.de/haus-der-geschichte/begleitungen"
 _SOURCE = "Haus der Geschichte"
 _DEFAULT_VENUE = "Haus der Geschichte"
 _PRIMARY_SOURCE_SCORE_FLOOR = 0.45
+# Closed dates explicitly listed in the museum's dated holiday-opening table
+# (checked 2026-12-28): https://www.hdg.de/haus-der-geschichte/besucherinformation
+# These are exceptions to synthetic weekly tours, not perpetual holiday rules.
+_GUIDED_TOUR_CLOSED_DATES = frozenset({
+    date(2026, 12, 31),
+    date(2027, 2, 4),
+    date(2027, 2, 8),
+})
 _WEEKDAYS = {
     "montag": 0,
     "dienstag": 1,
@@ -174,7 +182,7 @@ def guided_tours_from_html(html: str) -> list:
     cursor = common.runtime_window().start
     while cursor <= common.runtime_window().end:
         for title, weekdays, hour, minute, link in definitions:
-            if cursor.weekday() not in weekdays:
+            if cursor.date() in _GUIDED_TOUR_CLOSED_DATES or cursor.weekday() not in weekdays:
                 continue
             start = cursor.replace(hour=hour, minute=minute)
             event = common.make_event(
