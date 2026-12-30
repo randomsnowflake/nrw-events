@@ -133,6 +133,7 @@ _REVIEWED_OCCURRENCE_SOURCE_TITLE_ALIASES = {
 # confirmed. They fold across those conflicts when two sources list the family
 # on the same day, and the confirmed source's record wins.
 _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
+    "bonn-bitcircus-linkup-2027-01-01": "bitcircus101",
     "bonn-friedenskirche-blaeserkonzert-2026": "bonn-de-events",
     "theater-bonn-werther": "theater-bonn",
     "bonn-turing-matinee-2027-01-10": "theater-bonn",

@@ -2,6 +2,7 @@
 
 import re
 import urllib.parse
+from collections.abc import Callable
 
 from .. import common
 from . import regional_common as rc
@@ -47,14 +48,15 @@ def _detail_fields(html: str) -> tuple[str, str]:
     description = common.concise_description(body.group(1)) if body else ""
     detail_text = common.clean_html(body.group(1) if body else "")
     price_match = re.search(
-        r"Partyeintritt\s*(\d+(?:[,.]\d+)?)\s*€.*?(\d+(?:[,.]\d+)?)\s*€\s*Verzehr",
+        r"Partyeintritt\s*(\d+(?:[,.]\d+)?)\s*€\s*\(?(inkl\.?|\+)\s*(\d+(?:[,.]\d+)?)\s*€\s*Verzehr",
         detail_text,
         re.I,
     )
     price = ""
     if price_match:
-        admission, consumption = (value.replace(",", ".") for value in price_match.groups())
-        price = f"{admission.rstrip('0').rstrip('.')} € + {consumption.rstrip('0').rstrip('.')} € Verzehr"
+        admission, relation, consumption = price_match.groups()
+        connector = "+" if relation == "+" else "inkl."
+        price = f"{admission} € {connector} {consumption} € Verzehr"
     else:
         party_match = re.search(
             r"\bTanzparty\s*:\s*(\d+(?:[,.]\d+)?)\s*€",
@@ -62,7 +64,7 @@ def _detail_fields(html: str) -> tuple[str, str]:
             re.I,
         )
         if party_match:
-            admission = party_match.group(1).replace(",", ".").rstrip("0").rstrip(".")
+            admission = party_match.group(1)
             price = f"Tanzparty: {admission} €"
             if re.search(
                 r"\bClassic\s*&\s*Premium\s+Mitglieder\b.*?\bParty\s+kostenlos\b",
@@ -84,7 +86,7 @@ def _browser_safe_url(url: str) -> str:
     ))
 
 
-def _events_from_listing(html: str, detail_loader=None) -> list:
+def _events_from_listing(html: str, detail_loader: Callable[[str], str] | None = None) -> list:
     events = []
     details: dict[str, tuple[str, str]] = {}
     for date_group in _DATE_GROUP_RE.finditer(html or ""):

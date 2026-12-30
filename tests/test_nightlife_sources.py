@@ -5,6 +5,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 from nrw_events import common
+from nrw_events.admission_amounts import admission_amount
 from nrw_events.sources import afterjobparty, max7, rheinevents, salsainbonn
 from nrw_events.validation import canonicalize_event
 
@@ -21,6 +22,16 @@ class NightlifeSourceTests(unittest.TestCase):
         self.assertEqual(canonical.category_label, "Nachtleben & Party")
         self.assertTrue(canonical.link.startswith("https://"))
         self.assertEqual(canonical.city, "Bonn")
+
+    def test_max7_preserves_whole_euros_and_included_credit(self):
+        for text, expected in (
+            ("Partyeintritt 10€ inkl. 5€ Verzehr", "10 € inkl. 5 € Verzehr"),
+            ("Partyeintritt 10,00€ (inkl. 5€ Verzehr)", "10,00 € inkl. 5 € Verzehr"),
+            ("Tanzparty: 10€", "Tanzparty: 10 €"),
+        ):
+            _, price = max7._detail_fields(f"<h2>Beschreibung</h2>{text}</main>")
+            self.assertEqual(price, expected)
+            self.assertEqual(admission_amount(price), 10)
 
     def test_max7_keeps_party_rows_and_reuses_detail_enrichment(self):
         html = """

@@ -158,6 +158,25 @@ def _beuel_net_flohmarkt(**updates):
 
 
 class ReviewedSourceConflictDedupTests(unittest.TestCase):
+    def test_new_year_linkup_keeps_the_organizers_afternoon_slot(self):
+        official = _day(
+            "2027-01-01", "2027-01-01T16:00+01:00", "2027-01-01T18:00+01:00",
+            title="Casual Linkup@bitcircus101 (1FR)", source="bitcircus101", source_id="bitcircus101",
+            venue="bitcircus101", link="https://bitcircus101.de/calendar/", category_key="other",
+        )
+        listing = _day(
+            "2027-01-01", "2027-01-01T20:00+01:00", "2027-01-01T23:00+01:00",
+            title="Casual Linkup@bitcircus101", source="Bonn.jetzt", source_id="bonn-jetzt",
+            venue="bitcircus101", link="https://bonn.jetzt/event/casual-linkupbitcircus101-46", category_key="talk",
+        )
+        for pair in permutations((official, listing)):
+            [merged] = report.deduplicate(list(pair))
+            self.assertEqual(event_id(merged), event_id(official))
+            self.assertEqual(merged["end_at"], official["end_at"])
+            self.assertIn(event_id(listing), merged["previous_event_ids"])
+        for change in ({"link": listing["link"] + "7"}, {"venue": "Other"}, {"start_at": "2027-01-01T21:00+01:00"}):
+            self.assertEqual(len(report.deduplicate([official, listing | change])), 2)
+
     def test_tanzhaus_galaball_keeps_confirmed_overnight_clock_and_both_identities(self):
         venue = {"venue": "Brückenforum Bonn", "venue_id": "brueckenforum-bonn", "category_key": "stage"}
         city = _day(

@@ -275,6 +275,20 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
     # The published addresses name different sides of the Rathaus; the city
     # also supplies the authoritative duration. Keep each bookable day separate.
     day = str(event.get("start_date") or event.get("date") or "")
+    # https://bitcircus101.de/e/747ef622c7e6/ confirms a single New Year's meetup.
+    # Bonn.jetzt still lists the regular evening slot before editorial overrides.
+    if day == "2027-01-01" and venue == "bitcircus101" and _date_bounds(event) == (date(2027, 1, 1),) * 2:
+        if (
+            source_id == "bitcircus101" and title == "casuallinkupbitcircus1011fr"
+            and _same_explicit_start(event.get("start_at"), "2027-01-01T16:00+01:00")
+        ):
+            return "bonn-bitcircus-linkup-2027-01-01"
+        if (
+            source_id == "bonn-jetzt" and title == "casuallinkupbitcircus101"
+            and event.get("link") == "https://bonn.jetzt/event/casual-linkupbitcircus101-46"
+            and _same_explicit_start(event.get("start_at"), "2027-01-01T20:00+01:00")
+        ):
+            return "bonn-bitcircus-linkup-2027-01-01"
     if day in _MOEHNE_PUBLISHERS and _date_bounds(event) == (date.fromisoformat(day),) * 2 and (
         _same_explicit_start(event.get("start_at"), f"{day}T12:00+01:00")
     ):

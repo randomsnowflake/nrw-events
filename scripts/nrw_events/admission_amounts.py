@@ -16,7 +16,8 @@ _REGULAR = re.compile(r"\bregulär|\bnormal(?:preis)?\b|\berwachsene\b|\bvollzah
 
 def admission_amount(price: str) -> float | None:
     """Prefer the regular positive ticket tier over concessions and zero prices."""
-    text = price.casefold()
+    # Included credit is part of the ticket, never a cheaper ticket tier.
+    text = re.sub(r"\binkl\.?\s*\d+(?:[.,]\d+)?\s*€\s*verzehr\b", "", price.casefold())
     number = r"(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+[.,]\d{1,2}|\d+)"
     matches = list(re.finditer(
         rf"(?:^|[^\d.,])(?:({number})\s*(?:[-–—]|bis)\s*)?({number})\s*(?:,-\s*)?(?:€|eur\b|euro\b)",
