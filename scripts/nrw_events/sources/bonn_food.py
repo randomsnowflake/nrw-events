@@ -438,22 +438,29 @@ def events_from_ludwigs(html: str, detail_fetcher: Callable[[str], str] | None =
 
 def events_from_reduettchen(html: str, detail_fetcher: Callable[[str], str] | None = None) -> list:
     events = []
-    blocks = re.findall(
-        r"<div[^>]+av_one_third[^>]*>.*?(?=<div[^>]+av_one_third|<div[^>]+av_two_third|\Z)",
-        html or "", re.S | re.I,
-    )
+    blocks = []
+    depth = card_start = 0
+    for tag in re.finditer(r"<(/?)div(?=[\s>])[^>]*>", html, re.I):
+        if depth:
+            depth += -1 if tag[1] else 1
+            if not depth:
+                blocks.append(html[card_start:tag.end()])
+        elif not tag[1] and {"av_one_third", "av_one_fourth"}.intersection(rc.html_attribute(tag[0], "class").split()):
+            card_start, depth = tag.start(), 1
     for block in blocks:
-        title = rc.clean(_match(r"<h2[^>]*>(.*?)</h2>", block))
-        text = rc.clean(block)
+        heading = _match(r"<h2[^>]*>(.*?)</h2>", block)
+        description = rc.clean(block)
+        dates = _exact_reduettchen_dates(description)
+        if not heading or not dates:
+            continue
+        # A standalone year on a second heading line repeats the date, not the event name.
+        title = rc.clean(re.sub(rf"<br\s*/?>\s*{dates[0].year}\s*$", "", heading, flags=re.I))
         if not title:
             continue
-        dates = _exact_reduettchen_dates(text)
-        if not dates:
-            continue
         href = next((item for item in re.findall(r"href=['\"]([^'\"]+)", block, re.I)
-                     if item.startswith("http") and "reduettchen.de" in item), "")
+                     if item.startswith("http") and "reduettchen.de" in item
+                     and item.rstrip("/") != "https://reduettchen.de/reservierung"), "")
         link = href or _REDUETTCHEN_URL
-        description = text
         detail_data = {}
         if href and detail_fetcher and any(_in_window(date_value) for date_value in dates):
             detail = _safe_detail(detail_fetcher, link, "Redüttchen")

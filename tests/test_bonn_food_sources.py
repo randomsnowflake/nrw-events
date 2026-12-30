@@ -334,6 +334,31 @@ class BonnFoodSourceTests(unittest.TestCase):
         for chrome in ("DOCTYPE", "Home Speisen", "scrollen", "RESERVIEREN", "Kurfürstenallee"):
             self.assertNotIn(chrome, events[0]["description"])
 
+    def test_reduettchen_reads_quarter_width_cards_without_borrowing_sibling_dates(self):
+        listing = """
+        <div class='flex_column av_one_fourth el_before_av_one_fourth'>
+          <section><div class='avia_textblock'><h2>Silvester<br />2026</h2></div></section>
+          <section><div class='avia_textblock'><p><strong>31. Dezember 2026</strong></p></div></section>
+          <div class='avia-button-wrap'><a href='https://reduettchen.de/silvester/'>Mehr erfahren</a></div>
+        </div><div class='flex_column av_one_fourth el_after_av_one_fourth'>
+          <section><div class='avia_textblock'><h2>Sternekoch Nicolai P. Wiedmer*</h2></div></section>
+          <section><div class='avia_textblock'><p><strong>22. Januar 2027</strong></p></div></section>
+          <a href='https://reduettchen.ditix.shop/event/e0tbetwkqblr1tky'>Jetzt reservieren</a>
+        </div><div class='flex_column av_one_fourth'><h2>Termin folgt</h2></div>
+        <div class='flex_column av_one_half el_after_av_one_fourth'><p>1. Februar 2027</p></div>
+        <div class='flex_column av_one_fourth'>
+          <h2>Redüttchen &amp;<br />Friends 2027</h2><p><strong>27. Februar 2027</strong></p>
+          <a href='https://reduettchen.de/reservierung/'>Reservieren</a>
+        </div>
+        """
+        events = bonn_food.events_from_reduettchen(listing)
+        self.assert_food_events(events, 3)
+        self.assertEqual([(event["title"], event["date"], event["link"]) for event in events], [
+            ("Silvester", "2026-12-31", "https://reduettchen.de/silvester/"),
+            ("Sternekoch Nicolai P. Wiedmer*", "2027-01-22", "https://reduettchen.de/events/"),
+            ("Redüttchen & Friends 2027", "2027-02-27", "https://reduettchen.de/events/"),
+        ])
+
     def test_street_food_expands_date_ranges_and_normalizes_bonn_city(self):
         html = """
         <h2>Nächste Termine</h2><p>28. - 30.08.2026 Street Food Festival - Bonn Bad Godesberg</p>
