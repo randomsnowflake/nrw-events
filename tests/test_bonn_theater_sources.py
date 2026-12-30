@@ -458,6 +458,23 @@ class BonnTheaterSourceTests(unittest.TestCase):
         self.assertEqual(events[0]["category_key"], "stage")
         self.assert_canonical(events[0], "theater-im-ballsaal")
 
+    def test_ballsaal_keeps_second_show_without_final_date_dot(self):
+        patch_window(self, datetime(2026, 12, 30), datetime(2027, 1, 26))
+        link = "https://theater-im-ballsaal.de/projekt/how-to-defend-the-uncertain/"
+        html = f"""
+        <table>
+          <tr><td>Fr</td><td class="column-2">22.01.</td><td>20.00</td>
+              <td><a href="{link}">How to Defend the Uncertain</a></td><td>Theater | Premiere</td></tr>
+          <tr><td>Sa</td><td class="column-2">23.01</td><td>20.00</td>
+              <td><a href="{link}">How to Defend the Uncertain</a></td><td>Theater</td></tr>
+        </table>
+        """
+        events = theater_im_ballsaal.events_from_html(html, lambda _url: "")
+        self.assertEqual([(e["date"], e["time"], e["link"]) for e in events], [
+            ("2027-01-22", "20:00", link),
+            ("2027-01-23", "20:00", link),
+        ])
+
     def test_tik_reads_event_date_time_and_description_from_rss(self):
         rss = """<?xml version="1.0" encoding="UTF-8"?>
         <rss xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0"><channel><item>

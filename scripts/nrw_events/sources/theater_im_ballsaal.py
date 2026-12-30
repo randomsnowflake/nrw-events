@@ -1,6 +1,7 @@
 """Official programme table for Theater im Ballsaal."""
 
 import re
+from collections.abc import Callable
 from urllib.parse import urlparse
 
 from .. import common
@@ -33,14 +34,14 @@ def _category(genre: str) -> str:
     return _CATEGORY
 
 
-def events_from_html(html: str, detail_fetcher=None) -> list[dict]:
+def events_from_html(html: str, detail_fetcher: Callable[[str], str] | None = None) -> list[dict]:
     detail_fetcher = detail_fetcher or _detail_description
     events = []
     for row in re.findall(r'<tr[^>]*>(.*?)</tr>', html, re.I | re.S):
         cells = re.findall(r'<td[^>]*>(.*?)</td>', row, re.I | re.S)
         if len(cells) < 5:
             continue
-        date_match = re.search(r'(\d{1,2})\.(\d{1,2})\.', rc.clean(cells[1]))
+        date_match = re.search(r'(\d{1,2})\.(\d{1,2})(?:\.|$)', rc.clean(cells[1]))
         if not date_match:
             continue
         day, month = (int(part) for part in date_match.groups())
