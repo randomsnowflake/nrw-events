@@ -336,7 +336,12 @@ def _canonical_daily_schedule(event: dict[str, Any]) -> None:
             if existing:
                 if availability != existing.get("availability"):
                     existing.pop("availability", None)
+                if candidate.get("time_note") != existing.get("time_note"):
+                    existing.pop("time_note", None)
                 continue
+            note = candidate.get("time_note")
+            if isinstance(note, str) and note.strip() and len(note) <= 500:
+                slot["time_note"] = note.strip()
             if isinstance(availability, str) and availability in _TICKET_AVAILABILITIES:
                 slot["availability"] = availability
             slots.append(slot)

@@ -11,6 +11,9 @@ from typing import Any, TypedDict
 
 MAX_DISCOVERY_PROVENANCE_SOURCES = 20
 
+LIVE_DGS = "Live-Übersetzung in Deutsche Gebärdensprache"
+LIVE_AUDIO_DESCRIPTION = "Live-Audiodeskription"
+
 
 class AdmissionDefault(str, Enum):
     """Conservative admission assumptions explicitly declared by a source."""

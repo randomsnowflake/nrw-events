@@ -6,6 +6,7 @@ from datetime import datetime
 from urllib.parse import urlencode
 
 from .. import common
+from ..models import LIVE_AUDIO_DESCRIPTION, LIVE_DGS
 from . import regional_common as rc
 
 _SOURCE = "Junges Theater Bonn"
@@ -114,16 +115,25 @@ def events_from_html(html: str, detail_fetcher: Callable[[str], str] | None = No
                     description = common.factual_event_description(
                         title, date_value=start_dt, time_text=time_text, venue=venue, city="Bonn"
                     )
+                status = rc.first_group_clean(
+                    r'class=["\']tickets\s+pull-right["\'][^>]*>(.*?)</div>', item,
+                ).casefold().rstrip("!.")
+                if status == "fällt aus":
+                    # Pass the individual cancellation through make_event for retained dates too.
+                    description = "Veranstaltung fällt aus."
+                time_note = ""
+                if not is_kulturgarten:
+                    if loose_title == "mit Live-Übersetzung in die Deutsche Gebärdensprache":
+                        time_note = LIVE_DGS
+                    elif loose_title == "mit Live Audiodeskription":
+                        time_note = LIVE_AUDIO_DESCRIPTION
                 event = common.make_event(
                     title, start_dt, None, venue, "Bonn", description, link, _SOURCE,
                     _CATEGORY, _TRUST, time_text,
-                    source_id="junges-theater-bonn",
+                    source_id="junges-theater-bonn", time_note=time_note,
                 )
                 if event:
-                    status = rc.first_group_clean(
-                        r'class=["\']tickets\s+pull-right["\'][^>]*>(.*?)</div>', item,
-                    )
-                    if status.casefold() == "ausverkauft":
+                    if status == "ausverkauft":
                         event["availability"] = "SoldOut"
                     age = _age(page)
                     if age:

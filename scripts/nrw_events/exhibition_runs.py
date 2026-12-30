@@ -54,7 +54,7 @@ from typing import Any
 from .dedup_rules import ORGANISER_PROGRAMME_SOURCE_IDS, source_authority
 from .duplicate_identity import _locations_compatible
 from .identity import event_id
-from .models import CanonicalEvent
+from .models import LIVE_AUDIO_DESCRIPTION, LIVE_DGS, CanonicalEvent
 from .normalization import comparison_text, resolve_venue
 from .validation import _MAX_SCHEDULE_SLOTS, _daily_schedule_from_prose, validate_event
 
@@ -146,6 +146,8 @@ def _session_slot(event: CanonicalEvent) -> dict[str, str]:
     slot = {"date": event.start_date, "start_at": event.start_at, "end_at": event.end_at}
     if event.availability:
         slot["availability"] = event.availability
+    if event.time_note in {LIVE_DGS, LIVE_AUDIO_DESCRIPTION}:
+        slot["time_note"] = event.time_note
     return slot
 
 
@@ -205,13 +207,21 @@ def _merged(
     slots = [_session_slot(row) if sessions else _opening_slot(row) for row in ordered]
     timed = all(slots) and all(run.daily_schedule for run in runs)
     # Sessions may meet twice a day; opening hours hold one slot per date.
-    def slot_key(slot: dict[str, str]) -> tuple[str, str]:
-        return (slot["date"], slot["start_at"] if sessions else "")
+    def slot_key(slot: Mapping[str, Any]) -> tuple[str, str]:
+        # Stored slots include seconds, fresh starts often omit :00.
+        start_at = slot.get("start_at") if sessions else ""
+        return (slot["date"], datetime.fromisoformat(start_at).isoformat() if start_at else "")
 
     by_date: dict[tuple[str, str], dict[str, str]] = {}
     for run in runs:  # an earlier run retained during a source outage
         # Played performances would fill the schedule's slot limit.
         by_date.update((slot_key(slot), slot) for slot in run.daily_schedule if not sessions or slot["date"] >= ordered[0].start_date)
+    if sessions and runs:
+        # A retained schedule may still contain a newly cancelled performance.
+        # Keep other starts on the same date and let fresh rows win below.
+        for day in closed:
+            if day.get("start_at"):
+                by_date.pop(slot_key({"date": day["start_date"], "start_at": day["start_at"]}), None)
     by_date.update((slot_key(slot), slot) for slot in slots if slot)
     base = ordered[0].to_dict()
     start = min([_anchor_start(key, ordered[0].start_date, previous), *(run.start_date for run in runs)])

@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nrw_events import common, config, report
+from nrw_events.exhibition_runs import merge_exhibition_opening_days
 from nrw_events.health import SourceResult
 from nrw_events.retention_policy import _publication_filter_reason
 from nrw_events.run_state import set_source_context
@@ -295,6 +296,52 @@ class BonnTheaterSourceTests(unittest.TestCase):
         canonical = canonicalize_event(tosca)
         self.assertEqual(canonical.details["performance"], "premiere")
         self.assertEqual(canonical.availability, "SoldOut")
+
+    def test_junges_theater_keeps_cancellations_and_access_on_their_own_slots(self):
+        patch_window(self, datetime(2026, 12, 30), datetime(2027, 1, 26))
+        result = SourceResult("Junges Theater Bonn")
+        set_source_context(result)
+        self.addCleanup(set_source_context, None)
+
+        def row(day, clock, status="", note="", title="Der kleine Prinz"):
+            return f"""
+            <div class="event-list-rowflex"><div class="cal-date">{day}.01.2027</div>
+              <div class="event-flex-item one"></div>
+              <div class="event-flex-item two"><div class="cal-list-item clearfix">
+                <div class="event-title"><a href="stuecke/{title.split()[0]}/">{title}</a></div>
+                <div class="tickets pull-left"><div class="time">{clock} Uhr</div>{note}</div>
+                <div class="tickets pull-right">{status}</div>
+              </div></div>
+            </div>"""
+
+        html = (
+            row("07", "10:00", "fällt aus") + row("08", "10:00", "fällt aus") + row("09", "15:00")
+            + row("15", "10:00", title="Percy Jackson")
+            + row("15", "18:30", note="mit Live-Übersetzung in die Deutsche Gebärdensprache", title="Percy Jackson")
+            + row("16", "15:00", note="mit Live Audiodeskription", title="Wunschpunsch")
+            + row("17", "15:00", "ausverkauft", title="Wunschpunsch")
+        )
+        events = junges_theater_bonn.events_from_html(html, lambda _: "")
+        self.assertEqual([(e["date"], e["time"]) for e in result.cancelled_events],
+                         [("2027-01-07", "10:00"), ("2027-01-08", "10:00")])
+        active = [canonicalize_event(e) for e in events if e["status"] == "scheduled"]
+        self.assertEqual([(e.start_date, e.time) for e in active if e.title == "Der kleine Prinz"],
+                         [("2027-01-09", "15:00")])
+        # Retain an older schedule with another show on the cancelled day.
+        old = junges_theater_bonn.events_from_html(
+            row("06", "15:00") + row("07", "10:00") + row("07", "15:00") + row("08", "10:00"), lambda _: "",
+        )
+        previous = [canonicalize_event(e) for e in old]
+        [retained] = merge_exhibition_opening_days(previous, {})
+        [updated] = merge_exhibition_opening_days([retained, previous[0], active[0], *result.cancelled_events], {})
+        self.assertEqual([(s["date"], s["start_at"][11:16]) for s in updated.daily_schedule],
+                         [("2027-01-06", "15:00"), ("2027-01-07", "15:00"), ("2027-01-09", "15:00")])
+        runs = {e.title: e for e in merge_exhibition_opening_days(active, {})}
+        self.assertEqual([s.get("time_note") for s in runs["Percy Jackson"].daily_schedule],
+                         [None, "Live-Übersetzung in Deutsche Gebärdensprache"])
+        slots = runs["Wunschpunsch"].daily_schedule
+        self.assertEqual([s.get("time_note") for s in slots], ["Live-Audiodeskription", None])
+        self.assertEqual(slots[1]["availability"], "SoldOut")
 
     def test_junges_theater_reads_sold_out_status_and_age_recommendation(self):
         html = """
