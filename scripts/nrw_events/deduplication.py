@@ -163,9 +163,8 @@ def deduplicate(
             and {current.get("source"), candidate.get("source")}
             == {"Bonn district festivals", "Bonn.de Events"}
         )
-        confirmed_source = _impl_dedup_rules._REVIEWED_SOURCE_CONFLICT_FAMILIES.get(
-            _impl_duplicate_identity._reviewed_occurrence_alias_family(current), ""
-        )
+        reviewed_family = _impl_duplicate_identity._reviewed_occurrence_alias_family(current)
+        confirmed_source = _impl_dedup_rules._REVIEWED_SOURCE_CONFLICT_FAMILIES.get(reviewed_family, "")
         if current_walk_priority and candidate_walk_priority:
             winner, duplicate = (
                 (candidate, current) if candidate_walk_priority > current_walk_priority else (current, candidate)
@@ -179,11 +178,15 @@ def deduplicate(
         elif confirmed_source and _impl_duplicate_identity._reviewed_source_conflict_matches(
             current, candidate
         ):
-            winner, duplicate = (
-                (current, candidate)
-                if current.get("source_id") == confirmed_source
-                else (candidate, current)
-            )
+            current_preferred = current.get("source_id") == confirmed_source
+            if reviewed_family == "alfter-winterwerkstatt-tours-2026-27":
+                current_tour_rank = (len(_impl_duplicate_identity._alfter_tour_days(current)), current_preferred)
+                candidate_tour_rank = (
+                    len(_impl_duplicate_identity._alfter_tour_days(candidate)),
+                    candidate.get("source_id") == confirmed_source,
+                )
+                current_preferred = current_tour_rank >= candidate_tour_rank
+            winner, duplicate = (current, candidate) if current_preferred else (candidate, current)
         elif current.get("source") != candidate.get("source") and (
             _impl_dedup_rules.source_authority(current.get("source", ""))
             == _impl_dedup_rules.source_authority(candidate.get("source", ""))
@@ -231,6 +234,9 @@ def deduplicate(
         # The theatre confirms the start only. Do not import an unconfirmed end.
         protect_authoritative_schedule = (
             confirmed_source == "brotfabrik-bonn"
+        ) or (
+            reviewed_family == "alfter-winterwerkstatt-tours-2026-27"
+            and bool(winner.get("daily_schedule"))
         ) or bool(current_walk_priority and candidate_walk_priority) or (
             _impl_duplicate_identity._secondary_calendar_schedule_matches(winner, duplicate)
         ) or (

@@ -494,6 +494,27 @@
     ],
     "strong_market_title": [
       {
+        "value": "karnevalsbörse",
+        "match_mode": "substring",
+        "scope": "title",
+        "weight": 1.0,
+        "comment": "costume and carnival accessories market"
+      },
+      {
+        "value": "ansichtskartenbörse",
+        "match_mode": "substring",
+        "scope": "title",
+        "weight": 1.0,
+        "comment": "collectors' exchange"
+      },
+      {
+        "value": "tauschtag für ansichtskarten",
+        "match_mode": "substring",
+        "scope": "title",
+        "weight": 1.0,
+        "comment": "collectors' exchange"
+      },
+      {
         "value": "flohmarkt",
         "match_mode": "substring",
         "scope": "title",

@@ -872,6 +872,7 @@ END:VCALENDAR
         api_content = """
 <article class="card style--pink">
   <div class="badge badge--free">Kostenlos</div>
+  <div class="badge badge--booked">Ausgebucht</div>
   <h3><a href="https://www.bundeskunsthalle.de/veranstaltungen/detail/10136">
     Sundowner Bar
     <span class="events__card__date">Mi., 15. Juli, 18 – 22 Uhr</span>
@@ -908,6 +909,7 @@ END:VCALENDAR
         self.assertEqual([event["date"] for event in sundowner], ["2026-07-15", "2026-07-22"])
         self.assertTrue(all(event["time"] == "18:00–22:00" for event in sundowner))
         self.assertTrue(all(event["price"] == "kostenlos" for event in sundowner))
+        self.assertEqual([event.get("availability") for event in sundowner], ["SoldOut", None])
         self.assertTrue(all(event["source"] == "Bundeskunsthalle" for event in sundowner))
         self.assertEqual(
             [event["link"] for event in sundowner],

@@ -20,6 +20,16 @@ from nrw_events.validation import validate_event
 
 
 class CategoryTaxonomyTests(unittest.TestCase):
+    def test_collectors_and_costume_exchanges_are_markets(self):
+        for title in (
+            "21. Herseler Karnevalsbörse",
+            "Briefmarken-, Münzen- & Ansichtskartenbörse Info- und Tauschtag",
+            "Info- und Tauschtag für Ansichtskarten, Briefmarken und Münzen",
+        ):
+            self.assertEqual(categorize_event("karneval", title)["key"], "market")
+        for title in ("Spielenachmittag und Puzzletauschbörse", "Seniorensitzung Bonner Stadtsoldaten-Corps"):
+            self.assertNotEqual(categorize_event("karneval", title)["key"], "market")
+
     def test_afterparty_format_beats_market_context(self):
         for title in ("Abglühen | Christmas Market Afterparty", "After-Party zum Weihnachtsmarkt"):
             result = categorize_event("", title, "Wenn der Weihnachtsmarkt schließt, feiern wir weiter.")
