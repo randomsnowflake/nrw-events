@@ -63,7 +63,7 @@ def _inline_heading_text(value: str) -> str:
     return re.sub(r"\s+", " ", unescape(value)).strip()
 
 
-def _parse_range(text: str):
+def _parse_range(text: str) -> tuple[datetime | None, datetime | None]:
     m = _RANGE_RE.match(text.strip())
     if not m:
         return None, None
@@ -93,37 +93,38 @@ def _tidy_title(t: str) -> str:
 
 
 class _EventSearchFormParser(HTMLParser):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.in_form = False
         self.api_url = ""
-        self.fields = []
+        self.fields: list[tuple[str, str]] = []
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
         if tag == "form" and values.get("id") == "event-search-form":
             self.in_form = True
-            self.api_url = values.get("data-api-search-url", "")
+            self.api_url = values.get("data-api-search-url") or ""
             return
-        if not self.in_form or tag != "input" or not values.get("name"):
+        name = values.get("name")
+        if not self.in_form or tag != "input" or not name:
             return
         input_type = values.get("type", "text")
         if input_type in {"checkbox", "radio"} and "checked" not in values:
             return
-        self.fields.append((values["name"], values.get("value", "")))
+        self.fields.append((name, values.get("value") or ""))
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag: str) -> None:
         if tag == "form" and self.in_form:
             self.in_form = False
 
 
-def _event_search_form(html: str) -> tuple[str, list]:
+def _event_search_form(html: str) -> tuple[str, list[tuple[str, str]]]:
     parser = _EventSearchFormParser()
     parser.feed(html)
     return parser.api_url, parser.fields
 
 
-def _card_date(date_text: str):
+def _card_date(date_text: str) -> datetime | None:
     match = re.search(r"(\d{1,2})\.\s*([A-Za-zäöüÄÖÜ]+)", date_text or "")
     if not match:
         return None
@@ -156,7 +157,7 @@ def _occurrence_key(event: dict) -> tuple[str, str, str, str]:
 
 
 def _events_from_search_results(content: str, source: str = "Bundeskunsthalle") -> list:
-    events_by_occurrence = {}
+    events_by_occurrence: dict[tuple[str, str, str, str], dict] = {}
     for article in re.findall(r'<article class="card\b.*?</article>', content or "", re.S | re.I):
         heading = re.search(r'<h3[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>\s*</h3>', article, re.S | re.I)
         if not heading:
@@ -169,7 +170,7 @@ def _events_from_search_results(content: str, source: str = "Bundeskunsthalle") 
             continue
         date_text = common.clean_html(date_match.group(1))
         start = _card_date(date_text)
-        if not common.window_contains(start):
+        if start is None or not common.window_contains(start):
             continue
 
         title = common.clean_html(re.sub(
@@ -210,6 +211,10 @@ def _events_from_search_results(content: str, source: str = "Bundeskunsthalle") 
         if free_price:
             event["price"] = free_price
             event["admission_basis"] = "explicit"
+        # The live search card belongs to one occurrence. Detail HTML is cached
+        # for longer and can describe availability from an earlier import.
+        if re.search(r'class=["\'][^"\']*\bbadge--booked\b[^"\']*["\']', article, re.I):
+            event["availability"] = "SoldOut"
 
         key = _occurrence_key(event)
         events_by_occurrence.setdefault(key, event)

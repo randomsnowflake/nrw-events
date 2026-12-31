@@ -473,6 +473,22 @@ class AlfterWinterwerkstattTourTests(unittest.TestCase):
         self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(
             self.bonn, self.bornheim | {"link": self.bornheim["link"] + "-other"}))
 
+    def test_partial_copies_keep_both_dates_and_redirect_in_any_order(self):
+        first = self.bonn | {
+            "end_date": "2026-12-31", "start_at": "2026-12-31T11:00:00+01:00",
+            "dated_sessions": False, "daily_schedule": [],
+        }
+        second = self.bonn | {"daily_schedule": self.bonn["daily_schedule"][1:]}
+        self.assertFalse(duplicate_identity.events_are_duplicates(first, second))
+        for order in permutations((first, second, self.bornheim)):
+            [winner] = report.deduplicate(list(order))
+            self.assertEqual(winner["source_id"], "bornheim-events")
+            self.assertEqual(winner["daily_schedule"], self.shared["daily_schedule"])
+            self.assertEqual(set(winner["previous_event_ids"]), {
+                "offener-rundgang-durch-die-ateliers-der-winterwerkstatt-91a308feb6",
+                "offener-rundgang-durch-die-ateliers-der-winterwerkstatt-76119e98ff",
+            })
+
     def test_wrong_location_or_offset_is_not_a_reviewed_tour(self):
         for change in ({"venue": "Campus II"}, {"venue_address": "53332 Bornheim"}, {"city": "Bonn"}):
             self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(

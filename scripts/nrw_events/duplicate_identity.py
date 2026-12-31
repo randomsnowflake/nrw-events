@@ -196,9 +196,8 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
         source = str(event.get("source_id") or "")
         link = _normalized_link_key(event.get("link", ""))
         address = comparison_text(event.get("venue_address") or "")
-        # Organizer confirms exactly two public tours at the same starting
-        # location, not a continuous exhibition. The two civic copies have
-        # the same dated sessions but different category/price fields.
+        # The organizer confirms two public tours at Johannishof. A civic
+        # copy can carry both dates, one dated slot in the run, or a single day.
         tour_link = {
             "bonn-de-events": "https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
                               "extern/Offener-Rundgang-durch-die-Ateliers-der-Winterwerkstatt-Alfter",
@@ -206,17 +205,25 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
                                "veranstaltungskalender/veranstaltung/veranstaltung/"
                                "offener-rundgang-durch-die-ateliers-der-winterwerkstatt-alfter",
         }.get(source)
+        tour_days = {"2026-12-31", "2027-01-06"}
+        tour_bounds = (date(2026, 12, 31), date(2027, 1, 6))
+        bounds = _date_bounds(event)
+        slots = event.get("daily_schedule") or []
         if (
-            tour_link and link == tour_link
+            tour_link and (link == tour_link or (source == "bornheim-events" and link == tour_link + "-1"))
             and (city == "alfter" or (source == "bornheim-events" and address == "53347 alfter"))
             and normalize_title(event.get("title", "")) == "offenerrundgangdurchdieateliersderwinterwerkstattalfter"
-            and _date_bounds(event) == (date(2026, 12, 31), date(2027, 1, 6))
-            and event.get("dated_sessions")
-            and len(event.get("daily_schedule") or []) == 2
-            and {slot.get("date") for slot in event["daily_schedule"]} == {"2026-12-31", "2027-01-06"}
-            and all(
-                _same_explicit_start(slot.get("start_at"), f"{slot['date']}T11:00+01:00")
-                for slot in event["daily_schedule"]
+            and (
+                (bounds == tour_bounds and event.get("dated_sessions") and 1 <= len(slots) <= 2
+                 and len({slot.get("date") for slot in slots}) == len(slots)
+                 and all(
+                     (day := slot.get("date")) in tour_days
+                     and _same_explicit_start(slot.get("start_at"), f"{day}T11:00+01:00")
+                     for slot in slots
+                 ))
+                or (not slots and bounds and bounds[0] == bounds[1]
+                    and bounds[0].isoformat() in tour_days
+                    and _same_explicit_start(event.get("start_at"), f"{bounds[0]}T11:00+01:00"))
             )
             and "johannishof" in (_venue_comparison_text(event) + " " + address).split()
         ):
@@ -466,12 +473,24 @@ def _reviewed_occurrence_alias_matches(left: Mapping[str, Any], right: Mapping[s
     if left_start and right_start and not _same_explicit_start(left_start, right_start):
         return False
     left_family = _reviewed_occurrence_alias_family(left)
-    return bool(left_family and left_family == _reviewed_occurrence_alias_family(right))
+    if not left_family or left_family != _reviewed_occurrence_alias_family(right):
+        return False
+    if left_family == "alfter-winterwerkstatt-tours-2026-27":
+        return bool(_alfter_tour_days(left) & _alfter_tour_days(right))
+    return True
+
+
+def _alfter_tour_days(event: Mapping[str, Any]) -> set[str]:
+    return {slot["date"] for slot in event.get("daily_schedule") or []} or {
+        str(event.get("start_date") or event.get("date") or "")[:10]
+    }
 
 
 def _reviewed_source_conflict_matches(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
     """Fold a reviewed family across one publisher's wrong clock or house number."""
     family = _reviewed_occurrence_alias_family(left)
+    if family == "alfter-winterwerkstatt-tours-2026-27":
+        return _reviewed_occurrence_alias_matches(left, right)
     if family == "bonn-medical-history-walk-2027-01-07":
         return bool(
             family == _reviewed_occurrence_alias_family(right)
@@ -1530,6 +1549,14 @@ def events_are_duplicates(left: Mapping[str, Any], right: Mapping[str, Any]) -> 
         or _performer_appearance_matches(left, right)
     ):
         return True
+    # Distinct dates of the reviewed tour must survive until a full schedule
+    # arrives. The generic range and title match would drop one of their IDs.
+    if (
+        "winterwerkstatt" in str(left.get("title") or "").casefold()
+        and _reviewed_occurrence_alias_family(left) == "alfter-winterwerkstatt-tours-2026-27"
+        and _reviewed_occurrence_alias_family(right) == "alfter-winterwerkstatt-tours-2026-27"
+    ):
+        return False
     left_years = set(re.findall(r"\b(?:19|20)\d{2}\b", str(left.get("title", ""))))
     right_years = set(re.findall(r"\b(?:19|20)\d{2}\b", str(right.get("title", ""))))
     left_without_year = tuple(
