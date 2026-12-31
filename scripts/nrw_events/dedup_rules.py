@@ -149,6 +149,7 @@ _REVIEWED_SOURCE_CONFLICT_FAMILIES = {
     "lannesdorf-fahrrad-selbsthilfe-werkstatt": "repair-cafes-bonn",
     "bonn-moehneverzaell-2027-01-09": "bonn-de-events",
     "bonn-moehneverzaell-2027-01-16": "bonn-de-events",
+    "bonn-karneval-busrundfahrt-2027-01-17": "bonn-de-events",
 }
 
 

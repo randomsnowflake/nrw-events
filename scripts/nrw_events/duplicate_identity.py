@@ -323,6 +323,44 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
             ))
         ):
             return f"bonn-moehneverzaell-{day}"
+    # Reviewed 2026-12-31: the Bonn Information carnival bus tour is
+    # advertised by both the city and the carnival committee. The committee
+    # lists 11:00 and the CityTour stop; the city's published departure is
+    # 11:11–14:11 but its venue field names the information office.
+    if _date_bounds(event) == (date(2027, 1, 17),) * 2:
+        link = _normalized_link_key(event.get("link", ""))
+        address = comparison_text(event.get("venue_address") or "")
+        if (
+            source_id == "bonn-de-events"
+            and title == "karnevalistischestadtrundfahrtinklfotostopps"
+            and link == ("https://www.bonn.de/veranstaltungskalender/veranstaltungen/hauptkalender/"
+                         "bonn-information/karneval")
+            and (
+                (venue == "information" and address in {"", "sternstrasse 81 53111 bonn"})
+                or (venue == "haltestelle city tour" and address in {
+                    "", "ecke budapester strasse sternstrasse bonn",
+                    "haltestelle city tour ecke budapester strasse sternstrasse bonn",
+                })
+            )
+            and _same_explicit_start(event.get("start_at"), "2027-01-17T11:11+01:00")
+            and _same_explicit_start(event.get("end_at"), "2027-01-17T14:11+01:00")
+        ) or (
+            source_id == "karneval-in-bonn"
+            and title == "stadtrundfahrtkarnevalistischerundfahrtinklusivefotostoppsmitverschiedenenbonnertollitaeten"
+            and link == "https://karneval-in-bonn.de/aktuell/termine/a0aee1fc-2dcd-4666-8bd8-225a6e1e7301"
+            and venue == "haltestelle city tour"
+            and address in {
+                "", "ecke budapester strasse sternstrasse bonn",
+                "haltestelle city tour ecke budapester strasse sternstrasse bonn",
+            }
+            and any(_same_explicit_start(event.get("start_at"), f"2027-01-17T{clock}+01:00")
+                    for clock in ("11:00", "11:11"))
+            and (not event.get("end_at") or any(
+                _same_explicit_start(event.get("end_at"), f"2027-01-17T{clock}+01:00")
+                for clock in ("11:00", "11:11", "14:11")
+            ))
+        ):
+            return "bonn-karneval-busrundfahrt-2027-01-17"
     # Theater Bonn confirms one introductory matinee, not a second performance
     # in the main auditorium. The municipal production also lists later dates.
     turing_url = {

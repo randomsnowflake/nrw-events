@@ -59,6 +59,28 @@ def _merge_duplicate_metadata(
 ) -> Any:
     """Keep the authoritative record and enrich it field by field."""
     updates: dict[str, Any] = {}
+    if (
+        winner.get("source_id") == "bonn-de-events"
+        and _impl_duplicate_identity._reviewed_occurrence_alias_family(winner)
+        == "bonn-karneval-busrundfahrt-2027-01-17"
+        and _impl_duplicate_identity._reviewed_source_conflict_matches(winner, duplicate)
+    ):
+        # Both listings describe the CityTour boarding point, not Bonn
+        # Information's office. Keep the city's departure, duration and
+        # published identity; never carry its office pin onto this stop.
+        updates.update(
+            preserved_event_id=event_id(winner),
+            venue=duplicate["venue"],
+            venue_id=duplicate.get("venue_id") or "",
+            venue_address="Ecke Budapester Straße / Sternstraße, Bonn",
+            venue_district=duplicate.get("venue_district") or "",
+            venue_type=duplicate.get("venue_type") or "",
+            venue_latitude=None,
+            venue_longitude=None,
+            distance_km=None,
+            location_confidence="",
+            location_source="",
+        )
     # Actual merge lineage, distinct from aliases introduced by identity migrations.
     updates["merged_event_ids"] = list(dict.fromkeys([
         *(winner.get("merged_event_ids") or []),
