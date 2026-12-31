@@ -489,6 +489,27 @@ class AlfterWinterwerkstattTourTests(unittest.TestCase):
                 "offener-rundgang-durch-die-ateliers-der-winterwerkstatt-76119e98ff",
             })
 
+    def test_january_single_day_matches_full_schedule_with_top_level_start(self):
+        full = self.bornheim | {"start_at": "2026-12-31T11:00:00+01:00"}
+        first = self.bonn | {
+            "date": "2026-12-31", "start_date": "2026-12-31", "end_date": "2026-12-31",
+            "start_at": "2026-12-31T11:00:00+01:00", "dated_sessions": False, "daily_schedule": [],
+        }
+        second = self.bonn | {
+            "date": "2027-01-06", "start_date": "2027-01-06", "end_date": "2027-01-06",
+            "start_at": "2027-01-06T11:00:00+01:00", "dated_sessions": False, "daily_schedule": [],
+        }
+        self.assertFalse(duplicate_identity.events_are_duplicates(first, second))
+        self.assertTrue(duplicate_identity.events_are_duplicates(full, second))
+        self.assertTrue(duplicate_identity.events_are_duplicates(second, full))
+        for order in permutations((first, second, full)):
+            [winner] = report.deduplicate(list(order))
+            self.assertEqual(winner["source_id"], "bornheim-events")
+            self.assertEqual(winner["daily_schedule"], self.shared["daily_schedule"])
+            self.assertIn(self.bonn["link"], winner["source_links"])
+        changed = second | {"start_at": "2027-01-06T12:00:00+01:00"}
+        self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(full, changed))
+
     def test_wrong_location_or_offset_is_not_a_reviewed_tour(self):
         for change in ({"venue": "Campus II"}, {"venue_address": "53332 Bornheim"}, {"city": "Bonn"}):
             self.assertFalse(duplicate_identity._reviewed_source_conflict_matches(
