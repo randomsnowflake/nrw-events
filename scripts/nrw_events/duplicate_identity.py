@@ -468,16 +468,16 @@ def _reviewed_occurrence_alias_family(event: Mapping[str, Any]) -> str:
 
 
 def _reviewed_occurrence_alias_matches(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
-    left_start = str(left.get("start_at") or "")
-    right_start = str(right.get("start_at") or "")
-    if left_start and right_start and not _same_explicit_start(left_start, right_start):
-        return False
     left_family = _reviewed_occurrence_alias_family(left)
     if not left_family or left_family != _reviewed_occurrence_alias_family(right):
         return False
     if left_family == "alfter-winterwerkstatt-tours-2026-27":
+        # A dated run's top-level start denotes its first slot, not every slot.
+        # The reviewed family already checks the explicit 11:00 start per day.
         return bool(_alfter_tour_days(left) & _alfter_tour_days(right))
-    return True
+    left_start = str(left.get("start_at") or "")
+    right_start = str(right.get("start_at") or "")
+    return not (left_start and right_start and not _same_explicit_start(left_start, right_start))
 
 
 def _alfter_tour_days(event: Mapping[str, Any]) -> set[str]:
