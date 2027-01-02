@@ -36,6 +36,17 @@ class OctoberSourceHealthTests(unittest.TestCase):
                     with self.assertRaises(regional_common.ParserEmptyError):
                         geide._events_from_page(broken, url, strict=True)
 
+    def test_geide_explicit_empty_survives_expired_hours(self):
+        patch_window(self, datetime(2027, 1, 2), datetime(2027, 2, 1))
+        url = "https://www.geide-maerkte.de/hennef-sieg.html"
+        html = (FIXTURES / "geide-hennef-empty.html").read_text()
+
+        with patch.object(common, "log_source_error") as warning:
+            self.assertEqual(geide._events_from_page(html, url, strict=True), [])
+            warning.assert_not_called()
+        with self.assertRaises(regional_common.ParserEmptyError):
+            geide._events_from_page(html + '<div class="event-itm"></div>', url, strict=True)
+
     def test_hoffloh_season_notice_is_not_a_blanket_empty(self):
         html = (FIXTURES / "hoffloh-koeln-season-end.html").read_text()
         for document, empty in [(html, False), ("<html>Hofflohmärkte Köln</html>", True),

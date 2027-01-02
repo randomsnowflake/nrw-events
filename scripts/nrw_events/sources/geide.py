@@ -109,6 +109,13 @@ def _events_from_page(html: str, page_url: str, *, strict: bool = False) -> list
         re.I,
     )
     schedule_year = next(iter(years)) if len(years) == 1 else 0
+    empty_calendar = bool(re.search(
+        r'<div\b[^>]*class="empty"[^>]*>\s*Aktuell sind keine Termine vorhanden\.\s*</div>',
+        html, re.I,
+    )) and not re.search(r'\bevent-itm\b', html, re.I)
+    if page and schedule_year and address_ok and venue_ok and empty_calendar:
+        return []
+
     configured_hours = _configured_hours(page["source_id"], schedule_year) if page else None
     configured_hours_ok = bool(configured_hours)
     if not (page and len(years) == 1 and address_ok and venue_ok and (time_match or configured_hours_ok)):
@@ -162,11 +169,7 @@ def _events_from_page(html: str, page_url: str, *, strict: bool = False) -> list
         )
         if event:
             events.append(event)
-    empty_calendar = bool(re.search(
-        r'<div\b[^>]*class="empty"[^>]*>\s*Aktuell sind keine Termine vorhanden\.\s*</div>',
-        html, re.I,
-    )) and not re.search(r'\bevent-itm\b', html, re.I)
-    if strict and not valid_cards and not empty_calendar:
+    if strict and not valid_cards:
         raise rc.ParserEmptyError("Geide event-card contract changed")
     return rc.dedupe(events)
 
